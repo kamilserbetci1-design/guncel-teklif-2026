@@ -110,10 +110,10 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
       const unit = item.unit || 'Adet';
       return `
       <tr class="item">
-        <td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;">${i + 1}</td>
-        <td style="padding:6px 10px;border:1px solid #e5e7eb;font-size:13px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;">${esc(item.name)}</div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>
-        <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">${qty}</div></td>
-        <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">${esc(unit)}</div></td>
+        <td class="no" style="padding:2px 6px;border:1px solid #e5e7eb;font-size:11px;text-align:center;color:#6b7280;">${i + 1}</td>
+        <td style="padding:2px 8px;border:1px solid #e5e7eb;font-size:12px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;outline:none;">${esc(item.name)}</div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>
+        <td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:12px;text-align:center;font-weight:700;outline:none;">${qty}</div></td>
+        <td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:10px;text-align:center;color:#6b7280;outline:none;">${esc(unit)}</div></td>
         <td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;width:52px;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>
       </tr>`;
     })
@@ -121,17 +121,15 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 
   const senderTax =
     input.brand.taxOffice || input.brand.taxNumber
-      ? `<div style="margin-top:8px;font-size:11px;border-top:1px dashed #e5e7eb;padding-top:6px;line-height:1.6;">
-          ${input.brand.taxOffice ? `<strong>Vergi Dairesi:</strong> ${esc(input.brand.taxOffice)}<br/>` : ''}
-          ${input.brand.taxNumber ? `<strong>Vergi No:</strong> <span class="mono">${esc(input.brand.taxNumber)}</span>` : ''}
+      ? `<div style="margin-top:2px;font-size:10px;line-height:1.35;color:#4b5563;">
+          ${input.brand.taxOffice ? `${esc(input.brand.taxOffice)}` : ''}${input.brand.taxOffice && input.brand.taxNumber ? ' · ' : ''}${input.brand.taxNumber ? `VN ${esc(input.brand.taxNumber)}` : ''}
         </div>`
       : '';
 
   const customerTax =
     input.customerTaxOffice || input.customerTaxNumber
-      ? `<div style="margin-top:8px;font-size:11px;border-top:1px dashed #e5e7eb;padding-top:6px;line-height:1.6;">
-          ${input.customerTaxOffice ? `<strong>V.D:</strong> ${esc(input.customerTaxOffice)}<br/>` : ''}
-          ${input.customerTaxNumber ? `<strong>Vergi No:</strong> <span class="mono">${esc(input.customerTaxNumber)}</span>` : ''}
+      ? `<div style="margin-top:2px;font-size:10px;line-height:1.35;color:#4b5563;">
+          ${input.customerTaxOffice ? `${esc(input.customerTaxOffice)}` : ''}${input.customerTaxOffice && input.customerTaxNumber ? ' · ' : ''}${input.customerTaxNumber ? `VN ${esc(input.customerTaxNumber)}` : ''}
         </div>`
       : '';
 
@@ -142,20 +140,36 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 <title>Sevk İrsaliyesi - ${esc(input.belgeNo)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
 <style>
-  @page { size: A4; margin: 10mm; }
+  @page { size: A4; margin: 7mm 8mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, Helvetica Neue, Arial, sans-serif; }
   body { background: #fff; color: #333; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .box { max-width: 900px; margin: auto; padding: 24px 28px; }
+  .box { max-width: 900px; margin: auto; padding: 16px 22px; }
   .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
   [contenteditable="true"]:focus { outline: 1px dashed #93c5fd; background: #f8fbff; }
-  .line-note { margin-top: 3px; font-size: 11px; font-weight: 500; color: #4b5563; line-height: 1.4; min-height: 16px; outline: none; }
+  .parties { display: flex; gap: 18px; padding: 6px 0; margin-bottom: 4px; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+  .party { flex: 1; min-width: 0; }
+  .kicker { font-size: 9px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; color: #9ca3af; margin-bottom: 2px; }
+  .party-body { font-size: 11px; line-height: 1.35; color: #111; outline: none; }
+  .party-tel { margin-top: 2px; font-size: 11px; color: #111; }
+  .project { margin-top: 2px; font-size: 12px; font-weight: 800; color: #c41e3a; outline: none; }
+  .dates { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 10px; color: #6b7280; margin: 4px 0 8px; }
+  .dates b { font-weight: 600; color: #111; outline: none; }
+  .line-note { margin-top: 1px; font-size: 10px; font-weight: 500; color: #4b5563; line-height: 1.3; outline: none; }
+  .line-note:empty { display: none; }
+  tr.item:hover .line-note:empty, .line-note:focus { display: block; }
   .line-note:empty:before, #note:empty:before { content: attr(data-ph); color: #c4c7ce; font-weight: 500; }
+  #note ul { list-style: disc; padding-left: 18px; margin: 2px 0; }
+  #note ol { list-style: decimal; padding-left: 18px; margin: 2px 0; }
+  .ntb { width: 24px; height: 24px; border: none; background: transparent; border-radius: 4px; cursor: pointer; font-size: 12px; color: #4b5563; }
+  .ntb:hover { background: #e5e7eb; }
   @media print {
     .no-print { display: none !important; }
     .box { padding: 0; max-width: none; }
     [contenteditable="true"] { outline: none !important; background: transparent !important; }
     .line-note:empty { display: none !important; }
     #note:empty:before { content: none !important; }
+    .parties { padding: 4px 0; }
+    .dates { margin-bottom: 4px; }
   }
 </style>
 </head>
@@ -167,63 +181,58 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 </div>
 
 <div class="box">
-  <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+  <table style="width:100%;border-collapse:collapse;margin-bottom:6px;">
     <tr>
       <td style="vertical-align:middle;width:55%;">
-        ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(input.brand.fullName)}" style="max-height:68px;max-width:260px;object-fit:contain;" />` : `<div style="font-size:22px;font-weight:800;color:#111;">${esc(input.brand.fullName)}</div>`}
-        <div contenteditable="true" style="font-size:11px;font-weight:700;color:#111;margin-top:8px;line-height:1.35;outline:none;">${esc(senderName)}</div>
-        ${input.brand.slogan ? `<div style="font-size:10px;font-weight:600;color:#6b7280;margin-top:4px;letter-spacing:1px;text-transform:uppercase;">${esc(input.brand.slogan)}</div>` : ''}
+        ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(input.brand.fullName)}" style="max-height:40px;max-width:200px;object-fit:contain;" />` : `<div style="font-size:16px;font-weight:800;color:#111;">${esc(input.brand.fullName)}</div>`}
+        ${input.brand.slogan ? `<div style="font-size:9px;font-weight:600;color:#9ca3af;margin-top:2px;letter-spacing:1px;text-transform:uppercase;">${esc(input.brand.slogan)}</div>` : ''}
       </td>
-      <td style="vertical-align:top;width:45%;text-align:right;">
-        <div style="font-size:22px;font-weight:800;color:${accent};letter-spacing:0.5px;">SEVK İRSALİYESİ</div>
-        <div style="font-size:12px;color:#6b7280;line-height:1.8;margin-top:6px;">
-          <strong style="color:#374151;">Belge No:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.belgeNo)}</span><br/>
-          <strong style="color:#374151;">Teklif No:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.teklifNo || '')}</span>
+      <td style="vertical-align:middle;width:45%;text-align:right;">
+        <div style="font-size:15px;font-weight:800;color:${accent};letter-spacing:0.4px;">SEVK İRSALİYESİ</div>
+        <div style="font-size:10px;color:#6b7280;line-height:1.45;margin-top:2px;">
+          <strong style="color:#374151;">Belge</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.belgeNo)}</span>
+          · <strong style="color:#374151;">Teklif</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.teklifNo || '')}</span>
         </div>
       </td>
     </tr>
   </table>
 
-  <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
-    <tr>
-      <td style="vertical-align:top;width:48%;border:1.5px solid ${accent};padding:12px;">
-        <div style="font-size:10px;color:${accent};font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:2px;">Gönderen (Firma)</div>
-        <div contenteditable="true" style="font-size:12px;line-height:1.6;color:#111;outline:none;">
-          <strong>${esc(senderName)}</strong><br/>
-          ${input.brand.address.map((line) => esc(line)).join('<br/>')}
-        </div>
-        ${senderTax}
-        <div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.brand.phone || '')}</span></div>
-      </td>
-      <td style="width:4%;"></td>
-      <td style="vertical-align:top;width:48%;border:1.5px solid #111;padding:12px;">
-        <div style="font-size:10px;color:#111;font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:2px;">Alıcı Bilgileri</div>
-        <div contenteditable="true" style="font-size:12px;line-height:1.6;color:#111;outline:none;min-height:48px;">
-          <strong>${esc(input.customerName || 'Alıcı belirtilmedi')}</strong><br/>
-          ${input.customerAddress ? `${esc(input.customerAddress)}<br/>` : ''}
-          ${input.customerCity ? esc(input.customerCity) : ''}
-        </div>
-        <div contenteditable="true" style="margin-top:8px;font-size:14px;font-weight:800;color:#c41e3a;letter-spacing:1px;outline:none;min-height:22px;">${esc(projectNote)}</div>
-        ${customerTax}
-        <div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.customerPhone || '')}</span></div>
-        <table style="width:100%;border-collapse:collapse;margin-top:10px;">
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Düzenleme Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${todayFormatted}</td></tr>
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Fiili Sevk Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${todayFormatted}</td></tr>
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Sevk Saati</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${timeFormatted}</td></tr>
-          <tr><td style="padding:5px 0;font-size:11px;font-weight:600;color:#6b7280;">Teklif Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;text-align:right;outline:none;" class="mono">${esc(input.orderDate || '')}</td></tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+  <div class="parties">
+    <div class="party">
+      <div class="kicker" style="color:${accent};">Gönderen</div>
+      <div contenteditable="true" class="party-body">
+        <strong>${esc(senderName)}</strong><br/>
+        ${input.brand.address.map((line) => esc(line)).join('<br/>')}
+      </div>
+      ${senderTax}
+      <div class="party-tel"><strong>Tel</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.brand.phone || '')}</span></div>
+    </div>
+    <div class="party">
+      <div class="kicker">Alıcı</div>
+      <div contenteditable="true" class="party-body">
+        <strong>${esc(input.customerName || 'Alıcı belirtilmedi')}</strong>${input.customerCity ? ` · ${esc(input.customerCity)}` : ''}<br/>
+        ${input.customerAddress ? esc(input.customerAddress) : ''}
+      </div>
+      ${projectNote ? `<div contenteditable="true" class="project">${esc(projectNote)}</div>` : ''}
+      ${customerTax}
+      <div class="party-tel"><strong>Tel</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.customerPhone || '')}</span></div>
+    </div>
+  </div>
+  <div class="dates">
+    <span>Düzenleme <b contenteditable="true" class="mono">${todayFormatted}</b></span>
+    <span>Fiili sevk <b contenteditable="true" class="mono">${todayFormatted}</b></span>
+    <span>Saat <b contenteditable="true" class="mono">${timeFormatted}</b></span>
+    <span>Teklif tarihi <b contenteditable="true" class="mono">${esc(input.orderDate || '')}</b></span>
+  </div>
 
-  <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+  <table style="width:100%;border-collapse:collapse;margin-bottom:6px;">
     <thead>
       <tr>
-        <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:center;border:1px solid ${accent};width:6%;">No</th>
-        <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:left;border:1px solid ${accent};width:68%;letter-spacing:1px;">ÜRÜN AÇIKLAMASI</th>
-        <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:center;border:1px solid ${accent};width:13%;">ADET</th>
-        <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:center;border:1px solid ${accent};width:13%;">BİRİM</th>
-        <th class="no-print" style="background:${accent};color:#fff;padding:9px;border:1px solid ${accent};width:52px;"></th>
+        <th style="background:${accent};color:#fff;padding:4px 6px;font-size:10px;text-align:center;border:1px solid ${accent};width:6%;">No</th>
+        <th style="background:${accent};color:#fff;padding:4px 8px;font-size:10px;text-align:left;border:1px solid ${accent};width:68%;letter-spacing:0.6px;">ÜRÜN</th>
+        <th style="background:${accent};color:#fff;padding:4px 6px;font-size:10px;text-align:center;border:1px solid ${accent};width:13%;">ADET</th>
+        <th style="background:${accent};color:#fff;padding:4px 6px;font-size:10px;text-align:center;border:1px solid ${accent};width:13%;">BİRİM</th>
+        <th class="no-print" style="background:${accent};color:#fff;padding:4px;border:1px solid ${accent};width:40px;"></th>
       </tr>
     </thead>
     <tbody id="lines">
@@ -231,33 +240,57 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="2" style="text-align:right;font-weight:700;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:13px;">TOPLAM (<span id="kalem">${items.length}</span> Kalem)</td>
-        <td id="adet" style="text-align:center;font-weight:800;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:15px;">${totalAdet}</td>
-        <td style="text-align:center;font-weight:600;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:12px;color:#6b7280;">Adet</td>
+        <td colspan="2" style="text-align:right;font-weight:700;padding:3px 8px;background:#f9fafb;border:1px solid #e5e7eb;font-size:11px;">TOPLAM (<span id="kalem">${items.length}</span> Kalem)</td>
+        <td id="adet" style="text-align:center;font-weight:800;padding:3px 6px;background:#f9fafb;border:1px solid #e5e7eb;font-size:12px;">${totalAdet}</td>
+        <td style="text-align:center;font-weight:600;padding:3px 6px;background:#f9fafb;border:1px solid #e5e7eb;font-size:10px;color:#6b7280;">Adet</td>
         <td class="no-print" style="background:#f9fafb;border:1px solid #e5e7eb;"></td>
       </tr>
     </tfoot>
   </table>
 
-  <div style="margin:14px 0 18px;">
-    <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#374151;margin-bottom:6px;">GENEL NOT</div>
-    <div id="note" contenteditable="true" data-ph="Genel notu buraya yazın" style="min-height:88px;border:1px solid #d1d5db;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.55;color:#111;outline:none;">${esc(input.notes || '')}</div>
+  <div style="margin:8px 0 8px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#374151;">GENEL NOT</div>
+      <div class="no-print" style="display:flex;align-items:center;gap:1px;flex-wrap:wrap;">
+        <button type="button" class="ntb" title="Kalın" onmousedown="event.preventDefault()" onclick="noteExec('bold')"><b>B</b></button>
+        <button type="button" class="ntb" title="İtalik" onmousedown="event.preventDefault()" onclick="noteExec('italic')"><i>I</i></button>
+        <button type="button" class="ntb" title="Altı çizili" onmousedown="event.preventDefault()" onclick="noteExec('underline')"><u>U</u></button>
+        <span style="width:1px;height:14px;background:#e5e7eb;margin:0 2px;"></span>
+        <button type="button" class="ntb" title="Küçük" onmousedown="event.preventDefault()" onclick="noteExec('fontSize','2')"><b>S</b></button>
+        <button type="button" class="ntb" title="Orta" onmousedown="event.preventDefault()" onclick="noteExec('fontSize','3')"><b>M</b></button>
+        <button type="button" class="ntb" title="Büyük" onmousedown="event.preventDefault()" onclick="noteExec('fontSize','5')"><b>L</b></button>
+        <span style="width:1px;height:14px;background:#e5e7eb;margin:0 2px;"></span>
+        <span style="position:relative;">
+          <button type="button" class="ntb" title="Yazı rengi" onmousedown="event.preventDefault()" onclick="toggleNoteColors()">
+            <span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #d1d5db;background:conic-gradient(#dc2626,#ea580c,#ca8a04,#16a34a,#2563eb,#7c3aed,#dc2626);"></span>
+          </button>
+          <span id="note-colors" style="display:none;position:absolute;right:0;top:26px;z-index:20;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,.08);">
+            ${['#111827', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#2563eb', '#7c3aed'].map((c) => `<button type="button" onmousedown="event.preventDefault()" onclick="noteExec('foreColor','${c}');toggleNoteColors(true)" title="${c}" style="width:16px;height:16px;border-radius:50%;border:1px solid #e5e7eb;background:${c};margin:2px;cursor:pointer;"></button>`).join('')}
+          </span>
+        </span>
+        <span style="width:1px;height:14px;background:#e5e7eb;margin:0 2px;"></span>
+        <button type="button" class="ntb" title="Madde işaretli liste" onmousedown="event.preventDefault()" onclick="noteExec('insertUnorderedList')">•</button>
+        <button type="button" class="ntb" title="Numaralı liste" onmousedown="event.preventDefault()" onclick="noteExec('insertOrderedList')">1.</button>
+        <button type="button" class="ntb" title="Biçimi temizle" onmousedown="event.preventDefault()" onclick="noteExec('removeFormat')">✕</button>
+      </div>
+    </div>
+    <div id="note" contenteditable="true" data-ph="Genel notu buraya yazın" style="min-height:44px;border:1px solid #e5e7eb;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.4;color:#111;outline:none;">${esc(input.notes || '')}</div>
   </div>
 
-  <table style="width:100%;border-collapse:collapse;margin-top:20px;">
+  <table style="width:100%;border-collapse:collapse;margin-top:8px;">
     <tr>
-      <td style="width:50%;border:1px solid #e5e7eb;padding:14px;text-align:center;height:95px;vertical-align:top;font-size:12px;font-weight:700;color:#6b7280;background:#fafafa;letter-spacing:1px;text-transform:uppercase;">
+      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:52px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
         Teslim Eden
-        <div style="margin-top:42px;border-top:1px dashed #d1d5db;width:60%;margin-left:auto;margin-right:auto;padding-top:6px;font-size:11px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
+        <div style="margin-top:16px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
       </td>
-      <td style="width:50%;border:1px solid #e5e7eb;padding:14px;text-align:center;height:95px;vertical-align:top;font-size:12px;font-weight:700;color:#6b7280;background:#fafafa;letter-spacing:1px;text-transform:uppercase;">
+      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:52px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
         Teslim Alan
-        <div style="margin-top:42px;border-top:1px dashed #d1d5db;width:60%;margin-left:auto;margin-right:auto;padding-top:6px;font-size:11px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
+        <div style="margin-top:16px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
       </td>
     </tr>
   </table>
 
-  <div style="margin-top:22px;text-align:center;font-size:10px;color:#9ca3af;border-top:1px solid #f3f4f6;padding-top:10px;line-height:1.6;">
+  <div style="margin-top:8px;text-align:center;font-size:9px;color:#9ca3af;border-top:1px solid #f3f4f6;padding-top:4px;line-height:1.4;">
     <div style="font-weight:700;color:#111;">${esc(senderName)}</div>
     <div>${input.brand.address.map((l) => esc(l)).join(' • ')}${input.brand.phone ? ` | ${esc(input.brand.phone)}` : ''}${input.brand.email ? ` | ${esc(input.brand.email)}` : ''}</div>
     ${input.brand.taxOffice || input.brand.taxNumber ? `<div>${input.brand.taxOffice ? `Vergi Dairesi: ${esc(input.brand.taxOffice)}` : ''}${input.brand.taxOffice && input.brand.taxNumber ? ' · ' : ''}${input.brand.taxNumber ? `VN: ${esc(input.brand.taxNumber)}` : ''}</div>` : ''}
@@ -290,10 +323,10 @@ function removeRow(btn) {
 function addRow() {
   var tr = document.createElement('tr');
   tr.className = 'item';
-  tr.innerHTML = '<td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;"></td>'
-    + '<td style="padding:6px 10px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;"></div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>'
-    + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">1</div></td>'
-    + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">Adet</div></td>'
+  tr.innerHTML = '<td class="no" style="padding:2px 6px;border:1px solid #e5e7eb;font-size:11px;text-align:center;color:#6b7280;"></td>'
+    + '<td style="padding:2px 8px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;outline:none;"></div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>'
+    + '<td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:12px;text-align:center;font-weight:700;outline:none;">1</div></td>'
+    + '<td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:10px;text-align:center;color:#6b7280;outline:none;">Adet</div></td>'
     + '<td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>';
   document.getElementById('lines').appendChild(tr);
   renumber();
@@ -301,6 +334,17 @@ function addRow() {
   if (name) name.focus();
 }
 document.getElementById('lines').addEventListener('input', renumber);
+function noteExec(cmd, val) {
+  var note = document.getElementById('note');
+  if (!note) return;
+  note.focus();
+  document.execCommand(cmd, false, val || null);
+}
+function toggleNoteColors(forceHide) {
+  var box = document.getElementById('note-colors');
+  if (!box) return;
+  box.style.display = forceHide || box.style.display === 'inline' ? 'none' : 'inline';
+}
 </script>
 </body>
 </html>`;
