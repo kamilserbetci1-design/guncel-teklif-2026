@@ -111,7 +111,7 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
       return `
       <tr class="item">
         <td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;">${i + 1}</td>
-        <td style="padding:6px 10px;border:1px solid #e5e7eb;font-size:13px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;">${esc(item.name)}</div></td>
+        <td style="padding:6px 10px;border:1px solid #e5e7eb;font-size:13px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;">${esc(item.name)}</div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>
         <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">${qty}</div></td>
         <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">${esc(unit)}</div></td>
         <td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;width:52px;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>
@@ -148,10 +148,14 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
   .box { max-width: 900px; margin: auto; padding: 24px 28px; }
   .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
   [contenteditable="true"]:focus { outline: 1px dashed #93c5fd; background: #f8fbff; }
+  .line-note { margin-top: 3px; font-size: 11px; font-weight: 500; color: #4b5563; line-height: 1.4; min-height: 16px; outline: none; }
+  .line-note:empty:before, #note:empty:before { content: attr(data-ph); color: #c4c7ce; font-weight: 500; }
   @media print {
     .no-print { display: none !important; }
     .box { padding: 0; max-width: none; }
     [contenteditable="true"] { outline: none !important; background: transparent !important; }
+    .line-note:empty { display: none !important; }
+    #note:empty:before { content: none !important; }
   }
 </style>
 </head>
@@ -236,8 +240,8 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
   </table>
 
   <div style="margin:14px 0 18px;">
-    <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#374151;margin-bottom:6px;">NOT</div>
-    <div id="note" contenteditable="true" style="min-height:88px;border:1px solid #d1d5db;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.55;color:#111;outline:none;">${esc(input.notes || '')}</div>
+    <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#374151;margin-bottom:6px;">GENEL NOT</div>
+    <div id="note" contenteditable="true" data-ph="Genel notu buraya yazın" style="min-height:88px;border:1px solid #d1d5db;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.55;color:#111;outline:none;">${esc(input.notes || '')}</div>
   </div>
 
   <table style="width:100%;border-collapse:collapse;margin-top:20px;">
@@ -287,7 +291,7 @@ function addRow() {
   var tr = document.createElement('tr');
   tr.className = 'item';
   tr.innerHTML = '<td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;"></td>'
-    + '<td style="padding:6px 10px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;"></div></td>'
+    + '<td style="padding:6px 10px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;"></div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>'
     + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">1</div></td>'
     + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">Adet</div></td>'
     + '<td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>';
