@@ -114,7 +114,7 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
         <td style="padding:2px 8px;border:1px solid #e5e7eb;font-size:12px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;outline:none;">${esc(item.name)}</div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>
         <td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:12px;text-align:center;font-weight:700;outline:none;">${qty}</div></td>
         <td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:10px;text-align:center;color:#6b7280;outline:none;">${esc(unit)}</div></td>
-        <td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;width:52px;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>
+        <td class="no-print" contenteditable="false" style="padding:4px;border:1px solid #e5e7eb;text-align:center;width:52px;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>
       </tr>`;
     })
     .join('');
@@ -152,7 +152,7 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
   .party-body { font-size: 11px; line-height: 1.35; color: #111; outline: none; }
   .party-tel { margin-top: 2px; font-size: 11px; color: #111; }
   .project { margin-top: 2px; font-size: 12px; font-weight: 800; color: #c41e3a; outline: none; }
-  .dates { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 10px; color: #6b7280; margin: 4px 0 8px; }
+  .dates { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; font-size: 10px; color: #6b7280; margin: 4px 0 8px; }
   .dates b { font-weight: 600; color: #111; outline: none; }
   .line-note { margin-top: 1px; font-size: 10px; font-weight: 500; color: #4b5563; line-height: 1.3; outline: none; }
   .line-note:empty { display: none; }
@@ -177,14 +177,15 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 <div class="no-print" style="text-align:center;padding:16px;background:#f9fafb;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:10;">
   <button type="button" onclick="addRow()" style="padding:12px 18px;background:#fff;color:#111;border:1px solid #d1d5db;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">Satır Ekle</button>
   <button type="button" onclick="window.print()" style="padding:12px 28px;background:${accent};color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">Yazdır / PDF İndir</button>
-  <div id="summary" style="margin-top:8px;font-size:12px;color:#6b7280;">${items.length} kalem · toplam ${totalAdet} adet · yazılar düzenlenebilir</div>
+  <div id="summary" style="margin-top:8px;font-size:12px;color:#6b7280;">${items.length} kalem · toplam ${totalAdet} adet · sayfadaki her yazı düzenlenebilir</div>
 </div>
 
-<div class="box">
+<div class="box" contenteditable="true">
   <table style="width:100%;border-collapse:collapse;margin-bottom:6px;">
     <tr>
       <td style="vertical-align:middle;width:55%;">
-        ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(input.brand.fullName)}" style="max-height:40px;max-width:200px;object-fit:contain;" />` : `<div style="font-size:16px;font-weight:800;color:#111;">${esc(input.brand.fullName)}</div>`}
+        ${logoUrl ? `<img id="logo" src="${esc(logoUrl)}" alt="${esc(input.brand.fullName)}" style="max-height:40px;max-width:200px;object-fit:contain;" />` : `<div id="logo" style="font-size:16px;font-weight:800;color:#111;">${esc(input.brand.fullName)}</div>`}
+        <label class="no-print" contenteditable="false" style="display:inline-block;margin-top:4px;font-size:10px;font-weight:700;color:#2563eb;cursor:pointer;">Logo değiştir<input type="file" accept="image/*" onchange="setLogo(this)" style="display:none;" /></label>
         ${input.brand.slogan ? `<div style="font-size:9px;font-weight:600;color:#9ca3af;margin-top:2px;letter-spacing:1px;text-transform:uppercase;">${esc(input.brand.slogan)}</div>` : ''}
       </td>
       <td style="vertical-align:middle;width:45%;text-align:right;">
@@ -251,7 +252,7 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
   <div style="margin:8px 0 8px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
       <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#374151;">GENEL NOT</div>
-      <div class="no-print" style="display:flex;align-items:center;gap:1px;flex-wrap:wrap;">
+      <div class="no-print" contenteditable="false" style="display:flex;align-items:center;gap:1px;flex-wrap:wrap;">
         <button type="button" class="ntb" title="Kalın" onmousedown="event.preventDefault()" onclick="noteExec('bold')"><b>B</b></button>
         <button type="button" class="ntb" title="İtalik" onmousedown="event.preventDefault()" onclick="noteExec('italic')"><i>I</i></button>
         <button type="button" class="ntb" title="Altı çizili" onmousedown="event.preventDefault()" onclick="noteExec('underline')"><u>U</u></button>
@@ -279,13 +280,13 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 
   <table style="width:100%;border-collapse:collapse;margin-top:8px;">
     <tr>
-      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:52px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
+      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:63px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
         Teslim Eden
-        <div style="margin-top:16px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
+        <div style="margin-top:22px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
       </td>
-      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:52px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
+      <td style="width:50%;border:1px solid #e5e7eb;padding:6px 8px 4px;text-align:center;height:63px;vertical-align:top;font-size:10px;font-weight:700;color:#6b7280;letter-spacing:0.8px;text-transform:uppercase;">
         Teslim Alan
-        <div style="margin-top:16px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
+        <div style="margin-top:22px;border-top:1px dashed #d1d5db;width:55%;margin-left:auto;margin-right:auto;padding-top:3px;font-size:9px;font-weight:500;color:#9ca3af;">İmza / Kaşe</div>
       </td>
     </tr>
   </table>
@@ -313,7 +314,7 @@ function renumber() {
   var summary = document.getElementById('summary');
   if (kalem) kalem.textContent = String(rows.length);
   if (adet) adet.textContent = String(total);
-  if (summary) summary.textContent = rows.length + ' kalem · toplam ' + total + ' adet · yazılar düzenlenebilir';
+  if (summary) summary.textContent = rows.length + ' kalem · toplam ' + total + ' adet · sayfadaki her yazı düzenlenebilir';
 }
 function removeRow(btn) {
   var tr = btn.closest('tr');
@@ -327,7 +328,7 @@ function addRow() {
     + '<td style="padding:2px 8px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;outline:none;"></div><div class="line-note" contenteditable="true" data-ph="Satır notu"></div></td>'
     + '<td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:12px;text-align:center;font-weight:700;outline:none;">1</div></td>'
     + '<td style="padding:2px 6px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:10px;text-align:center;color:#6b7280;outline:none;">Adet</div></td>'
-    + '<td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>';
+    + '<td class="no-print" contenteditable="false" style="padding:4px;border:1px solid #e5e7eb;text-align:center;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>';
   document.getElementById('lines').appendChild(tr);
   renumber();
   var name = tr.querySelector('.name');
@@ -344,6 +345,28 @@ function toggleNoteColors(forceHide) {
   var box = document.getElementById('note-colors');
   if (!box) return;
   box.style.display = forceHide || box.style.display === 'inline' ? 'none' : 'inline';
+}
+function setLogo(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var logo = document.getElementById('logo');
+    if (!logo) return;
+    if (logo.tagName === 'IMG') logo.src = reader.result;
+    else {
+      var img = document.createElement('img');
+      img.id = 'logo';
+      img.src = reader.result;
+      img.alt = '';
+      img.style.maxHeight = '40px';
+      img.style.maxWidth = '200px';
+      img.style.objectFit = 'contain';
+      logo.replaceWith(img);
+    }
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
 }
 </script>
 </body>
