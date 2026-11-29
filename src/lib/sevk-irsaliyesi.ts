@@ -53,8 +53,6 @@ export function itemsFromProposal(items: ProposalItem[]): SevkIrsaliyeItem[] {
       name: (i.name || '').trim(),
       quantity: Number(i.quantity) > 0 ? Number(i.quantity) : 1,
       unit: 'Adet',
-      sku: i.sku,
-      description: i.description,
     }));
 }
 
@@ -108,19 +106,15 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
 
   const itemRows = items
     .map((item, i) => {
-      const bg = i % 2 === 1 ? 'background-color:#f9f9f9;' : '';
       const qty = Number(item.quantity) || 0;
       const unit = item.unit || 'Adet';
       return `
-      <tr style="${bg}">
-        <td style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;">${i + 1}</td>
-        <td style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;">
-          <div style="font-weight:600;color:#111;">${esc(item.name)}</div>
-          ${item.sku ? `<div style="font-size:10px;color:#9ca3af;margin-top:2px;">${esc(item.sku)}</div>` : ''}
-          ${item.description ? `<div style="font-size:10px;color:#6b7280;margin-top:2px;">${esc(item.description)}</div>` : ''}
-        </td>
-        <td style="padding:8px 10px;border:1px solid #e5e7eb;font-size:13px;text-align:center;font-weight:700;">${qty}</td>
-        <td style="padding:8px 10px;border:1px solid #e5e7eb;font-size:11px;text-align:center;color:#6b7280;">${esc(unit)}</td>
+      <tr class="item">
+        <td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;">${i + 1}</td>
+        <td style="padding:6px 10px;border:1px solid #e5e7eb;font-size:13px;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;">${esc(item.name)}</div></td>
+        <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">${qty}</div></td>
+        <td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">${esc(unit)}</div></td>
+        <td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;width:52px;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>
       </tr>`;
     })
     .join('');
@@ -153,16 +147,19 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
   body { background: #fff; color: #333; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .box { max-width: 900px; margin: auto; padding: 24px 28px; }
   .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+  [contenteditable="true"]:focus { outline: 1px dashed #93c5fd; background: #f8fbff; }
   @media print {
     .no-print { display: none !important; }
     .box { padding: 0; max-width: none; }
+    [contenteditable="true"] { outline: none !important; background: transparent !important; }
   }
 </style>
 </head>
 <body>
 <div class="no-print" style="text-align:center;padding:16px;background:#f9fafb;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:10;">
-  <button onclick="window.print()" style="padding:12px 28px;background:${accent};color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">Yazdır / PDF İndir</button>
-  <div style="margin-top:8px;font-size:12px;color:#6b7280;">${items.length} kalem · toplam ${totalAdet} adet${projectNote ? ` · ${esc(projectNote)}` : ''}</div>
+  <button type="button" onclick="addRow()" style="padding:12px 18px;background:#fff;color:#111;border:1px solid #d1d5db;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px;">Satır Ekle</button>
+  <button type="button" onclick="window.print()" style="padding:12px 28px;background:${accent};color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">Yazdır / PDF İndir</button>
+  <div id="summary" style="margin-top:8px;font-size:12px;color:#6b7280;">${items.length} kalem · toplam ${totalAdet} adet · yazılar düzenlenebilir</div>
 </div>
 
 <div class="box">
@@ -170,14 +167,14 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
     <tr>
       <td style="vertical-align:middle;width:55%;">
         ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(input.brand.fullName)}" style="max-height:68px;max-width:260px;object-fit:contain;" />` : `<div style="font-size:22px;font-weight:800;color:#111;">${esc(input.brand.fullName)}</div>`}
-        <div style="font-size:11px;font-weight:700;color:#111;margin-top:8px;line-height:1.35;">${esc(senderName)}</div>
+        <div contenteditable="true" style="font-size:11px;font-weight:700;color:#111;margin-top:8px;line-height:1.35;outline:none;">${esc(senderName)}</div>
         ${input.brand.slogan ? `<div style="font-size:10px;font-weight:600;color:#6b7280;margin-top:4px;letter-spacing:1px;text-transform:uppercase;">${esc(input.brand.slogan)}</div>` : ''}
       </td>
       <td style="vertical-align:top;width:45%;text-align:right;">
         <div style="font-size:22px;font-weight:800;color:${accent};letter-spacing:0.5px;">SEVK İRSALİYESİ</div>
         <div style="font-size:12px;color:#6b7280;line-height:1.8;margin-top:6px;">
-          <strong style="color:#374151;">Belge No:</strong> <span class="mono">${esc(input.belgeNo)}</span><br/>
-          ${input.teklifNo ? `<strong style="color:#374151;">Teklif No:</strong> <span class="mono">${esc(input.teklifNo)}</span>` : ''}
+          <strong style="color:#374151;">Belge No:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.belgeNo)}</span><br/>
+          <strong style="color:#374151;">Teklif No:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.teklifNo || '')}</span>
         </div>
       </td>
     </tr>
@@ -187,29 +184,29 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
     <tr>
       <td style="vertical-align:top;width:48%;border:1.5px solid ${accent};padding:12px;">
         <div style="font-size:10px;color:${accent};font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:2px;">Gönderen (Firma)</div>
-        <div style="font-size:12px;line-height:1.6;color:#111;">
+        <div contenteditable="true" style="font-size:12px;line-height:1.6;color:#111;outline:none;">
           <strong>${esc(senderName)}</strong><br/>
           ${input.brand.address.map((line) => esc(line)).join('<br/>')}
         </div>
         ${senderTax}
-        ${input.brand.phone ? `<div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono">${esc(input.brand.phone)}</span></div>` : ''}
+        <div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.brand.phone || '')}</span></div>
       </td>
       <td style="width:4%;"></td>
       <td style="vertical-align:top;width:48%;border:1.5px solid #111;padding:12px;">
         <div style="font-size:10px;color:#111;font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:2px;">Alıcı Bilgileri</div>
-        <div style="font-size:12px;line-height:1.6;color:#111;">
+        <div contenteditable="true" style="font-size:12px;line-height:1.6;color:#111;outline:none;min-height:48px;">
           <strong>${esc(input.customerName || 'Alıcı belirtilmedi')}</strong><br/>
           ${input.customerAddress ? `${esc(input.customerAddress)}<br/>` : ''}
           ${input.customerCity ? esc(input.customerCity) : ''}
         </div>
-        ${projectNote ? `<div style="margin-top:8px;font-size:14px;font-weight:800;color:#c41e3a;letter-spacing:1px;">${esc(projectNote)}</div>` : ''}
+        <div contenteditable="true" style="margin-top:8px;font-size:14px;font-weight:800;color:#c41e3a;letter-spacing:1px;outline:none;min-height:22px;">${esc(projectNote)}</div>
         ${customerTax}
-        ${input.customerPhone ? `<div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono">${esc(input.customerPhone)}</span></div>` : ''}
+        <div style="margin-top:8px;font-size:11px;"><strong>Tel:</strong> <span class="mono" contenteditable="true" style="outline:none;">${esc(input.customerPhone || '')}</span></div>
         <table style="width:100%;border-collapse:collapse;margin-top:10px;">
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Düzenleme Tarihi</td><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;" class="mono">${todayFormatted}</td></tr>
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Fiili Sevk Tarihi</td><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;" class="mono">${todayFormatted}</td></tr>
-          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Sevk Saati</td><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;" class="mono">${timeFormatted}</td></tr>
-          ${input.orderDate ? `<tr><td style="padding:5px 0;font-size:11px;font-weight:600;color:#6b7280;">Teklif Tarihi</td><td style="padding:5px 0;font-size:11px;text-align:right;" class="mono">${esc(input.orderDate)}</td></tr>` : ''}
+          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Düzenleme Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${todayFormatted}</td></tr>
+          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Fiili Sevk Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${todayFormatted}</td></tr>
+          <tr><td style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;font-weight:600;color:#6b7280;">Sevk Saati</td><td contenteditable="true" style="padding:5px 0;font-size:11px;border-bottom:1px solid #f3f4f6;text-align:right;outline:none;" class="mono">${timeFormatted}</td></tr>
+          <tr><td style="padding:5px 0;font-size:11px;font-weight:600;color:#6b7280;">Teklif Tarihi</td><td contenteditable="true" style="padding:5px 0;font-size:11px;text-align:right;outline:none;" class="mono">${esc(input.orderDate || '')}</td></tr>
         </table>
       </td>
     </tr>
@@ -222,19 +219,26 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
         <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:left;border:1px solid ${accent};width:68%;letter-spacing:1px;">ÜRÜN AÇIKLAMASI</th>
         <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:center;border:1px solid ${accent};width:13%;">ADET</th>
         <th style="background:${accent};color:#fff;padding:9px;font-size:11px;text-align:center;border:1px solid ${accent};width:13%;">BİRİM</th>
+        <th class="no-print" style="background:${accent};color:#fff;padding:9px;border:1px solid ${accent};width:52px;"></th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="lines">
       ${itemRows}
-      <tr>
-        <td colspan="2" style="text-align:right;font-weight:700;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:13px;">TOPLAM (${items.length} Kalem)</td>
-        <td style="text-align:center;font-weight:800;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:15px;">${totalAdet}</td>
-        <td style="text-align:center;font-weight:600;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:12px;color:#6b7280;">Adet</td>
-      </tr>
     </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2" style="text-align:right;font-weight:700;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:13px;">TOPLAM (<span id="kalem">${items.length}</span> Kalem)</td>
+        <td id="adet" style="text-align:center;font-weight:800;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:15px;">${totalAdet}</td>
+        <td style="text-align:center;font-weight:600;padding:11px 10px;background:#f9fafb;border:1px solid #e5e7eb;font-size:12px;color:#6b7280;">Adet</td>
+        <td class="no-print" style="background:#f9fafb;border:1px solid #e5e7eb;"></td>
+      </tr>
+    </tfoot>
   </table>
 
-  ${input.notes ? `<div style="margin-bottom:16px;padding:10px 14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:4px;font-size:12px;color:#6b7280;"><strong style="color:#374151;">Not:</strong> ${esc(input.notes)}</div>` : ''}
+  <div style="margin:14px 0 18px;">
+    <div style="font-size:11px;font-weight:800;letter-spacing:1px;color:#374151;margin-bottom:6px;">NOT</div>
+    <div id="note" contenteditable="true" style="min-height:88px;border:1px solid #d1d5db;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.55;color:#111;outline:none;">${esc(input.notes || '')}</div>
+  </div>
 
   <table style="width:100%;border-collapse:collapse;margin-top:20px;">
     <tr>
@@ -256,6 +260,44 @@ export function openSevkIrsaliyesi(input: SevkIrsaliyeInput): boolean {
     <div style="margin-top:3px;">Bu belge dijital ortamda oluşturulmuştur.</div>
   </div>
 </div>
+<script>
+function renumber() {
+  var rows = document.querySelectorAll('#lines tr.item');
+  var total = 0;
+  rows.forEach(function (tr, i) {
+    var no = tr.querySelector('.no');
+    if (no) no.textContent = String(i + 1);
+    var qtyEl = tr.querySelector('.qty');
+    var q = parseFloat(String(qtyEl ? qtyEl.textContent : '0').replace(',', '.')) || 0;
+    total += q;
+  });
+  var kalem = document.getElementById('kalem');
+  var adet = document.getElementById('adet');
+  var summary = document.getElementById('summary');
+  if (kalem) kalem.textContent = String(rows.length);
+  if (adet) adet.textContent = String(total);
+  if (summary) summary.textContent = rows.length + ' kalem · toplam ' + total + ' adet · yazılar düzenlenebilir';
+}
+function removeRow(btn) {
+  var tr = btn.closest('tr');
+  if (tr) tr.remove();
+  renumber();
+}
+function addRow() {
+  var tr = document.createElement('tr');
+  tr.className = 'item';
+  tr.innerHTML = '<td class="no" style="padding:8px 10px;border:1px solid #e5e7eb;font-size:12px;text-align:center;color:#6b7280;"></td>'
+    + '<td style="padding:6px 10px;border:1px solid #e5e7eb;"><div class="name" contenteditable="true" style="font-weight:600;color:#111;min-height:20px;outline:none;"></div></td>'
+    + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="qty" contenteditable="true" style="font-size:13px;text-align:center;font-weight:700;min-height:20px;outline:none;">1</div></td>'
+    + '<td style="padding:6px 8px;border:1px solid #e5e7eb;"><div class="unit" contenteditable="true" style="font-size:11px;text-align:center;color:#6b7280;min-height:20px;outline:none;">Adet</div></td>'
+    + '<td class="no-print" style="padding:4px;border:1px solid #e5e7eb;text-align:center;"><button type="button" onclick="removeRow(this)" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">Sil</button></td>';
+  document.getElementById('lines').appendChild(tr);
+  renumber();
+  var name = tr.querySelector('.name');
+  if (name) name.focus();
+}
+document.getElementById('lines').addEventListener('input', renumber);
+</script>
 </body>
 </html>`;
 
