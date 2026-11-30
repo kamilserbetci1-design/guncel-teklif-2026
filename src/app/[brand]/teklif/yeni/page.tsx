@@ -3549,7 +3549,7 @@ export default function YeniTeklifPage() {
                           className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none ${detailSiteSource === 'cafemarkt' ? 'border border-amber-300 bg-amber-50' : 'border border-sky-300 bg-sky-50'}`}
                         />
                         {detailSiteOpen && detailSiteQ.trim().length >= 2 && (
-                          <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-64 overflow-y-auto">
+                          <div className="mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-80 overflow-y-auto">
                             {detailSiteLoading && detailSiteHits.length === 0 ? (
                               <div className="px-3 py-3 text-xs text-gray-500">Aranıyor...</div>
                             ) : detailSiteHits.length === 0 ? (
@@ -3606,30 +3606,6 @@ export default function YeniTeklifPage() {
                         className="w-full p-2 border border-gray-300 rounded-lg text-sm"
                         placeholder="Ürün adı veya marka yazın..."
                       />
-                      {detailAddOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-56 overflow-y-auto">
-                          {detailAddHits.length === 0 ? (
-                            <div className="px-3 py-3 text-xs text-gray-400">Ürün bulunamadı</div>
-                          ) : detailAddHits.map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
-                                setDetailAddOpen(false);
-                                setDetailAddHits([]);
-                              }}
-                              className="w-full text-left px-3 py-2 border-b border-gray-50 hover:bg-blue-50 flex items-center gap-3"
-                            >
-                              <div className="w-9 h-9 rounded border bg-gray-50 overflow-hidden shrink-0">
-                                {p.image ? <img src={cafeMarktProxiedImage(p.image)} alt="" className="w-full h-full object-contain" /> : null}
-                              </div>
-                              <div className="min-w-0 text-sm font-semibold text-gray-900 line-clamp-1">{p.name}</div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-gray-500 mb-1">Adet</label>
@@ -3646,6 +3622,30 @@ export default function YeniTeklifPage() {
                       <Check className="w-4 h-4" /> Satıra yaz
                     </button>
                   </div>
+                  {detailAddOpen && (
+                    <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-sm max-h-80 overflow-y-auto">
+                      {detailAddHits.length === 0 ? (
+                        <div className="px-3 py-3 text-xs text-gray-400">Ürün bulunamadı</div>
+                      ) : detailAddHits.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
+                            setDetailAddOpen(false);
+                            setDetailAddHits([]);
+                          }}
+                          className="w-full text-left px-3 py-2.5 border-b border-gray-50 hover:bg-blue-50 flex items-center gap-3"
+                        >
+                          <div className="w-12 h-12 rounded border bg-gray-50 overflow-hidden shrink-0">
+                            {p.image ? <img src={cafeMarktProxiedImage(p.image)} alt="" className="w-full h-full object-contain" /> : null}
+                          </div>
+                          <div className="min-w-0 text-sm font-semibold text-gray-900 line-clamp-2">{p.name}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <p className="mt-2 text-[11px] text-gray-400">Seçtiğin ürün bu satırın adı ve görseli olur. Fiyat aynı kalır.</p>
                 </div>
               </div>
