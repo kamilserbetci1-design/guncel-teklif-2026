@@ -36,6 +36,35 @@ function lastRememberedPreparedBy() {
   try { return localStorage.getItem(PREPARED_BY_STORAGE)?.trim() || ''; } catch { return ''; }
 }
 
+function fileToProductImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read'));
+    reader.onload = () => {
+      const src = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const max = 900;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(src); return; }
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function YeniTeklifPage() {
   const params = useParams();
   const router = useRouter();
@@ -162,6 +191,19 @@ export default function YeniTeklifPage() {
   const [newCostDiscount, setNewCostDiscount] = useState(''); // iskonto % (maliyet için)
   const [newProductCurrency, setNewProductCurrency] = useState<'EUR' | 'TRY' | 'USD' | 'GBP'>('EUR');
   const [priceDetailId, setPriceDetailId] = useState<string | null>(null);
+  const [productDetailId, setProductDetailId] = useState<string | null>(null);
+  const [detailAddName, setDetailAddName] = useState('');
+  const [detailAddQty, setDetailAddQty] = useState('1');
+  const [detailAddHits, setDetailAddHits] = useState<typeof products>([]);
+  const [detailAddOpen, setDetailAddOpen] = useState(false);
+  const [detailSiteQ, setDetailSiteQ] = useState('');
+  const [detailSiteHits, setDetailSiteHits] = useState<typeof products>([]);
+  const [detailSiteTotal, setDetailSiteTotal] = useState(0);
+  const [detailSiteLoading, setDetailSiteLoading] = useState(false);
+  const [detailSiteOpen, setDetailSiteOpen] = useState(false);
+  const [detailSiteSource, setDetailSiteSource] = useState<'guclu' | 'cafemarkt'>('guclu');
+  const detailSiteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const detailSiteSeq = useRef(0);
   const [detailForm, setDetailForm] = useState({
     currency: 'EUR' as '' | 'TRY' | 'EUR' | 'USD' | 'GBP',
     sale: '',
@@ -608,6 +650,97 @@ export default function YeniTeklifPage() {
     setSiteSearch('');
     setSiteResults([]);
     setNewItem({ name: '', description: '', price: '', cost: '', quantity: '1', image: '', product_link: '' });
+  };
+
+  const addProductWithoutPrice = (p: { name?: string; image?: string; sku?: string; product_link?: string; quantity?: number }) => {
+    const name = String(p.name || '').trim();
+    if (!name) return;
+    const qty = Number(p.quantity) > 0 ? Number(p.quantity) : 1;
+    addItem({
+      name,
+      description: '',
+      sku: p.sku || '',
+      image: p.image || '',
+      product_link: p.product_link || '',
+      quantity: qty,
+      price: 0,
+      cost: 0,
+      input_currency: 'TRY',
+      exchange_rate: 1,
+    });
+  };
+
+  const openProductDetail = (item: ProposalItem) => {
+    setProductDetailId(item.id);
+    setDetailAddName('');
+    setDetailAddQty('1');
+    setDetailAddHits([]);
+    setDetailAddOpen(false);
+    setDetailSiteQ('');
+    setDetailSiteHits([]);
+    setDetailSiteTotal(0);
+    setDetailSiteOpen(false);
+    setDetailSiteLoading(false);
+  };
+
+  const runDetailSiteSearch = useCallback(async (value: string, source: 'guclu' | 'cafemarkt') => {
+    if (brandId !== 'mutpro') return;
+    const q = value.trim();
+    const seq = ++detailSiteSeq.current;
+    if (q.length < 2) {
+      setDetailSiteHits([]);
+      setDetailSiteTotal(0);
+      setDetailSiteLoading(false);
+      return;
+    }
+    setDetailSiteLoading(true);
+    try {
+      let all: typeof products = [];
+      let total = 0;
+      if (source === 'cafemarkt') {
+        setDetailSiteHits([]);
+        let page = 1;
+        while (true) {
+          const res = await fetch(`/api/cafemarkt/products?q=${encodeURIComponent(q)}&page=${page}`);
+          if (seq !== detailSiteSeq.current) return;
+          const data = await res.json().catch(() => ({}));
+          const list = Array.isArray(data.products) ? data.products : [];
+          total = Number(data.total) || total;
+          all = [...all, ...list];
+          setDetailSiteHits(all);
+          setDetailSiteTotal(total || all.length);
+          if (!data.hasMore || list.length === 0) break;
+          page += 1;
+          if (page > 40 || all.length > 4000) break;
+        }
+      } else {
+        const res = await fetch(`/api/guclu-mutfak/products?q=${encodeURIComponent(q)}&offset=0&limit=16`);
+        if (seq !== detailSiteSeq.current) return;
+        const data = await res.json().catch(() => ({}));
+        const list = Array.isArray(data.products) ? data.products : [];
+        total = Number(data.total) || list.length;
+        setDetailSiteHits(list);
+        setDetailSiteTotal(total);
+      }
+    } catch {
+      if (seq === detailSiteSeq.current) setDetailSiteHits([]);
+    } finally {
+      if (seq === detailSiteSeq.current) setDetailSiteLoading(false);
+    }
+  }, [brandId]);
+
+  const handleDetailSiteInput = (value: string, source: 'guclu' | 'cafemarkt' = detailSiteSource) => {
+    setDetailSiteQ(value);
+    setDetailSiteOpen(value.trim().length >= 2);
+    if (detailSiteTimer.current) clearTimeout(detailSiteTimer.current);
+    if (value.trim().length < 2) {
+      setDetailSiteHits([]);
+      setDetailSiteTotal(0);
+      setDetailSiteLoading(false);
+      return;
+    }
+    setDetailSiteLoading(true);
+    detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
   const runSiteSearch = useCallback(async (value: string, source: 'guclu' | 'cafemarkt' = siteSearchSource) => {
@@ -2889,6 +3022,9 @@ export default function YeniTeklifPage() {
                         </button>
                         <button onClick={() => duplicateItem(idx)} className="p-1.5 rounded bg-blue-50 text-blue-500 hover:bg-blue-200" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
                         <button onClick={() => removeItem(item.id)} className="p-1.5 rounded bg-rose-50 text-rose-500 hover:bg-rose-200" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => openProductDetail(item)} className="col-span-2 mt-0.5 text-[10px] leading-tight font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 rounded px-1 py-1">
+                          Ürün Detaylandır
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -3335,6 +3471,195 @@ export default function YeniTeklifPage() {
           </div>
         </div>
       )}
+
+      {productDetailId && (() => {
+        const line = items.find((i) => i.id === productDetailId && i.type !== 'section');
+        if (!line) return null;
+        const setLine = (field: 'name' | 'image' | 'sku', value: string) => updateItem(line.id, field, value);
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setProductDetailId(null)} />
+            <div className="relative bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-gray-900">Ürün Detaylandır</h3>
+                  <p className="text-xs text-gray-500 truncate">İsim ve görsel bu satıra yazılır. Fiyat aynı kalır.</p>
+                </div>
+                <button onClick={() => setProductDetailId(null)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-400"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="px-5 py-4 overflow-auto space-y-4">
+                <div className="flex gap-4 items-start">
+                  <div className="w-28 h-28 rounded-xl border bg-gray-50 overflow-hidden flex items-center justify-center shrink-0">
+                    {line.image ? <img src={cafeMarktProxiedImage(line.image)} alt="" className="w-full h-full object-contain" /> : <ImagePlus className="w-8 h-8 text-gray-300" />}
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1">Ürün adı</label>
+                      <input type="text" value={line.name} onChange={(e) => setLine('name', e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm font-semibold" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1">Ürün kodu</label>
+                      <input type="text" value={line.sku || ''} onChange={(e) => setLine('sku', e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm" placeholder="SKU" />
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1">Görsel adresi</label>
+                    <input type="text" value={line.image || ''} onChange={(e) => setLine('image', e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm" placeholder="https://..." />
+                  </div>
+                  <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-gray-900 text-white text-sm font-bold cursor-pointer hover:bg-gray-800">
+                    <ImagePlus className="w-4 h-4" /> Dosyadan seç
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const url = await fileToProductImage(file);
+                        if (url) setLine('image', url);
+                      }}
+                    />
+                  </label>
+                </div>
+                {line.image && (
+                  <button type="button" onClick={() => setLine('image', '')} className="text-xs font-bold text-red-500 hover:underline">Görseli kaldır</button>
+                )}
+
+                <div className="border-t border-gray-100 pt-4">
+                  <h4 className="text-sm font-bold text-gray-700 uppercase mb-3">Ürün Ekle</h4>
+                  {allowSiteCatalog && (
+                    <div className="mb-3">
+                      <div className="flex items-center gap-1 mb-1.5">
+                        <button type="button" onClick={() => { setDetailSiteSource('guclu'); if (detailSiteQ.trim().length >= 2) handleDetailSiteInput(detailSiteQ, 'guclu'); }} className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${detailSiteSource === 'guclu' ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200'}`}>Güçlü Mutfak</button>
+                        <button type="button" onClick={() => { setDetailSiteSource('cafemarkt'); if (detailSiteQ.trim().length >= 2) handleDetailSiteInput(detailSiteQ, 'cafemarkt'); }} className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${detailSiteSource === 'cafemarkt' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-700 border-amber-200'}`}>CafeMarkt</button>
+                      </div>
+                      <div className="relative">
+                        <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${detailSiteSource === 'cafemarkt' ? 'text-amber-600' : 'text-sky-600'}`} />
+                        <input
+                          type="text"
+                          value={detailSiteQ}
+                          onChange={(e) => handleDetailSiteInput(e.target.value)}
+                          onFocus={() => { if (detailSiteQ.trim().length >= 2) setDetailSiteOpen(true); }}
+                          placeholder={detailSiteSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece guclumutfak.com’da ara...'}
+                          className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none ${detailSiteSource === 'cafemarkt' ? 'border border-amber-300 bg-amber-50' : 'border border-sky-300 bg-sky-50'}`}
+                        />
+                        {detailSiteOpen && detailSiteQ.trim().length >= 2 && (
+                          <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-64 overflow-y-auto">
+                            {detailSiteLoading && detailSiteHits.length === 0 ? (
+                              <div className="px-3 py-3 text-xs text-gray-500">Aranıyor...</div>
+                            ) : detailSiteHits.length === 0 ? (
+                              <div className="px-3 py-3 text-xs text-gray-400">Ürün yok</div>
+                            ) : detailSiteHits.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  addProductWithoutPrice({ name: p.name, image: p.image, sku: p.sku, product_link: p.product_link, quantity: parseInt(detailAddQty, 10) || 1 });
+                                  setDetailSiteOpen(false);
+                                  setDetailSiteQ('');
+                                }}
+                                className="w-full text-left px-3 py-2 border-b border-gray-50 hover:bg-sky-50 flex items-center gap-3"
+                              >
+                                <div className="w-10 h-10 rounded border bg-white overflow-hidden shrink-0">
+                                  {p.image ? <img src={cafeMarktProxiedImage(p.image)} alt="" className="w-full h-full object-contain" /> : null}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-sm font-semibold text-gray-900 line-clamp-1">{p.name}</div>
+                                  {p.sku && <div className="text-[10px] text-gray-400 font-mono">{p.sku}</div>}
+                                </div>
+                              </button>
+                            ))}
+                            {detailSiteTotal > detailSiteHits.length && (
+                              <div className="px-3 py-1.5 text-[10px] text-gray-400">{detailSiteHits.length} / {detailSiteTotal}</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_88px_auto] gap-2 items-end">
+                    <div className="relative">
+                      <label className="block text-xs font-bold text-gray-500 mb-1">Ürün adı</label>
+                      <input
+                        type="text"
+                        value={detailAddName}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setDetailAddName(value);
+                          if (value.trim().length >= 2) {
+                            setDetailAddHits(rankProducts(brandProducts, value, 40));
+                            setDetailAddOpen(true);
+                          } else {
+                            setDetailAddHits([]);
+                            setDetailAddOpen(false);
+                          }
+                        }}
+                        onFocus={() => { if (detailAddName.trim().length >= 2 && detailAddHits.length) setDetailAddOpen(true); }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !detailAddOpen) {
+                            addProductWithoutPrice({ name: detailAddName, quantity: parseInt(detailAddQty, 10) || 1 });
+                            setDetailAddName('');
+                          }
+                        }}
+                        className="w-full p-2 border border-gray-300 rounded-lg text-sm"
+                        placeholder="Ürün adı veya marka yazın..."
+                      />
+                      {detailAddOpen && (
+                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-56 overflow-y-auto">
+                          {detailAddHits.length === 0 ? (
+                            <div className="px-3 py-3 text-xs text-gray-400">Ürün bulunamadı</div>
+                          ) : detailAddHits.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                addProductWithoutPrice({ name: p.name, image: p.image, sku: p.sku, product_link: p.product_link, quantity: parseInt(detailAddQty, 10) || 1 });
+                                setDetailAddName('');
+                                setDetailAddOpen(false);
+                                setDetailAddHits([]);
+                              }}
+                              className="w-full text-left px-3 py-2 border-b border-gray-50 hover:bg-blue-50 flex items-center gap-3"
+                            >
+                              <div className="w-9 h-9 rounded border bg-gray-50 overflow-hidden shrink-0">
+                                {p.image ? <img src={cafeMarktProxiedImage(p.image)} alt="" className="w-full h-full object-contain" /> : null}
+                              </div>
+                              <div className="min-w-0 text-sm font-semibold text-gray-900 line-clamp-1">{p.name}</div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-500 mb-1">Adet</label>
+                      <input type="number" min={1} value={detailAddQty} onChange={(e) => setDetailAddQty(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addProductWithoutPrice({ name: detailAddName, quantity: parseInt(detailAddQty, 10) || 1 });
+                        setDetailAddName('');
+                        setDetailAddOpen(false);
+                      }}
+                      className={`py-2 px-4 rounded-lg text-white text-sm font-bold flex items-center justify-center gap-2 ${brand.buttonColor}`}
+                    >
+                      <Plus className="w-4 h-4" /> Ekle
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] text-gray-400">Buradan eklenen satırın fiyatı boş kalır. Fiyatı satırda ya da Detaylı Fiyat’tan yazarsın.</p>
+                </div>
+              </div>
+              <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 flex justify-end shrink-0">
+                <button onClick={() => setProductDetailId(null)} className="px-4 py-2 rounded-lg text-sm font-bold text-white bg-gray-900 hover:bg-gray-800">Kapat</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {priceDetailId && (() => {
         const line = items.find((i) => i.id === priceDetailId);
