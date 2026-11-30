@@ -652,28 +652,30 @@ export default function YeniTeklifPage() {
     setNewItem({ name: '', description: '', price: '', cost: '', quantity: '1', image: '', product_link: '' });
   };
 
-  const addProductWithoutPrice = (p: { name?: string; image?: string; sku?: string; product_link?: string; quantity?: number }) => {
+  const replaceLineProduct = (id: string, p: { name?: string; image?: string; sku?: string; product_link?: string; quantity?: number }) => {
     const name = String(p.name || '').trim();
     if (!name) return;
-    const qty = Number(p.quantity) > 0 ? Number(p.quantity) : 1;
-    addItem({
-      name,
-      description: '',
-      sku: p.sku || '',
-      image: p.image || '',
-      product_link: p.product_link || '',
-      quantity: qty,
-      price: 0,
-      cost: 0,
-      input_currency: 'TRY',
-      exchange_rate: 1,
-    });
+    setItems((prev) => prev.map((row) => {
+      if (row.id !== id) return row;
+      const qty = p.quantity != null && Number(p.quantity) > 0 ? Number(p.quantity) : (Number(row.quantity) || 1);
+      const next = {
+        ...row,
+        name,
+        sku: p.sku != null ? p.sku : row.sku,
+        product_link: p.product_link != null ? p.product_link : row.product_link,
+        image: p.image != null ? p.image : row.image,
+        quantity: qty,
+      };
+      next.total = next.price * (1 - (Number(next.item_discount) || 0) / 100) * qty;
+      return next;
+    }));
+    setDetailAddName(name);
   };
 
   const openProductDetail = (item: ProposalItem) => {
     setProductDetailId(item.id);
-    setDetailAddName('');
-    setDetailAddQty('1');
+    setDetailAddName(item.name || '');
+    setDetailAddQty(String(item.quantity || 1));
     setDetailAddHits([]);
     setDetailAddOpen(false);
     setDetailSiteQ('');
@@ -3529,7 +3531,7 @@ export default function YeniTeklifPage() {
                 )}
 
                 <div className="border-t border-gray-100 pt-4">
-                  <h4 className="text-sm font-bold text-gray-700 uppercase mb-3">Ürün Ekle</h4>
+                  <h4 className="text-sm font-bold text-gray-700 uppercase mb-3">Ürünü değiştir</h4>
                   {allowSiteCatalog && (
                     <div className="mb-3">
                       <div className="flex items-center gap-1 mb-1.5">
@@ -3558,7 +3560,7 @@ export default function YeniTeklifPage() {
                                 type="button"
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  addProductWithoutPrice({ name: p.name, image: p.image, sku: p.sku, product_link: p.product_link, quantity: parseInt(detailAddQty, 10) || 1 });
+                                  replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
                                   setDetailSiteOpen(false);
                                   setDetailSiteQ('');
                                 }}
@@ -3586,10 +3588,11 @@ export default function YeniTeklifPage() {
                       <label className="block text-xs font-bold text-gray-500 mb-1">Ürün adı</label>
                       <input
                         type="text"
-                        value={detailAddName}
+                        value={line.name}
                         onChange={(e) => {
                           const value = e.target.value;
                           setDetailAddName(value);
+                          updateItem(line.id, 'name', value);
                           if (value.trim().length >= 2) {
                             setDetailAddHits(rankProducts(brandProducts, value, 40));
                             setDetailAddOpen(true);
@@ -3598,13 +3601,8 @@ export default function YeniTeklifPage() {
                             setDetailAddOpen(false);
                           }
                         }}
-                        onFocus={() => { if (detailAddName.trim().length >= 2 && detailAddHits.length) setDetailAddOpen(true); }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !detailAddOpen) {
-                            addProductWithoutPrice({ name: detailAddName, quantity: parseInt(detailAddQty, 10) || 1 });
-                            setDetailAddName('');
-                          }
-                        }}
+                        onFocus={() => { if (line.name.trim().length >= 2 && detailAddHits.length) setDetailAddOpen(true); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') setDetailAddOpen(false); }}
                         className="w-full p-2 border border-gray-300 rounded-lg text-sm"
                         placeholder="Ürün adı veya marka yazın..."
                       />
@@ -3618,8 +3616,7 @@ export default function YeniTeklifPage() {
                               type="button"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => {
-                                addProductWithoutPrice({ name: p.name, image: p.image, sku: p.sku, product_link: p.product_link, quantity: parseInt(detailAddQty, 10) || 1 });
-                                setDetailAddName('');
+                                replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
                                 setDetailAddOpen(false);
                                 setDetailAddHits([]);
                               }}
@@ -3636,21 +3633,20 @@ export default function YeniTeklifPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-gray-500 mb-1">Adet</label>
-                      <input type="number" min={1} value={detailAddQty} onChange={(e) => setDetailAddQty(e.target.value)} className="w-full p-2 border border-gray-300 rounded-lg text-sm" />
+                      <input type="number" min={1} value={detailAddQty} onChange={(e) => { setDetailAddQty(e.target.value); updateItem(line.id, 'quantity', e.target.value); }} className="w-full p-2 border border-gray-300 rounded-lg text-sm" />
                     </div>
                     <button
                       type="button"
                       onClick={() => {
-                        addProductWithoutPrice({ name: detailAddName, quantity: parseInt(detailAddQty, 10) || 1 });
-                        setDetailAddName('');
+                        replaceLineProduct(line.id, { name: line.name, quantity: parseInt(detailAddQty, 10) || 1 });
                         setDetailAddOpen(false);
                       }}
                       className={`py-2 px-4 rounded-lg text-white text-sm font-bold flex items-center justify-center gap-2 ${brand.buttonColor}`}
                     >
-                      <Plus className="w-4 h-4" /> Ekle
+                      <Check className="w-4 h-4" /> Satıra yaz
                     </button>
                   </div>
-                  <p className="mt-2 text-[11px] text-gray-400">Buradan eklenen satırın fiyatı boş kalır. Fiyatı satırda ya da Detaylı Fiyat’tan yazarsın.</p>
+                  <p className="mt-2 text-[11px] text-gray-400">Seçtiğin ürün bu satırın adı ve görseli olur. Fiyat aynı kalır.</p>
                 </div>
               </div>
               <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 flex justify-end shrink-0">
