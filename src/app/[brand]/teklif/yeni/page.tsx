@@ -5,7 +5,8 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, getValidityDate, getValidityText, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
-import type { ProposalItem, Proposal, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
+import type { ProposalItem, Proposal, ProposalAttachment, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
+import { ATTACHMENT_FILE_MB, ATTACHMENT_TITLE_LIMIT, MAX_PROPOSAL_ATTACHMENTS, createProposalAttachment } from '@/lib/proposal-attachments';
 import { nextRevisionNo, cloneProposalItems, lastProposalForCustomer, proposalRevision } from '@/lib/proposal-revisions';
 import { PAYMENT_TYPES } from '@/lib/types';
 import { downloadProposalExcel } from '@/lib/proposal-excel';
@@ -17,7 +18,7 @@ import type { ImportPick } from '@/components/ListImportModal';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
-  List, LayoutGrid, ImagePlus, Type, StickyNote, ChevronUp, Check, FileSpreadsheet, Upload, Globe, PenLine, ClipboardList
+  List, LayoutGrid, ImagePlus, Type, StickyNote, ChevronUp, Check, FileSpreadsheet, Upload, Globe, PenLine, ClipboardList, Paperclip
 } from 'lucide-react';
 import { openSevkIrsaliyesi, itemsFromProposal } from '@/lib/sevk-irsaliyesi';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
@@ -75,6 +76,7 @@ export default function YeniTeklifPage() {
   const editId = searchParams.get('id');
   const editingProposal = editId ? proposals.find(p => p.id === editId) : null;
   const printRef = useRef<HTMLDivElement>(null);
+  const attachmentPagesRef = useRef<HTMLDivElement>(null);
 
   // Editable exchange rate (TCMB'den gelir, kullanıcı değiştirebilir)
   const [eurRate, setEurRate] = useState(editId ? 0 : (rates.eur || 53.5));
@@ -145,6 +147,9 @@ export default function YeniTeklifPage() {
   const [customerCity, setCustomerCity] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [items, setItems] = useState<ProposalItem[]>([]);
+  const [attachments, setAttachments] = useState<ProposalAttachment[]>([]);
+  const [attachmentsBusy, setAttachmentsBusy] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
   const [currency, setCurrency] = useState('TRY');
   const [discountValue, setDiscountValue] = useState(0);
   const [discountMode, setDiscountMode] = useState<'amount' | 'percent'>('amount');
@@ -268,6 +273,8 @@ export default function YeniTeklifPage() {
   // Load existing proposal for editing
   useEffect(() => {
     setIsLoaded(false);
+    setAttachments([]);
+    setAttachmentError('');
   }, [editId]);
 
   useEffect(() => {
@@ -282,6 +289,7 @@ export default function YeniTeklifPage() {
       setCustomerCity(editingProposal.customer_city || '');
       setCustomerAddress(editingProposal.customer_address || '');
       setPreparedBy(editingProposal.prepared_by || '');
+      setAttachments(editingProposal.attachments ?? []);
       const rawItems = Array.isArray(editingProposal.items) ? editingProposal.items : [];
       const quoteCur = normalizeCurrency(editingProposal.currency || 'TRY');
       setItems(rawItems.filter(Boolean).map((item) => {
@@ -1368,6 +1376,30 @@ export default function YeniTeklifPage() {
 
   const fxSnapshot = { fx_eur: eurRate, fx_usd: usdRate, fx_gbp: gbpRate };
 
+  const addAttachments = async (files: File[]) => {
+    if (attachmentsBusy || files.length === 0) return;
+    setAttachmentsBusy(true);
+    const available = MAX_PROPOSAL_ATTACHMENTS - attachments.length;
+    const errors: string[] = [];
+    if (files.length > available) errors.push(`Bir teklife en fazla ${MAX_PROPOSAL_ATTACHMENTS} çizim eklenebilir.`);
+    const added: ProposalAttachment[] = [];
+
+    for (const file of files.slice(0, available)) {
+      try {
+        added.push(await createProposalAttachment(file));
+      } catch (error) {
+        const message = error instanceof Error && !(error instanceof DOMException)
+          ? error.message
+          : 'Görsel açılamadı.';
+        errors.push(`${file.name} · ${message}`);
+      }
+    }
+
+    setAttachments((current) => [...current, ...added]);
+    setAttachmentError(errors.join(' '));
+    setAttachmentsBusy(false);
+  };
+
   const buildSavedProposal = (id: string, no: string, status: Proposal['status']): Proposal => ({
     id,
     brand_id: brandId,
@@ -1380,6 +1412,7 @@ export default function YeniTeklifPage() {
     customer_address: customerAddress,
     prepared_by: preparedBy.trim(),
     items: cloneProposalItems(items),
+    attachments,
     discount_value: discountAmount,
     discount_type: discountMode,
     discount_percent: discountMode === 'percent' ? discountValue : undefined,
@@ -1398,6 +1431,7 @@ export default function YeniTeklifPage() {
   });
 
   const handleSave = async () => {
+    if (attachmentsBusy) return alert('Çizimler yükleniyor. İşlemin bitmesini bekleyin.');
     if (!isFormValid) return alert('Teklifi Hazırlayan alanı zorunludur!');
     rememberPreparedBy(preparedBy);
     if (saving) return;
@@ -1420,6 +1454,7 @@ export default function YeniTeklifPage() {
   };
 
   const handleRevise = async () => {
+    if (attachmentsBusy) return alert('Çizimler yükleniyor. İşlemin bitmesini bekleyin.');
     if (!editId) return handleSave();
     if (!isFormValid) return alert('Teklifi Hazırlayan alanı zorunludur!');
     rememberPreparedBy(preparedBy);
@@ -1507,6 +1542,7 @@ export default function YeniTeklifPage() {
 
   const handleDownloadPDF = async () => {
     if (!printRef.current) return;
+    if (attachmentsBusy) return alert('Çizimler yükleniyor. İşlemin bitmesini bekleyin.');
     if (!isFormValid) return alert('PDF oluşturmak için "Teklifi Hazırlayan" alanı zorunludur!');
     rememberPreparedBy(preparedBy);
     const source = printRef.current;
@@ -1650,6 +1686,16 @@ export default function YeniTeklifPage() {
         offset += h;
         page += 1;
       }
+
+      const attachmentPages = attachmentPagesRef.current?.querySelectorAll<HTMLElement>('.quote-attachment-page') ?? [];
+      for (const section of Array.from(attachmentPages)) {
+        const appendix = await html2canvas(section, { scale: 2, backgroundColor: '#ffffff', logging: false });
+        const scale = Math.min(innerW / appendix.width, 279 / appendix.height);
+        const appendixWidth = appendix.width * scale;
+        pdf.addPage();
+        pdf.addImage(appendix.toDataURL('image/jpeg', 0.98), 'JPEG', (210 - appendixWidth) / 2, marginTop, appendixWidth, appendix.height * scale);
+      }
+
       pdf.save(`${proposalNo}_${projectName || 'Teklif'}.pdf`);
 
       if (editId) {
@@ -1732,6 +1778,7 @@ export default function YeniTeklifPage() {
       customer_address: customerAddress,
       prepared_by: preparedBy.trim(),
       items,
+      attachments,
       discount_value: discountAmount,
       discount_type: discountMode,
       discount_percent: discountMode === 'percent' ? discountValue : undefined,
@@ -1875,7 +1922,7 @@ export default function YeniTeklifPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto -mx-1 sm:mx-0">
+        <div className="overflow-x-auto -mx-1 sm:mx-0 print:overflow-visible">
         <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
@@ -2251,6 +2298,37 @@ export default function YeniTeklifPage() {
           )}
           </div>
         </div>
+        {attachments.length > 0 && (
+          <div ref={attachmentPagesRef} className="mt-5 min-w-[720px] space-y-5 print:mt-0 print:min-w-0 print:space-y-0">
+            {attachments.map((attachment, index) => {
+              const fitWidth = Math.min(100, 115 * attachment.width / attachment.height);
+              const title = attachment.title.trim() || `Çizim ${index + 1}`;
+
+              return (
+                <section key={attachment.id} className="quote-attachment-page bg-white p-6 rounded-xl shadow-lg print:rounded-none print:shadow-none">
+                  <div className="flex items-start justify-between gap-6 border-b pb-3" style={{ borderColor: brand.accentColor }}>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-gray-700">EK DOKÜMANLAR</h2>
+                      <p className="mt-1 break-words text-xl font-bold text-gray-900">{title}</p>
+                    </div>
+                    <div className="shrink-0 text-right text-xs text-gray-600">
+                      <p className="font-semibold">{proposalNo}</p>
+                      <p className="mt-1">Ek {index + 1} / {attachments.length}</p>
+                    </div>
+                  </div>
+                  <img
+                    src={attachment.image}
+                    alt={title}
+                    width={attachment.width}
+                    height={attachment.height}
+                    className="quote-attachment-image mx-auto mt-5 block h-auto"
+                    style={{ width: `${fitWidth}%` }}
+                  />
+                </section>
+              );
+            })}
+          </div>
+        )}
         </div>
       </div>
     );
@@ -3254,6 +3332,72 @@ export default function YeniTeklifPage() {
         <h3 className="text-sm font-bold text-gray-700 uppercase mb-3">Şartlar ve Koşullar</h3>
         <RichEditor value={conditions} onChange={setConditions} placeholder="Şartlar ve koşullar (yazmak için tıklayın)" minHeight={100} toolbarOnFocus />
       </div>
+
+      <section aria-labelledby="attachments-heading" className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="attachments-heading" className="flex items-center gap-2 text-sm font-bold text-gray-800">
+              <Paperclip className="h-4 w-4" aria-hidden /> Ek Dokümanlar
+            </h3>
+            <p className="mt-1 text-xs text-gray-600">Her çizim PDF’in sonunda ayrı bir sayfada görünür.</p>
+          </div>
+          <label className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold focus-within:ring-2 focus-within:ring-blue-500 ${attachmentsBusy || attachments.length >= MAX_PROPOSAL_ATTACHMENTS ? 'border-gray-200 text-gray-400' : 'cursor-pointer border-gray-300 text-gray-800 hover:bg-gray-50'}`}>
+            <ImagePlus className="h-4 w-4" aria-hidden />
+            {attachmentsBusy ? 'Çizimler yükleniyor…' : 'Çizim Ekle'}
+            <input
+              type="file"
+              aria-label="Çizim ekle"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={attachmentsBusy || attachments.length >= MAX_PROPOSAL_ATTACHMENTS}
+              className="sr-only"
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                event.currentTarget.value = '';
+                void addAttachments(files);
+              }}
+            />
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-gray-500">
+          PNG, JPG veya WebP · Dosya başına en fazla {ATTACHMENT_FILE_MB} MB · {attachments.length}/{MAX_PROPOSAL_ATTACHMENTS} çizim
+        </p>
+        <p className="mt-1 text-xs text-gray-500">Çizimler teklifle birlikte bu tarayıcıda saklanır.</p>
+        {attachmentError && <p role="alert" className="mt-2 text-sm text-red-700">{attachmentError}</p>}
+        {attachments.length > 0 && (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {attachments.map((attachment, index) => (
+              <li key={attachment.id} className="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2">
+                <img src={attachment.image} alt="" className="h-16 w-20 shrink-0 rounded border bg-white object-contain" />
+                <label className="min-w-0 flex-1 text-xs font-medium text-gray-600">
+                  Çizim {index + 1} başlığı
+                  <input
+                    type="text"
+                    maxLength={ATTACHMENT_TITLE_LIMIT}
+                    value={attachment.title}
+                    onChange={(event) => {
+                      const title = event.currentTarget.value;
+                      setAttachments((current) => current.map((entry) => entry.id === attachment.id ? { ...entry, title } : entry));
+                    }}
+                    className="mt-1 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900"
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Çizim ${index + 1} kaldır`}
+                  onClick={() => {
+                    setAttachments((current) => current.filter((entry) => entry.id !== attachment.id));
+                    setAttachmentError('');
+                  }}
+                  className="rounded p-2 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* Bottom Actions */}
       <div className="flex justify-between items-center">

@@ -6,6 +6,7 @@ import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol } from '@/lib/helpers';
 import { Search, Trash2, Clock, CheckCircle, XCircle, Eye, Send, Upload, UserCheck, Calendar, FileText, Copy, FileDown, ChevronDown, ClipboardList } from 'lucide-react';
 import { groupProposalsByRevision, proposalRevision } from '@/lib/proposal-revisions';
+import { readProposalAttachments } from '@/lib/proposal-attachments';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useState, useRef } from 'react';
 import type { ProposalStatus, Proposal } from '@/lib/types';
@@ -211,6 +212,7 @@ export default function TekliflerPage() {
             customer_address: row.customer_address || customer.address || '',
             prepared_by: row.prepared_by || row.preparedBy || '',
             items: Array.isArray(row.items) ? mapItems(row.items) : [],
+            attachments: readProposalAttachments(row.attachments),
             discount_value: row.discount_value ?? row.discountValue ?? 0,
             currency: row.currency || 'TRY',
             include_vat: row.include_vat ?? row.includeVAT ?? true,

@@ -318,8 +318,11 @@ export const useAppStore = create<AppState>()(
           proposals: s.proposals.map((p) => (p.id === id ? { ...p, ...data } : p)),
         }));
         if (isSupabaseConfigured()) {
+          // Drawings stay in IndexedDB. The shared proposals table is accessible with the anon key.
+          const remoteData = { ...data };
+          delete remoteData.attachments;
           try {
-            await supabaseSaveProposal('update', { ...data, updated_at: new Date().toISOString() }, id);
+            await supabaseSaveProposal('update', { ...remoteData, updated_at: new Date().toISOString() }, id);
           } catch (e: unknown) { console.error('Supabase updateProposal network error:', e); }
         }
       },
@@ -344,6 +347,8 @@ export const useAppStore = create<AppState>()(
           return;
         }
         if (data) {
+          const localProposals = get().proposals;
+          const localAttachments = new Map(localProposals.map((proposal) => [proposal.id, proposal.attachments]));
           const supabaseProposals: Proposal[] = data.map((row: any) => ({
             id: row.id,
             brand_id: row.brand_id,
@@ -356,6 +361,7 @@ export const useAppStore = create<AppState>()(
             customer_address: row.customer_address || '',
             prepared_by: row.prepared_by || '',
             items: row.items || [],
+            attachments: localAttachments.get(row.id),
             discount_value: row.discount_value || 0,
             discount_type: row.discount_type || undefined,
             discount_percent: row.discount_percent || undefined,
@@ -375,7 +381,7 @@ export const useAppStore = create<AppState>()(
             fx_gbp: row.fx_gbp ? Number(row.fx_gbp) : undefined,
           }));
           const remoteIds = new Set(supabaseProposals.map((p) => p.id));
-          const unsynced = get().proposals.filter((p) => !remoteIds.has(p.id));
+          const unsynced = localProposals.filter((p) => !remoteIds.has(p.id));
           set({ proposals: [...unsynced, ...supabaseProposals] });
           if (unsynced.length > 0) {
             unsynced.forEach((p) => {

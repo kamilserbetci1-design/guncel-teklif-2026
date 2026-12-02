@@ -49,6 +49,17 @@
   thead {
     display: table-header-group;
   }
+  .quote-attachment-page {
+    break-before: page;
+    page-break-before: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .quote-attachment-image {
+    width: auto !important;
+    max-width: 100%;
+    max-height: 210mm;
+  }
 }
 
 /* Teklif önizleme — zengin metin (RichEditor) çıktısı */

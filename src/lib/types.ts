@@ -64,6 +64,14 @@ export const PAYMENT_TYPES = {
 
 export type PaymentType = keyof typeof PAYMENT_TYPES;
 
+export interface ProposalAttachment {
+  id: string;
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+}
+
 export interface Proposal {
   id: string;
   brand_id: string;
@@ -76,6 +84,7 @@ export interface Proposal {
   customer_address: string;
   prepared_by: string;
   items: ProposalItem[];
+  attachments?: ProposalAttachment[];
   discount_value: number;
   discount_type?: 'amount' | 'percent';
   discount_percent?: number;
