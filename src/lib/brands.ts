@@ -140,7 +140,7 @@ export const BRANDS: Record<string, BrandConfig> = {
       'Bahçeşehir 1. Kısım Mah. Doğa Parkı Cad. M Blok No: 13-15MD',
       'Başakşehir / İstanbul',
     ],
-    phone: '0532 219 21 60',
+    phone: '0536 746 2290',
     email: 'info@inoksendustriyel.com',
     website: 'www.inoksendustriyel.com',
     qrUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://www.inoksendustriyel.com',
