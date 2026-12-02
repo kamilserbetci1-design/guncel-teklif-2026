@@ -29,6 +29,7 @@ export type ProposalExcelInput = {
   paidAmountTry: number;
   paymentTypeLabel?: string;
   conditions: string;
+  automaticConditions?: string[];
   showIban: boolean;
   selectedIban: number;
   eurRate: number;
@@ -424,11 +425,13 @@ export async function downloadProposalExcel(data: ProposalExcelInput) {
   fillRow(r, accent);
   r += 1;
   merge(r, 1, lastCol);
-  set(r, 1, stripHtml(data.conditions) || '—', {
+  const automaticConditions = data.automaticConditions ?? [];
+  const conditionsText = [stripHtml(data.conditions), ...automaticConditions].filter(Boolean).join('\n');
+  set(r, 1, conditionsText || '—', {
     font: { size: 9, color: { argb: 'FF4B5563' } },
     alignment: { wrapText: true, vertical: 'top' },
   });
-  ws.getRow(r).height = 64;
+  ws.getRow(r).height = 64 + automaticConditions.length * 12;
   r += 2;
 
   if (data.showIban) {

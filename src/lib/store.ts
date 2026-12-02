@@ -6,6 +6,7 @@ import type { StateStorage } from 'zustand/middleware';
 import type { Product, Customer, Proposal, PackageTemplate, ProposalItem, Order } from './types';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { mergeRegisteredWithWebsite } from './guclu-mutfak-catalog';
+import { readProposalProjectTerms } from './proposal-project-terms';
 
 function proposalColumnFromError(message: string): string | null {
   const match =
@@ -21,6 +22,7 @@ function proposalDbRow(proposal: Proposal): Record<string, unknown> {
     proposal_no: proposal.proposal_no,
     proposal_date: proposal.proposal_date,
     project_name: proposal.project_name,
+    project_terms: proposal.project_terms,
     customer_name: proposal.customer_name,
     customer_phone: proposal.customer_phone,
     customer_city: proposal.customer_city,
@@ -348,20 +350,21 @@ export const useAppStore = create<AppState>()(
         }
         if (data) {
           const localProposals = get().proposals;
-          const localAttachments = new Map(localProposals.map((proposal) => [proposal.id, proposal.attachments]));
+          const localById = new Map(localProposals.map((proposal) => [proposal.id, proposal]));
           const supabaseProposals: Proposal[] = data.map((row: any) => ({
             id: row.id,
             brand_id: row.brand_id,
             proposal_no: row.proposal_no || '',
             proposal_date: row.proposal_date || '',
             project_name: row.project_name || '',
+            project_terms: readProposalProjectTerms(row.project_terms) ?? localById.get(row.id)?.project_terms,
             customer_name: row.customer_name || '',
             customer_phone: row.customer_phone || '',
             customer_city: row.customer_city || '',
             customer_address: row.customer_address || '',
             prepared_by: row.prepared_by || '',
             items: row.items || [],
-            attachments: localAttachments.get(row.id),
+            attachments: localById.get(row.id)?.attachments,
             discount_value: row.discount_value || 0,
             discount_type: row.discount_type || undefined,
             discount_percent: row.discount_percent || undefined,

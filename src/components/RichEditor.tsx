@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { StickyNote } from 'lucide-react';
 
 // Basit zengin metin editörü (contentEditable). Kalın/italik/altı çizili,
@@ -20,6 +21,7 @@ export default function RichEditor({
   lists = true,
   toolbarOnFocus = false,
   onSnippetClick,
+  footer,
 }: {
   value: string;
   onChange: (html: string) => void;
@@ -28,6 +30,7 @@ export default function RichEditor({
   lists?: boolean;
   toolbarOnFocus?: boolean;
   onSnippetClick?: () => void;
+  footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [colorOpen, setColorOpen] = useState(false);
@@ -124,6 +127,7 @@ export default function RichEditor({
         className="px-2 py-1.5 text-sm outline-none rich-ce"
         style={{ minHeight }}
       />
+      {footer}
       <style jsx global>{`
         .rich-ce:empty:before { content: attr(data-ph); color: #9ca3af; pointer-events: none; }
         .rich-ce ul { list-style: disc; padding-left: 20px; margin: 2px 0; }

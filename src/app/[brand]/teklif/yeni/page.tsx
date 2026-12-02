@@ -4,9 +4,10 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
-import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, getValidityDate, getValidityText, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
-import type { ProposalItem, Proposal, ProposalAttachment, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
+import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
+import type { ProposalItem, Proposal, ProposalAttachment, ProposalProjectTerms, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
 import { ATTACHMENT_FILE_MB, ATTACHMENT_TITLE_LIMIT, MAX_PROPOSAL_ATTACHMENTS, createProposalAttachment } from '@/lib/proposal-attachments';
+import { DELIVERY_TIME_LIMIT, PROPOSAL_SERVICES, proposalConditionLines, readProposalProjectTerms, removePresetValidityCondition } from '@/lib/proposal-project-terms';
 import { nextRevisionNo, cloneProposalItems, lastProposalForCustomer, proposalRevision } from '@/lib/proposal-revisions';
 import { PAYMENT_TYPES } from '@/lib/types';
 import { downloadProposalExcel } from '@/lib/proposal-excel';
@@ -142,6 +143,9 @@ export default function YeniTeklifPage() {
   const [proposalNo, setProposalNo] = useState(generateProposalNo(brandId));
   const [proposalDate, setProposalDate] = useState(getTodayDate());
   const [projectName, setProjectName] = useState('');
+  const [projectTerms, setProjectTerms] = useState<ProposalProjectTerms>({});
+  const validityDate = projectTerms.validity_date || trDateToIso(shiftTrDate(proposalDate, 3));
+  const automaticConditions = proposalConditionLines(projectTerms, trDateToIso(proposalDate), validityDate);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerCity, setCustomerCity] = useState('');
@@ -170,7 +174,7 @@ export default function YeniTeklifPage() {
   const [installment, setInstallment] = useState<number>(0); // 0=taksit yok, 2-12=taksit sayısı
   const [showInstallment, setShowInstallment] = useState(false);
   const [conditions, setConditions] = useState(
-    `<ul><li>Bu teklif 3 gün süreyle geçerlidir.</li><li>Stok durumuna göre tarafınıza bilgilendirilmektedir.</li><li>Fiyatlarımıza KDV hariçtir (Listede hariç gösterilir, toplamda eklenir).</li></ul>`
+    `<ul><li>Stok durumuna göre tarafınıza bilgilendirilmektedir.</li><li>Fiyatlarımıza KDV hariçtir (Listede hariç gösterilir, toplamda eklenir).</li></ul>`
   );
   const [isLoaded, setIsLoaded] = useState(false);
   const [isPrintMode, setIsPrintMode] = useState(false);
@@ -275,6 +279,7 @@ export default function YeniTeklifPage() {
     setIsLoaded(false);
     setAttachments([]);
     setAttachmentError('');
+    setProjectTerms({});
   }, [editId]);
 
   useEffect(() => {
@@ -284,6 +289,7 @@ export default function YeniTeklifPage() {
       setProposalNo(editingProposal.proposal_no || '');
       setProposalDate(editingProposal.proposal_date || '');
       setProjectName(editingProposal.project_name || '');
+      setProjectTerms(readProposalProjectTerms(editingProposal.project_terms) ?? {});
       setCustomerName(typeof editingProposal.customer_name === 'string' ? editingProposal.customer_name : '');
       setCustomerPhone(editingProposal.customer_phone || '');
       setCustomerCity(editingProposal.customer_city || '');
@@ -324,7 +330,7 @@ export default function YeniTeklifPage() {
         setDiscountValue(Number(editingProposal.discount_value) || 0);
       }
       setGlobalHidePrices(!!editingProposal.global_hide_prices);
-      setConditions(typeof editingProposal.conditions === 'string' ? editingProposal.conditions : '');
+      setConditions(removePresetValidityCondition(typeof editingProposal.conditions === 'string' ? editingProposal.conditions : ''));
       setPaidAmount(editingProposal.paid_amount || 0);
       setPaymentType(editingProposal.payment_type || '');
       if (editingProposal.custom_header_name) setCustomHeaderName(editingProposal.custom_header_name);
@@ -836,6 +842,7 @@ export default function YeniTeklifPage() {
 
   const applyProposalContent = useCallback((p: Proposal) => {
     setProjectName(p.project_name || '');
+    setProjectTerms({ ...readProposalProjectTerms(p.project_terms), validity_date: undefined });
     setItems(cloneProposalItems(p.items));
     setCurrency(p.currency || 'TRY');
     if (p.discount_type === 'percent' && (p.discount_percent ?? 0) > 0) {
@@ -847,7 +854,7 @@ export default function YeniTeklifPage() {
     }
     setGlobalHidePrices(!!p.global_hide_prices);
     setShowVAT(p.include_vat ?? true);
-    if (p.conditions) setConditions(p.conditions);
+    if (p.conditions) setConditions(removePresetValidityCondition(p.conditions));
     setPaidAmount(p.paid_amount || 0);
     setPaymentType(p.payment_type || '');
     if (p.fx_eur) setEurRate(p.fx_eur);
@@ -1406,6 +1413,7 @@ export default function YeniTeklifPage() {
     proposal_no: no,
     proposal_date: proposalDate,
     project_name: projectName,
+    project_terms: readProposalProjectTerms(projectTerms),
     customer_name: customerName,
     customer_phone: customerPhone,
     customer_city: customerCity,
@@ -1731,7 +1739,7 @@ export default function YeniTeklifPage() {
         title: proposalTitle,
         proposalNo,
         proposalDate,
-        validityDate: getValidityDate(),
+        validityDate: isoToTrDate(validityDate),
         projectName,
         customerName,
         customerPhone,
@@ -1751,6 +1759,7 @@ export default function YeniTeklifPage() {
         paidAmountTry: paidAmount,
         paymentTypeLabel: paymentType ? PAYMENT_TYPES[paymentType] : '',
         conditions,
+        automaticConditions,
         showIban,
         selectedIban,
         eurRate,
@@ -1772,6 +1781,7 @@ export default function YeniTeklifPage() {
       proposal_no: proposalNo,
       proposal_date: proposalDate,
       project_name: projectName,
+      project_terms: readProposalProjectTerms(projectTerms),
       customer_name: customerName,
       customer_phone: customerPhone,
       customer_city: customerCity,
@@ -1889,6 +1899,21 @@ export default function YeniTeklifPage() {
                 />
   ) : null;
 
+  const previewProjectTerms = (
+    <dl aria-label="Teslim ve geçerlilik" className="mt-2 space-y-1 text-xs leading-snug text-gray-600">
+      {projectTerms.delivery_time?.trim() && (
+        <div><dt className="inline font-semibold">Teslim süresi:</dt>{' '}<dd className="inline break-words">{projectTerms.delivery_time.trim()}</dd></div>
+      )}
+      <div><dt className="inline font-semibold">Geçerlilik tarihi:</dt>{' '}<dd className="inline">{isoToTrDate(validityDate)}</dd></div>
+    </dl>
+  );
+
+  const automaticConditionList = automaticConditions.length > 0 && (
+    <ul aria-label="Otomatik teklif şartları">
+      {automaticConditions.map((line) => <li key={line}>{line}</li>)}
+    </ul>
+  );
+
   if (isPrintMode) {
     return (
       <div className="max-w-4xl mx-auto">
@@ -1951,7 +1976,7 @@ export default function YeniTeklifPage() {
                           {[
                             ['Teklif No', proposalNo],
                             ['Tarih', proposalDate],
-                            ['Geçerlilik', getValidityDate()],
+                            ['Geçerlilik Tarihi', isoToTrDate(validityDate)],
                             ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
                           ].map(([label, value]) => (
                             <tr key={label}>
@@ -1988,7 +2013,7 @@ export default function YeniTeklifPage() {
                 <div className="text-xs text-gray-600" style={{ marginTop: '6px' }}>
                   <div><span className="font-bold">Teklif No:</span> {proposalNo}</div>
                   <div><span className="font-bold">Tarih:</span> {proposalDate}</div>
-                  <div><span className="font-bold">Geçerlilik:</span> {getValidityDate()}</div>
+                  <div><span className="font-bold">Geçerlilik Tarihi:</span> {isoToTrDate(validityDate)}</div>
                   {preparedBy && <div><span className="font-bold">Hazırlayan:</span> {preparedBy}</div>}
                 </div>
               </div>
@@ -2020,6 +2045,7 @@ export default function YeniTeklifPage() {
               <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '6px', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Proje</div>
                 <div className="text-sm font-bold" style={{ color: mutNavy }}>{projectName || '-'}</div>
+                {previewProjectTerms}
               </div>
             </div>
           ) : (
@@ -2034,6 +2060,7 @@ export default function YeniTeklifPage() {
             <div className="bg-gray-50 rounded-lg p-4">
               <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Proje</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
+              {previewProjectTerms}
             </div>
           </div>
           )}
@@ -2258,7 +2285,10 @@ export default function YeniTeklifPage() {
               <tr>
                 <td style={{ width: '58%', verticalAlign: 'top', borderTop: '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
                   <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>
-                  <div className="leading-relaxed rich-content" dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
+                  <div className="leading-relaxed rich-content">
+                    <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
+                    {automaticConditionList}
+                  </div>
                 </td>
                 <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
                   {preparedBy && (
@@ -2554,6 +2584,63 @@ export default function YeniTeklifPage() {
             <AutoTextarea value={customerCity} onChange={setCustomerCity} className="w-full p-2 border border-gray-300 rounded-lg text-sm block" placeholder="Adres" />
           </div>
         </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <label className="block text-xs font-bold text-gray-500">
+            Teslim Süresi
+            <input
+              type="text"
+              value={projectTerms.delivery_time ?? ''}
+              onChange={(e) => {
+                const deliveryTime = e.currentTarget.value;
+                setProjectTerms((current) => ({ ...current, delivery_time: deliveryTime }));
+              }}
+              maxLength={DELIVERY_TIME_LIMIT}
+              placeholder="Örn. 10–15 iş günü"
+              className="mt-1 block w-full rounded-lg border border-gray-300 p-2 text-sm font-normal text-gray-900"
+            />
+          </label>
+          <label className="block text-xs font-bold text-gray-500">
+            Geçerlilik Tarihi
+            <input
+              type="date"
+              min={trDateToIso(proposalDate)}
+              value={validityDate}
+              onChange={(e) => {
+                const date = e.currentTarget.value;
+                setProjectTerms((current) => ({ ...current, validity_date: date || undefined }));
+              }}
+              className="mt-1 block w-full rounded-lg border border-gray-300 p-2 text-sm font-normal text-gray-900"
+            />
+          </label>
+        </div>
+
+        <fieldset className="mt-4 border-t border-gray-100 pt-4" aria-labelledby="project-scope-heading">
+          <h4 id="project-scope-heading" className="mb-2 text-sm font-bold text-gray-700">Teklif Kapsamı</h4>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {PROPOSAL_SERVICES.map(({ key, label }) => (
+              <div key={key}>
+                <label htmlFor={`project-scope-${key}`} className="block text-xs font-bold text-gray-500">{label}</label>
+                <select
+                  id={`project-scope-${key}`}
+                  value={projectTerms[key] ?? ''}
+                  onChange={(e) => {
+                    const coverage = e.currentTarget.value;
+                    setProjectTerms((current) => ({
+                      ...current,
+                      [key]: coverage === 'included' || coverage === 'excluded' ? coverage : undefined,
+                    }));
+                  }}
+                  className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm font-normal text-gray-900"
+                >
+                  <option value="">Belirtilmedi</option>
+                  <option value="included">Dahil</option>
+                  <option value="excluded">Hariç</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </fieldset>
 
         {custSuggestions.length > 0 && (
           <div className="mt-3 bg-blue-50 border border-blue-200 rounded-xl p-3">
@@ -3330,7 +3417,16 @@ export default function YeniTeklifPage() {
       {/* Conditions */}
       <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
         <h3 className="text-sm font-bold text-gray-700 uppercase mb-3">Şartlar ve Koşullar</h3>
-        <RichEditor value={conditions} onChange={setConditions} placeholder="Şartlar ve koşullar (yazmak için tıklayın)" minHeight={100} toolbarOnFocus />
+        <RichEditor
+          value={conditions}
+          onChange={setConditions}
+          placeholder="Şartlar ve koşullar (yazmak için tıklayın)"
+          minHeight={45}
+          toolbarOnFocus
+          footer={automaticConditionList && (
+            <div className="rich-content px-2 pb-2 text-sm">{automaticConditionList}</div>
+          )}
+        />
       </div>
 
       <section aria-labelledby="attachments-heading" className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">

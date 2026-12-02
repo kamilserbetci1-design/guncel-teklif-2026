@@ -7,6 +7,7 @@ import { formatCurrency, getCurrencySymbol } from '@/lib/helpers';
 import { Search, Trash2, Clock, CheckCircle, XCircle, Eye, Send, Upload, UserCheck, Calendar, FileText, Copy, FileDown, ChevronDown, ClipboardList } from 'lucide-react';
 import { groupProposalsByRevision, proposalRevision } from '@/lib/proposal-revisions';
 import { readProposalAttachments } from '@/lib/proposal-attachments';
+import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useState, useRef } from 'react';
 import type { ProposalStatus, Proposal } from '@/lib/types';
@@ -206,6 +207,7 @@ export default function TekliflerPage() {
             proposal_no: proposalNo,
             proposal_date: row.proposal_date || row.proposalDate || new Date().toLocaleDateString('tr-TR'),
             project_name: row.project_name || row.projectName || '',
+            project_terms: readProposalProjectTerms(row.project_terms),
             customer_name: row.customer_name || customer.name || '',
             customer_phone: row.customer_phone || customer.phone || '',
             customer_city: row.customer_city || customer.city || '',

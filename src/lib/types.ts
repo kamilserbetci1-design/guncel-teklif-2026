@@ -72,12 +72,23 @@ export interface ProposalAttachment {
   height: number;
 }
 
+export type ProposalServiceCoverage = 'included' | 'excluded';
+
+export interface ProposalProjectTerms {
+  delivery_time?: string;
+  validity_date?: string;
+  installation?: ProposalServiceCoverage;
+  shipping?: ProposalServiceCoverage;
+  setup?: ProposalServiceCoverage;
+}
+
 export interface Proposal {
   id: string;
   brand_id: string;
   proposal_no: string;
   proposal_date: string;
   project_name: string;
+  project_terms?: ProposalProjectTerms;
   customer_name: string;
   customer_phone: string;
   customer_city: string;
