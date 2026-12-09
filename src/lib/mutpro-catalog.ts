@@ -1,0 +1,109 @@
+import type { Product } from '@/lib/types';
+import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
+import { asciiSearchQuery, isSkuLikeQuery, scoreSearchText } from '@/lib/product-search';
+
+export const MUTPRO_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+const BASE = 'https://mutpro.com';
+
+export function isMutproCdnUrl(src: string) {
+  return /^https:\/\/cdn\.exripe\.dev\/s74\/uploads\/products\//i.test(src.trim());
+}
+
+/** cdn.exripe.dev teklif sayfasından CORS kapalı; PDF crossOrigin görseli düşürüyor. */
+export function mutproProxiedImage(src: string) {
+  const raw = String(src || '').trim();
+  if (!raw || raw.startsWith('/api/mutpro/image')) return raw;
+  const abs = raw.startsWith('//') ? `https:${raw}` : raw;
+  if (!isMutproCdnUrl(abs)) return abs;
+  return `/api/mutpro/image?u=${encodeURIComponent(abs)}`;
+}
+
+const decodeAttr = (value: string) =>
+  value
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+
+const parseTrPrice = (raw: string) => {
+  const s = raw.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+};
+
+export function parseMutproSearchHtml(html: string): Product[] {
+  const re = /x-data="productListCardQuick\((\{[\s\S]*?\})\)"[\s\S]{0,4000}?data-ga4-item="([^"]+)"([\s\S]*?)(?=x-data="productListCardQuick|search-pagination|$)/g;
+  const products: Product[] = [];
+  const seen = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html))) {
+    const seg = match[3] || '';
+    let ga: { item_id?: string; item_name?: string; price?: number } = {};
+    let quick: { productId?: number; initialImage?: string; productName?: string; slug?: string } = {};
+    try {
+      ga = JSON.parse(decodeAttr(match[2]));
+    } catch {
+      ga = {};
+    }
+    try {
+      quick = JSON.parse(decodeAttr(match[1]));
+    } catch {
+      quick = {};
+    }
+    const name = String(ga.item_name || quick.productName || seg.match(/class="product-list-card-name">([^<]+)</)?.[1] || '').trim();
+    const slug = String(quick.slug || '').trim();
+    if (!name || !slug || seen.has(slug)) continue;
+    seen.add(slug);
+    const netFromBadge = parseTrPrice(seg.match(/KDV Hariç\s*<strong>([^<]+)<\/strong>/i)?.[1] || '');
+    const gross = parseTrPrice(seg.match(/class="product-price">([^<]+)</)?.[1] || '');
+    const net = netFromBadge > 0 ? netFromBadge : Number(ga.price) > 0 ? Number(ga.price) : websiteNetPrice(gross);
+    const image = String(quick.initialImage || seg.match(/src="(https:\/\/cdn\.exripe\.dev\/s74\/uploads\/products\/[^"]+)"/)?.[1] || '').trim();
+    const manufacturer = (seg.match(/class="mp-product-brand-logo"[^>]*alt="([^"]+)"/)?.[1] || seg.match(/alt="([^"]+)"[^>]*class="mp-product-brand-logo"/)?.[1] || '').trim();
+    products.push({
+      id: `web-mp-${ga.item_id || quick.productId || slug}`.slice(0, 120),
+      brand_id: 'mutpro',
+      name,
+      description: '',
+      price: Math.round(net * 100) / 100,
+      cost: 0,
+      image: image ? mutproProxiedImage(image) : '',
+      product_link: `${BASE}/${slug}`,
+      category: 'MutPro',
+      currency: 'TRY',
+      manufacturer: manufacturer || undefined,
+      origin: 'website',
+      vat_included: false,
+    });
+  }
+  return products;
+}
+
+export async function searchMutproProducts(query: string, page = 1) {
+  const original = query.trim();
+  const q = isSkuLikeQuery(original) ? original : (asciiSearchQuery(original) || original);
+  if (q.length < 2) {
+    return { products: [] as Product[], total: 0, page: 1, pageCount: 1, hasMore: false, query: original };
+  }
+  const pg = Math.max(1, page);
+  const url = `${BASE}/search?${new URLSearchParams({ q, sayfa: String(pg) }).toString()}`;
+  const res = await fetch(url, {
+    headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
+  const html = await res.text();
+  const products = [...parseMutproSearchHtml(html)].sort(
+    (a, b) => scoreSearchText(`${b.name} ${b.manufacturer} ${b.sku}`, original) - scoreSearchText(`${a.name} ${a.manufacturer} ${a.sku}`, original)
+  );
+  const pageCount = Math.max(pg, ...Array.from(html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
+  return {
+    products,
+    total: products.length,
+    page: pg,
+    pageCount,
+    hasMore: pg < pageCount && products.length > 0,
+    query: original,
+  };
+}

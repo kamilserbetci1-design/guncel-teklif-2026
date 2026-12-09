@@ -7,7 +7,7 @@ export const CAFEMARKT_UA =
 const BASE = 'https://www.cafemarkt.com';
 
 export function isCafeMarktCdnUrl(src: string) {
-  return /^(https:)?\/\/witcdn\.cafemarkt\.com\//i.test(src.trim());
+  return /^(https:)?\/\/(?:witcdn\.cafemarkt\.com|cafemarkt\.tsoftcdn\.com)\//i.test(src.trim());
 }
 
 /** witcdn CafeMarkt dışından CORS kapalı; teklifte crossOrigin=anonymous görseli düşürüyor. */
@@ -22,7 +22,7 @@ export function cafeMarktProxiedImage(src: string) {
 
 const pickListingImage = (seg: string) => {
   const urls = Array.from(
-    seg.matchAll(/(?:data-src|src)="((?:https:)?\/\/witcdn\.cafemarkt\.com\/[^"]+)"/gi)
+    seg.matchAll(/(?:data-src|src)="((?:https:)?\/\/(?:witcdn\.cafemarkt\.com|cafemarkt\.tsoftcdn\.com)\/[^"]+)"/gi)
   ).map((m) => (m[1].startsWith('//') ? `https:${m[1]}` : m[1]));
   const real = urls.find((u) => !/\.gif(\?|$)/i.test(u) && !/Logo-Animasyon/i.test(u) && !/\/Icon\//i.test(u));
   return real ? cafeMarktProxiedImage(real) : '';
@@ -34,7 +34,71 @@ const parseTrPrice = (raw: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+function productsFromLdJson(html: string): Product[] {
+  const products: Product[] = [];
+  const seen = new Set<string>();
+  const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html))) {
+    let data: unknown;
+    try {
+      data = JSON.parse(match[1]);
+    } catch {
+      continue;
+    }
+    const stack: unknown[] = Array.isArray(data) ? [...data] : [data];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== 'object') continue;
+      const rec = node as Record<string, unknown>;
+      if (Array.isArray(rec['@graph'])) stack.push(...(rec['@graph'] as unknown[]));
+      if (rec['@type'] !== 'ItemList' || !Array.isArray(rec.itemListElement)) continue;
+      for (const el of rec.itemListElement as Record<string, unknown>[]) {
+        const item = (el?.item && typeof el.item === 'object' ? el.item : el) as Record<string, unknown>;
+        const types = Array.isArray(item['@type']) ? item['@type'] : [item['@type']];
+        if (!types.map(String).includes('Product')) continue;
+        const name = String(item.name || '').trim();
+        const url = String(item.url || '').trim();
+        if (!name || !url || seen.has(url)) continue;
+        seen.add(url);
+        const images = (Array.isArray(item.image) ? item.image : item.image ? [item.image] : []).map(String);
+        const image = images.find((u) => /\.(jpe?g|png|webp)(\?|$)/i.test(u)) || '';
+        const offers = item.offers && typeof item.offers === 'object' ? (item.offers as Record<string, unknown>) : {};
+        const gross = Number(offers.price) || 0;
+        const brand = item.brand && typeof item.brand === 'object' ? String((item.brand as Record<string, unknown>).name || '').trim() : '';
+        let slug = url;
+        try {
+          slug = new URL(url, BASE).pathname.replace(/^\//, '');
+        } catch {
+          slug = url.replace(/^\//, '');
+        }
+        products.push(
+          ensureWebsiteNetPrice({
+            id: `web-cm-${slug}`.slice(0, 120),
+            brand_id: 'guclumutfak',
+            name,
+            description: '',
+            price: websiteNetPrice(gross),
+            cost: 0,
+            image: image ? cafeMarktProxiedImage(image) : '',
+            product_link: url.startsWith('http') ? url : `${BASE}${url.startsWith('/') ? url : `/${url}`}`,
+            category: 'CafeMarkt',
+            currency: 'TRY',
+            manufacturer: brand || undefined,
+            sku: item.sku ? String(item.sku) : undefined,
+            origin: 'cafemarkt',
+            vat_included: false,
+          })
+        );
+      }
+    }
+  }
+  return products;
+}
+
 export function parseCafeMarktSearchHtml(html: string, pageUrl: string): Product[] {
+  const fromLd = productsFromLdJson(html);
+  if (fromLd.length) return fromLd;
   const hrefs = Array.from(html.matchAll(/<a href="(\/[^"]+)" class="image-wrapper" title="([^"]+)"/g));
   const seen = new Set<string>();
   const starts: { pos: number; href: string; title: string }[] = [];

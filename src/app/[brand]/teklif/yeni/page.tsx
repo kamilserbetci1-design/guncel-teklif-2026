@@ -210,7 +210,7 @@ export default function YeniTeklifPage() {
   const [detailSiteTotal, setDetailSiteTotal] = useState(0);
   const [detailSiteLoading, setDetailSiteLoading] = useState(false);
   const [detailSiteOpen, setDetailSiteOpen] = useState(false);
-  const [detailSiteSource, setDetailSiteSource] = useState<'guclu' | 'cafemarkt'>('guclu');
+  const [detailSiteSource, setDetailSiteSource] = useState<'mutpro' | 'cafemarkt'>('mutpro');
   const detailSiteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const detailSiteSeq = useRef(0);
   const [detailForm, setDetailForm] = useState({
@@ -236,7 +236,7 @@ export default function YeniTeklifPage() {
   const [showSiteSearch, setShowSiteSearch] = useState(false);
   const siteSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const siteSearchSeq = useRef(0);
-  const [siteSearchSource, setSiteSearchSource] = useState<'guclu' | 'cafemarkt'>('guclu');
+  const [siteSearchSource, setSiteSearchSource] = useState<'mutpro' | 'cafemarkt'>('mutpro');
 
   // Package management
   const [showPackageManager, setShowPackageManager] = useState(false);
@@ -699,7 +699,7 @@ export default function YeniTeklifPage() {
     setDetailSiteLoading(false);
   };
 
-  const runDetailSiteSearch = useCallback(async (value: string, source: 'guclu' | 'cafemarkt') => {
+  const runDetailSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt') => {
     if (brandId !== 'mutpro') return;
     const q = value.trim();
     const seq = ++detailSiteSeq.current;
@@ -710,33 +710,24 @@ export default function YeniTeklifPage() {
       return;
     }
     setDetailSiteLoading(true);
+    const endpoint = source === 'cafemarkt' ? '/api/cafemarkt/products' : '/api/mutpro/products';
     try {
       let all: typeof products = [];
       let total = 0;
-      if (source === 'cafemarkt') {
-        setDetailSiteHits([]);
-        let page = 1;
-        while (true) {
-          const res = await fetch(`/api/cafemarkt/products?q=${encodeURIComponent(q)}&page=${page}`);
-          if (seq !== detailSiteSeq.current) return;
-          const data = await res.json().catch(() => ({}));
-          const list = Array.isArray(data.products) ? data.products : [];
-          total = Number(data.total) || total;
-          all = [...all, ...list];
-          setDetailSiteHits(all);
-          setDetailSiteTotal(total || all.length);
-          if (!data.hasMore || list.length === 0) break;
-          page += 1;
-          if (page > 40 || all.length > 4000) break;
-        }
-      } else {
-        const res = await fetch(`/api/guclu-mutfak/products?q=${encodeURIComponent(q)}&offset=0&limit=16`);
+      setDetailSiteHits([]);
+      let page = 1;
+      while (true) {
+        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}&page=${page}`);
         if (seq !== detailSiteSeq.current) return;
         const data = await res.json().catch(() => ({}));
         const list = Array.isArray(data.products) ? data.products : [];
-        total = Number(data.total) || list.length;
-        setDetailSiteHits(list);
-        setDetailSiteTotal(total);
+        total = Number(data.total) || total;
+        all = [...all, ...list];
+        setDetailSiteHits(all);
+        setDetailSiteTotal(total || all.length);
+        if (!data.hasMore || list.length === 0) break;
+        page += 1;
+        if (page > 40 || all.length > 4000) break;
       }
     } catch {
       if (seq === detailSiteSeq.current) setDetailSiteHits([]);
@@ -745,7 +736,7 @@ export default function YeniTeklifPage() {
     }
   }, [brandId]);
 
-  const handleDetailSiteInput = (value: string, source: 'guclu' | 'cafemarkt' = detailSiteSource) => {
+  const handleDetailSiteInput = (value: string, source: 'mutpro' | 'cafemarkt' = detailSiteSource) => {
     setDetailSiteQ(value);
     setDetailSiteOpen(value.trim().length >= 2);
     if (detailSiteTimer.current) clearTimeout(detailSiteTimer.current);
@@ -759,7 +750,7 @@ export default function YeniTeklifPage() {
     detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
-  const runSiteSearch = useCallback(async (value: string, source: 'guclu' | 'cafemarkt' = siteSearchSource) => {
+  const runSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt' = siteSearchSource) => {
     if (brandId !== 'mutpro') return;
     const q = value.trim();
     const seq = ++siteSearchSeq.current;
@@ -771,40 +762,27 @@ export default function YeniTeklifPage() {
     }
     setSiteSearchLoading(true);
     setSiteSearchTotal(0);
+    const endpoint = source === 'cafemarkt' ? '/api/cafemarkt/products' : '/api/mutpro/products';
     try {
       let all: typeof brandProducts = [];
       let total = 0;
-      if (source === 'cafemarkt') {
-        setSiteResults([]);
-        let page = 1;
-        while (true) {
-          const res = await fetch(`/api/cafemarkt/products?q=${encodeURIComponent(q)}&page=${page}`);
-          if (seq !== siteSearchSeq.current) return;
-          const data = await res.json().catch(() => ({}));
-          const list = Array.isArray(data.products) ? data.products : [];
-          total = Number(data.total) || total;
-          all = [...all, ...list];
-          setSiteResults(all);
-          setSiteSearchTotal(total || all.length);
-          if (list.length) {
-            setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
-          }
-          if (!data.hasMore || list.length === 0) break;
-          page += 1;
-          if (page > 40 || all.length > 4000) break;
-        }
-      } else {
-        const res = await fetch(`/api/guclu-mutfak/products?q=${encodeURIComponent(q)}&offset=0&limit=16`);
+      setSiteResults([]);
+      let page = 1;
+      while (true) {
+        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}&page=${page}`);
         if (seq !== siteSearchSeq.current) return;
         const data = await res.json().catch(() => ({}));
         const list = Array.isArray(data.products) ? data.products : [];
-        total = Number(data.total) || list.length;
-        all = list;
+        total = Number(data.total) || total;
+        all = [...all, ...list];
         setSiteResults(all);
-        setSiteSearchTotal(total);
+        setSiteSearchTotal(total || all.length);
         if (list.length) {
           setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
         }
+        if (!data.hasMore || list.length === 0) break;
+        page += 1;
+        if (page > 40 || all.length > 4000) break;
       }
     } catch {
       if (seq === siteSearchSeq.current) setSiteResults([]);
@@ -829,7 +807,7 @@ export default function YeniTeklifPage() {
     }, 220);
   };
 
-  const pickSiteSearchSource = (source: 'guclu' | 'cafemarkt') => {
+  const pickSiteSearchSource = (source: 'mutpro' | 'cafemarkt') => {
     setSiteSearchSource(source);
     setSiteResults([]);
     setSiteSearchTotal(0);
@@ -2731,14 +2709,14 @@ export default function YeniTeklifPage() {
             <div className="flex items-center gap-1 mb-1.5">
               <button
                 type="button"
-                onClick={() => pickSiteSearchSource('guclu')}
+                onClick={() => pickSiteSearchSource('mutpro')}
                 className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition ${
-                  siteSearchSource === 'guclu'
-                    ? 'bg-sky-600 text-white border-sky-600'
-                    : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'
+                  siteSearchSource === 'mutpro'
+                    ? 'bg-indigo-700 text-white border-indigo-700'
+                    : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'
                 }`}
               >
-                Güçlü Mutfak
+                MutPro
               </button>
               <button
                 type="button"
@@ -2753,29 +2731,29 @@ export default function YeniTeklifPage() {
               </button>
             </div>
             <div className="relative">
-            <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-sky-600'}`} />
+            <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-indigo-600'}`} />
             <input
               type="text"
               value={siteSearch}
               onChange={(e) => handleSiteSearchInput(e.target.value)}
               onFocus={() => { if (siteSearch.trim().length >= 2) setShowSiteSearch(true); }}
               onBlur={() => { setTimeout(() => setShowSiteSearch(false), 200); }}
-              placeholder={siteSearchSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece guclumutfak.com’da ara...'}
+              placeholder={siteSearchSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece mutpro.com’da ara...'}
               className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none focus:ring-1 ${
                 siteSearchSource === 'cafemarkt'
                   ? 'border border-amber-300 bg-amber-50 text-amber-900 placeholder:text-amber-500/80 focus:border-amber-500 focus:ring-amber-500'
-                  : 'border border-sky-300 bg-sky-50 text-sky-900 placeholder:text-sky-500/80 focus:border-sky-500 focus:ring-sky-500'
+                  : 'border border-indigo-300 bg-indigo-50 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-indigo-500'
               }`}
             />
             {showSiteSearch && siteSearch.trim().length >= 2 && (
-              <div className={`absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl z-50 max-h-[28rem] overflow-y-auto ${siteSearchSource === 'cafemarkt' ? 'border border-amber-200' : 'border border-sky-200'}`}>
-                <div className={`px-3 py-1.5 border-b text-[10px] font-bold uppercase sticky top-0 ${siteSearchSource === 'cafemarkt' ? 'bg-amber-50 border-amber-100 text-amber-700' : 'bg-sky-50 border-sky-100 text-sky-700'}`}>
+              <div className={`absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-xl z-50 max-h-[28rem] overflow-y-auto ${siteSearchSource === 'cafemarkt' ? 'border border-amber-200' : 'border border-indigo-200'}`}>
+                <div className={`px-3 py-1.5 border-b text-[10px] font-bold uppercase sticky top-0 ${siteSearchSource === 'cafemarkt' ? 'bg-amber-50 border-amber-100 text-amber-700' : 'bg-indigo-50 border-indigo-100 text-indigo-700'}`}>
                   {siteSearchLoading
                     ? `Sitede aranıyor... ${siteResults.length}${siteSearchTotal ? ` / ${siteSearchTotal}` : ''} ürün`
-                    : `${siteResults.length} ürün${siteSearchTotal > siteResults.length ? ` / ${siteSearchTotal}` : ''} — ${siteSearchSource === 'cafemarkt' ? 'cafemarkt.com' : 'guclumutfak.com'}`}
+                    : `${siteResults.length} ürün${siteSearchTotal > siteResults.length ? ` / ${siteSearchTotal}` : ''} — ${siteSearchSource === 'cafemarkt' ? 'cafemarkt.com' : 'mutpro.com'}`}
                 </div>
                 {siteSearchLoading && siteResults.length === 0 ? (
-                  <div className={`px-3 py-3 text-xs ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-sky-600'}`}>Sitedeki ürünler taranıyor...</div>
+                  <div className={`px-3 py-3 text-xs ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-indigo-600'}`}>Sitedeki ürünler taranıyor...</div>
                 ) : siteResults.length === 0 ? (
                   <div className="px-3 py-3 text-xs text-gray-400">Sitede bu aramaya uygun ürün yok</div>
                 ) : (
@@ -2787,27 +2765,27 @@ export default function YeniTeklifPage() {
                       className={`w-full text-left px-3 py-2.5 border-b last:border-0 transition flex items-center gap-3 ${
                         siteSearchSource === 'cafemarkt'
                           ? 'bg-amber-50 hover:bg-amber-100 border-amber-100'
-                          : 'bg-sky-50 hover:bg-sky-100 border-sky-100'
+                          : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-100'
                       }`}
                     >
                       <div className="w-10 h-10 rounded border bg-white overflow-hidden flex-shrink-0 flex items-center justify-center">
                         {p.image ? (
                           <img src={cafeMarktProxiedImage(p.image)} alt="" className="w-full h-full object-contain" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                         ) : (
-                          <Globe className={`w-4 h-4 ${siteSearchSource === 'cafemarkt' ? 'text-amber-300' : 'text-sky-300'}`} />
+                          <Globe className={`w-4 h-4 ${siteSearchSource === 'cafemarkt' ? 'text-amber-300' : 'text-indigo-300'}`} />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className={`font-semibold text-sm line-clamp-1 ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-sky-900'}`}>{p.name}</div>
+                        <div className={`font-semibold text-sm line-clamp-1 ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-indigo-950'}`}>{p.name}</div>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${siteSearchSource === 'cafemarkt' ? 'bg-amber-200 text-amber-800' : 'bg-sky-200 text-sky-800'}`}>
-                            {siteSearchSource === 'cafemarkt' ? 'CafeMarkt' : 'Güçlü Mutfak'}
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${siteSearchSource === 'cafemarkt' ? 'bg-amber-200 text-amber-800' : 'bg-indigo-200 text-indigo-800'}`}>
+                            {siteSearchSource === 'cafemarkt' ? 'CafeMarkt' : 'MutPro'}
                           </span>
-                          {p.manufacturer && <span className={`text-[10px] ${siteSearchSource === 'cafemarkt' ? 'text-amber-700' : 'text-sky-700'}`}>{p.manufacturer}</span>}
+                          {p.manufacturer && <span className={`text-[10px] ${siteSearchSource === 'cafemarkt' ? 'text-amber-700' : 'text-indigo-700'}`}>{p.manufacturer}</span>}
                           {p.sku && <span className="text-[10px] text-gray-400 font-mono">{p.sku}</span>}
                         </div>
                       </div>
-                      <div className={`text-sm font-bold whitespace-nowrap ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-sky-900'}`}>
+                      <div className={`text-sm font-bold whitespace-nowrap ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-indigo-950'}`}>
                         ₺{productPriceToTry(ensureWebsiteNetPrice(p).price, p.currency).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}
                       </div>
                     </button>
@@ -3775,18 +3753,18 @@ export default function YeniTeklifPage() {
                   {allowSiteCatalog && (
                     <div className="mb-3">
                       <div className="flex items-center gap-1 mb-1.5">
-                        <button type="button" onClick={() => { setDetailSiteSource('guclu'); if (detailSiteQ.trim().length >= 2) handleDetailSiteInput(detailSiteQ, 'guclu'); }} className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${detailSiteSource === 'guclu' ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200'}`}>Güçlü Mutfak</button>
+                        <button type="button" onClick={() => { setDetailSiteSource('mutpro'); if (detailSiteQ.trim().length >= 2) handleDetailSiteInput(detailSiteQ, 'mutpro'); }} className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${detailSiteSource === 'mutpro' ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-indigo-800 border-indigo-200'}`}>MutPro</button>
                         <button type="button" onClick={() => { setDetailSiteSource('cafemarkt'); if (detailSiteQ.trim().length >= 2) handleDetailSiteInput(detailSiteQ, 'cafemarkt'); }} className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${detailSiteSource === 'cafemarkt' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-700 border-amber-200'}`}>CafeMarkt</button>
                       </div>
                       <div className="relative">
-                        <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${detailSiteSource === 'cafemarkt' ? 'text-amber-600' : 'text-sky-600'}`} />
+                        <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${detailSiteSource === 'cafemarkt' ? 'text-amber-600' : 'text-indigo-600'}`} />
                         <input
                           type="text"
                           value={detailSiteQ}
                           onChange={(e) => handleDetailSiteInput(e.target.value)}
                           onFocus={() => { if (detailSiteQ.trim().length >= 2) setDetailSiteOpen(true); }}
-                          placeholder={detailSiteSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece guclumutfak.com’da ara...'}
-                          className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none ${detailSiteSource === 'cafemarkt' ? 'border border-amber-300 bg-amber-50' : 'border border-sky-300 bg-sky-50'}`}
+                          placeholder={detailSiteSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece mutpro.com’da ara...'}
+                          className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none ${detailSiteSource === 'cafemarkt' ? 'border border-amber-300 bg-amber-50' : 'border border-indigo-300 bg-indigo-50'}`}
                         />
                         {detailSiteOpen && detailSiteQ.trim().length >= 2 && (
                           <div className="mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 max-h-80 overflow-y-auto">

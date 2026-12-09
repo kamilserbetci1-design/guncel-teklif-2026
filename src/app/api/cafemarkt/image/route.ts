@@ -3,7 +3,7 @@ import { CAFEMARKT_UA } from '@/lib/cafemarkt-catalog';
 
 export const dynamic = 'force-dynamic';
 
-const ALLOWED = /^https:\/\/witcdn\.cafemarkt\.com\/.+\.(jpg|jpeg|png|webp)(\?.*)?$/i;
+const ALLOWED = /^https:\/\/(?:witcdn\.cafemarkt\.com|cafemarkt\.tsoftcdn\.com)\/.+\.(jpg|jpeg|png|webp)(\?.*)?$/i;
 
 export async function GET(req: NextRequest) {
   const u = (new URL(req.url).searchParams.get('u') || '').trim();
