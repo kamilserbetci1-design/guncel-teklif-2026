@@ -15,6 +15,7 @@ import {
   isDebtType,
   isPaymentType,
   isOverdueDueDate,
+  isFaturasizTx,
 } from '@/lib/cari-types';
 import { foldedIncludes } from '@/lib/product-search';
 import { MutProLogin } from '@/components/MutProLogin';
@@ -220,6 +221,7 @@ function CariApp({ me, onLogout }: { me: string | null; onLogout: () => void }) 
       id: t.id, customerId: t.account_id, date: t.date, desc: t.description,
       type: t.type, amount: t.amount, paymentMethod: t.payment_method, installments: t.installments,
       dueDate: t.due_date || null,
+      faturasiz: isFaturasizTx(t),
     }));
     const blob = new Blob([JSON.stringify({ customers, transactions: trans, exportDate: new Date().toISOString() }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -536,6 +538,7 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
   onReload: () => Promise<void> | void;
 }) {
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [invoiceFilter, setInvoiceFilter] = useState<'all' | 'faturali' | 'faturasiz'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<CariTransaction | null>(null);
   const [attachFor, setAttachFor] = useState<CariTransaction | null>(null);
@@ -609,6 +612,15 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
     return { debt, credit, net: debt - credit };
   }, [custTrans]);
 
+  const faturasizNet = useMemo(() => {
+    let net = 0;
+    custTrans.forEach((t) => {
+      if (!isFaturasizTx(t)) return;
+      net += isDebtType(t.type) ? t.amount : -t.amount;
+    });
+    return net;
+  }, [custTrans]);
+
   // Dönem toplamları (filtreli)
   const period = useMemo(() => {
     let debt = 0, credit = 0;
@@ -637,22 +649,25 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
       if (!start) { if (isDebtType(t.type)) running += t.amount; else running -= t.amount; }
       else if (matchesDate) { if (isDebtType(t.type)) running += t.amount; else running -= t.amount; }
       const matchesSearch = !term || foldedIncludes(`${t.description} ${t.date} ${t.due_date || ''}`, search);
-      if (matchesSearch && matchesDate) out.push({ t, balance: running });
+      const bare = isFaturasizTx(t);
+      const matchesInvoice = invoiceFilter === 'all' || (invoiceFilter === 'faturasiz' ? bare : !bare);
+      if (matchesSearch && matchesDate && matchesInvoice) out.push({ t, balance: running });
     });
     return { rows: out, devir: start ? { balance: devirBalance, start } : null, displayedCount: out.length };
-  }, [custTrans, dateFilter, search]);
+  }, [custTrans, dateFilter, search, invoiceFilter]);
 
   const printExtract = () => generateExtractPrint(account, custTrans, period, overall);
 
   const exportCsv = () => {
-    let csv = '﻿' + 'Tarih;Vade;Açıklama;Borç;Alacak/Tahsilat\n';
+    let csv = '﻿' + 'Tarih;Vade;Açıklama;Faturasız;Borç;Alacak/Tahsilat\n';
     custTrans.forEach((t) => {
       const d = new Date(t.date).toLocaleDateString('tr-TR');
       const vade = t.due_date ? new Date(t.due_date).toLocaleDateString('tr-TR') : '';
       const desc = (t.description || '').replace(/;/g, ' ');
+      const bare = isFaturasizTx(t) ? 'Evet' : 'Hayır';
       const borc = isDebtType(t.type) ? String(t.amount).replace('.', ',') : '0';
       const odenen = !isDebtType(t.type) ? String(t.amount).replace('.', ',') : '0';
-      csv += `${d};${vade};${desc};${borc};${odenen}\n`;
+      csv += `${d};${vade};${desc};${bare};${borc};${odenen}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -705,7 +720,7 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
           <div className="sticky top-[108px] z-10 py-2 grid grid-cols-1 sm:grid-cols-3 gap-3" style={{ background: CREAM }}>
             <SummaryCard label={`Dönem borç (${FILTER_LABELS[dateFilter]})`} value={period.debt} accent="bg-blue-500" />
             <SummaryCard label="Dönem alacak / tah." value={period.credit} accent="bg-emerald-500" />
-            <BalanceCard net={overall.net} />
+            <BalanceCard net={overall.net} faturasizNet={faturasizNet} />
           </div>
 
           <div className="bg-white rounded-2xl border border-black/[0.06] shadow-[0_8px_30px_-20px_rgba(4,0,35,0.35)] overflow-hidden">
@@ -715,6 +730,23 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
                   className="text-xs border border-gray-200 rounded-lg py-2 px-3 font-bold text-gray-700 outline-none focus:border-orange-500 bg-[#F4F1EA]/50">
                   {(Object.keys(FILTER_LABELS) as DateFilter[]).map((k) => <option key={k} value={k}>{FILTER_LABELS[k]}</option>)}
                 </select>
+                <div className="flex rounded-lg border border-gray-200 overflow-hidden text-[11px] font-bold">
+                  {([
+                    ['all', 'Tümü'],
+                    ['faturali', 'Faturalı'],
+                    ['faturasiz', 'Faturasız'],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setInvoiceFilter(key)}
+                      className={`px-2.5 py-2 ${invoiceFilter === key ? 'text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                      style={invoiceFilter === key ? { background: key === 'faturasiz' ? '#b45309' : NAVY } : undefined}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-400" />
                   <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Açıklama/tarih ara..."
@@ -755,6 +787,7 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
                   )}
                   {rows.map(({ t, balance }) => {
                     const isDebt = isDebtType(t.type);
+                    const bare = isFaturasizTx(t);
                     const overdue = isOverdueDueDate(t.due_date);
                     const isCek = isPaymentType(t.type) && t.payment_method === 'cek';
                     return (
@@ -763,6 +796,11 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
                         <td className="p-3 text-gray-800 font-medium">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span>{t.description}</span>
+                            {bare && (
+                              <span className="inline-flex items-center text-[9px] bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded-md border border-amber-200 uppercase font-bold">
+                                Faturasız
+                              </span>
+                            )}
                             {isPaymentType(t.type) && t.payment_method && !isCek && (
                               <span className="inline-flex items-center gap-1 text-[9px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded border uppercase font-semibold">
                                 <Wallet className="w-2.5 h-2.5" /> {PAYMENT_METHOD_SHORT[t.payment_method] || t.payment_method}{t.installments ? ` (${t.installments} Tak.)` : ''}
@@ -803,7 +841,7 @@ function CustomerDetail({ account, transactions, onSaveTransaction, onDeleteTran
               </table>
             </div>
             <div className="bg-gray-50 p-3 border-t border-gray-100 text-[11px] text-gray-500 flex justify-between px-4">
-              <span>Tüm tutarlar ₺ (TL) cinsindendir</span>
+              <span>{invoiceFilter === 'all' ? 'Tüm tutarlar ₺ (TL) cinsindendir' : 'Süzgeç sadece listeyi etkiler. Genel bakiye tüm işlemleri kapsar.'}</span>
               <span className="bg-gray-200 px-2 py-0.5 rounded-full">{displayedCount} Kayıt</span>
             </div>
           </div>
@@ -867,15 +905,20 @@ function SummaryCard({ label, value, accent }: { label: string; value: number; a
   );
 }
 
-function BalanceCard({ net }: { net: number }) {
+function BalanceCard({ net, faturasizNet = 0 }: { net: number; faturasizNet?: number }) {
   let label = 'Bakiye Yok', color = 'text-gray-500', bar = 'bg-gray-300', badge = 'bg-gray-100 text-gray-500';
   if (net > 0) { label = 'Borçluyuz'; color = 'text-rose-600'; bar = 'bg-rose-500'; badge = 'bg-rose-50 text-rose-700'; }
   else if (net < 0) { label = 'Alacaklıyız'; color = 'text-emerald-700'; bar = 'bg-emerald-500'; badge = 'bg-emerald-50 text-emerald-700'; }
   return (
     <div className="bg-white p-4 rounded-xl border border-black/[0.06] shadow-sm relative overflow-hidden h-24 flex flex-col justify-between">
       <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest pl-2">Genel bakiye</p>
-      <h3 className={`text-xl font-extrabold pl-2 ${color}`}>{currencyFmt.format(net)}</h3>
-      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold inline-block w-fit uppercase ml-2 ${badge}`}>{label}</span>
+      <h3 className={`text-xl font-extrabold pl-2 leading-none ${color}`}>{currencyFmt.format(net)}</h3>
+      <div className="pl-2 flex items-center gap-2 min-w-0">
+        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold inline-block w-fit uppercase shrink-0 ${badge}`}>{label}</span>
+        {faturasizNet !== 0 && (
+          <span className="text-[10px] font-semibold text-amber-800 truncate" title="Genel bakiyenin içinde">Faturasız {currencyFmt.format(faturasizNet)} dahil</span>
+        )}
+      </div>
       <div className={`absolute left-0 top-0 h-full w-1.5 ${bar}`} />
     </div>
   );
@@ -896,7 +939,9 @@ function TransactionForm({ accountId, editing, onCancel, onSubmit }: {
   const [amount, setAmount] = useState<string>(editing ? String(editing.amount) : '');
   const [method, setMethod] = useState(editing?.payment_method || 'havale');
   const [installments, setInstallments] = useState(editing?.installments || '2');
+  const [faturasiz, setFaturasiz] = useState(editing ? isFaturasizTx(editing) : false);
   const isCek = isPaymentType(type) && method === 'cek';
+  const canBeBare = type === 'borc' || type === 'satis';
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -908,10 +953,11 @@ function TransactionForm({ accountId, editing, onCancel, onSubmit }: {
       date, type, description: desc, amount: amt,
       payment_method: isPaymentType(type) ? method : null,
       installments: isPaymentType(type) && method === 'kart-taksit' ? installments : null,
+      faturasiz: canBeBare && faturasiz,
     };
     if (isCek && dueDate) rec.due_date = dueDate;
     onSubmit(rec);
-    if (!editing) { setDesc(''); setAmount(''); setType('borc'); setDueDate(''); }
+    if (!editing) { setDesc(''); setAmount(''); setType('borc'); setDueDate(''); setFaturasiz(false); }
   };
 
   const typeBtns: Array<{ v: CariType; label: string; sub: string; active: string }> = [
@@ -949,6 +995,16 @@ function TransactionForm({ accountId, editing, onCancel, onSubmit }: {
               </button>
             ))}
           </div>
+          {canBeBare && (
+            <button
+              type="button"
+              onClick={() => setFaturasiz((v) => !v)}
+              className={`mt-2 w-full text-left rounded-lg border px-3 py-2 transition ${faturasiz ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}
+            >
+              <span className="block text-[11px] font-bold">{faturasiz ? 'Faturasız' : 'Faturalı'}</span>
+              <span className="block text-[10px] font-medium opacity-80 mt-0.5">Faturası kesilmeden verilen ürün. Genel bakiyeye dahil edilir, listede ayrı süzülür.</span>
+            </button>
+          )}
         </div>
         {isPaymentType(type) && (
           <div className={`space-y-3 p-4 rounded-xl border ${payTone.box}`}>
@@ -1180,10 +1236,11 @@ function generateExtractPrint(
     const overdue = isOverdueDueDate(t.due_date);
     const isCek = isPaymentType(t.type) && t.payment_method === 'cek';
     let extra = '';
+    if (isFaturasizTx(t)) extra += ' <span class="tag tag-bare">Faturasız</span>';
     if (isCek) {
-      extra = ` <span class="tag ${overdue ? 'tag-late' : 'tag-cek'}">Çek${t.due_date ? ` · ${dateFmt(t.due_date)}` : ''}${overdue ? ' · Gecikti' : ''}</span>`;
+      extra += ` <span class="tag ${overdue ? 'tag-late' : 'tag-cek'}">Çek${t.due_date ? ` · ${dateFmt(t.due_date)}` : ''}${overdue ? ' · Gecikti' : ''}</span>`;
     } else if (isPaymentType(t.type) && t.payment_method) {
-      extra = ` <span class="tag">${PAYMENT_METHOD_SHORT[t.payment_method] || t.payment_method}${t.installments ? ` ${t.installments} Tak.` : ''}</span>`;
+      extra += ` <span class="tag">${PAYMENT_METHOD_SHORT[t.payment_method] || t.payment_method}${t.installments ? ` ${t.installments} Tak.` : ''}</span>`;
     }
     return `<tr>
       <td class="mono" style="white-space:nowrap;">${dateFmt(t.date)}</td>
@@ -1222,6 +1279,7 @@ function generateExtractPrint(
     .balbox .amt { font-size: 22px; font-weight: 800; }
     .balbox .st { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: ${statusColor}; }
     .tag { display: inline-block; margin-left: 6px; font-size: 8px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; border: 1px solid #e5e7eb; color: #6b7280; background: #f9fafb; vertical-align: middle; }
+    .tag-bare { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
     .tag-cek { color: #92400e; background: #fffbeb; border-color: #fde68a; }
     .tag-late { color: #b91c1c; background: #fff1f2; border-color: #fecdd3; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }

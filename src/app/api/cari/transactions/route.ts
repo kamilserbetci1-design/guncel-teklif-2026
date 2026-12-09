@@ -19,12 +19,22 @@ export async function POST(req: NextRequest) {
     amount: Number(body.amount),
     payment_method: body.payment_method ? String(body.payment_method) : null,
     installments: body.installments ? String(body.installments) : null,
+    faturasiz: Boolean(body.faturasiz),
   };
   if (!record.account_id || !record.date || !VALID_TYPES.includes(String(record.type)) || !(Number(record.amount) > 0)) {
     return Response.json({ error: 'Eksik veya hatalı işlem bilgisi.' }, { status: 400 });
   }
   const db = cariDb();
-  const { error } = await db.from('cari_transactions').upsert(record);
+  let { error } = await db.from('cari_transactions').upsert(record);
+  if (error && /faturasiz/i.test(error.message)) {
+    if (record.faturasiz) {
+      return Response.json({
+        error: 'Faturasız kaydı için veritabanı sütunu yok. Supabase SQL editöründe şunu çalıştırın: ALTER TABLE cari_transactions ADD COLUMN IF NOT EXISTS faturasiz BOOLEAN DEFAULT FALSE;',
+      }, { status: 500 });
+    }
+    const { faturasiz: _drop, ...withoutFlag } = record;
+    ({ error } = await db.from('cari_transactions').upsert(withoutFlag));
+  }
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ ok: true, id: record.id });
 }

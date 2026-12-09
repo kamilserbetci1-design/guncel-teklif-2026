@@ -32,7 +32,16 @@ export interface CariTransaction {
   payment_method?: string | null;
   installments?: string | null;
   due_date?: string | null;
+  /** Faturası kesilmeden verilen ürün. Bakiyeye dahildir, listede ayrı süzülür. */
+  faturasiz?: boolean | null;
   attachments?: CariAttachment[];
+}
+
+/** Kayıtlı işaret, yoksa açıklamadaki "faturasız" yazısı. false ise açıklama yok sayılır. */
+export function isFaturasizTx(t: { faturasiz?: boolean | null; description?: string | null }): boolean {
+  if (t.faturasiz === true) return true;
+  if (t.faturasiz === false) return false;
+  return /faturas[ıi]z/i.test(t.description || '');
 }
 
 /** Vade/çek tarihi bugünden önceyse gecikmiş sayılır. */
