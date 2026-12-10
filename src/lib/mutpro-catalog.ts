@@ -1,6 +1,6 @@
 import type { Product } from '@/lib/types';
 import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
-import { asciiSearchQuery, isSkuLikeQuery, scoreSearchText } from '@/lib/product-search';
+import { asciiSearchQuery, isSkuLikeQuery, scoreProduct } from '@/lib/product-search';
 
 export const MUTPRO_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -33,6 +33,18 @@ const parseTrPrice = (raw: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** Sitede stok kodu ürün adının sonundaki parantezde durur: (CS.TEZ.2.700.IHR.OTV) */
+function skuFromProductName(name: string) {
+  const re = /\(([A-Za-z0-9][A-Za-z0-9.\-/_]{4,})\)/g;
+  const codes: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(name))) {
+    const code = m[1].trim();
+    if (/[A-Za-z]/.test(code) && /\d/.test(code) && /[.\-/_]/.test(code)) codes.push(code);
+  }
+  return codes.length ? codes[codes.length - 1] : '';
+}
+
 export function parseMutproSearchHtml(html: string): Product[] {
   const re = /x-data="productListCardQuick\((\{[\s\S]*?\})\)"[\s\S]{0,4000}?data-ga4-item="([^"]+)"([\s\S]*?)(?=x-data="productListCardQuick|search-pagination|$)/g;
   const products: Product[] = [];
@@ -61,6 +73,7 @@ export function parseMutproSearchHtml(html: string): Product[] {
     const net = netFromBadge > 0 ? netFromBadge : Number(ga.price) > 0 ? Number(ga.price) : websiteNetPrice(gross);
     const image = String(quick.initialImage || seg.match(/src="(https:\/\/cdn\.exripe\.dev\/s74\/uploads\/products\/[^"]+)"/)?.[1] || '').trim();
     const manufacturer = (seg.match(/class="mp-product-brand-logo"[^>]*alt="([^"]+)"/)?.[1] || seg.match(/alt="([^"]+)"[^>]*class="mp-product-brand-logo"/)?.[1] || '').trim();
+    const sku = skuFromProductName(name);
     products.push({
       id: `web-mp-${ga.item_id || quick.productId || slug}`.slice(0, 120),
       brand_id: 'mutpro',
@@ -73,6 +86,7 @@ export function parseMutproSearchHtml(html: string): Product[] {
       category: 'MutPro',
       currency: 'TRY',
       manufacturer: manufacturer || undefined,
+      sku: sku || undefined,
       origin: 'website',
       vat_included: false,
     });
@@ -95,7 +109,7 @@ export async function searchMutproProducts(query: string, page = 1) {
   if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
   const html = await res.text();
   const products = [...parseMutproSearchHtml(html)].sort(
-    (a, b) => scoreSearchText(`${b.name} ${b.manufacturer} ${b.sku}`, original) - scoreSearchText(`${a.name} ${a.manufacturer} ${a.sku}`, original)
+    (a, b) => scoreProduct(b, original) - scoreProduct(a, original)
   );
   const pageCount = Math.max(pg, ...Array.from(html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
   return {

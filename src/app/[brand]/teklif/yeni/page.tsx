@@ -24,7 +24,7 @@ import {
 import { openSevkIrsaliyesi, itemsFromProposal } from '@/lib/sevk-irsaliyesi';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
 import { cafeMarktProxiedImage } from '@/lib/cafemarkt-catalog';
-import { rankProducts, foldedIncludes, foldSearchText } from '@/lib/product-search';
+import { rankProducts, foldedIncludes, foldSearchText, scoreProduct } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
 
@@ -723,6 +723,7 @@ export default function YeniTeklifPage() {
         const list = Array.isArray(data.products) ? data.products : [];
         total = Number(data.total) || total;
         all = [...all, ...list];
+        if (source === 'mutpro') all = [...all].sort((a, b) => scoreProduct(b, q) - scoreProduct(a, q));
         setDetailSiteHits(all);
         setDetailSiteTotal(total || all.length);
         if (!data.hasMore || list.length === 0) break;
@@ -775,6 +776,7 @@ export default function YeniTeklifPage() {
         const list = Array.isArray(data.products) ? data.products : [];
         total = Number(data.total) || total;
         all = [...all, ...list];
+        if (source === 'mutpro') all = [...all].sort((a, b) => scoreProduct(b, q) - scoreProduct(a, q));
         setSiteResults(all);
         setSiteSearchTotal(total || all.length);
         if (list.length) {
@@ -2778,11 +2780,11 @@ export default function YeniTeklifPage() {
                       <div className="flex-1 min-w-0">
                         <div className={`font-semibold text-sm line-clamp-1 ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-indigo-950'}`}>{p.name}</div>
                         <div className="flex items-center gap-2 mt-0.5">
+                          {p.sku && <span className={`text-[11px] font-bold font-mono ${siteSearchSource === 'cafemarkt' ? 'text-amber-950' : 'text-indigo-950'}`}>{p.sku}</span>}
                           <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${siteSearchSource === 'cafemarkt' ? 'bg-amber-200 text-amber-800' : 'bg-indigo-200 text-indigo-800'}`}>
                             {siteSearchSource === 'cafemarkt' ? 'CafeMarkt' : 'MutPro'}
                           </span>
                           {p.manufacturer && <span className={`text-[10px] ${siteSearchSource === 'cafemarkt' ? 'text-amber-700' : 'text-indigo-700'}`}>{p.manufacturer}</span>}
-                          {p.sku && <span className="text-[10px] text-gray-400 font-mono">{p.sku}</span>}
                         </div>
                       </div>
                       <div className={`text-sm font-bold whitespace-nowrap ${siteSearchSource === 'cafemarkt' ? 'text-amber-900' : 'text-indigo-950'}`}>
@@ -3789,7 +3791,7 @@ export default function YeniTeklifPage() {
                                 </div>
                                 <div className="min-w-0">
                                   <div className="text-sm font-semibold text-gray-900 line-clamp-1">{p.name}</div>
-                                  {p.sku && <div className="text-[10px] text-gray-400 font-mono">{p.sku}</div>}
+                                  {p.sku && <div className="text-[11px] font-bold text-gray-800 font-mono">{p.sku}</div>}
                                 </div>
                               </button>
                             ))}
