@@ -94,6 +94,27 @@ export function parseMutproSearchHtml(html: string): Product[] {
   return products;
 }
 
+async function loadMutproSearch(q: string, page: number) {
+  const url = `${BASE}/search?${new URLSearchParams({ q, sayfa: String(page) }).toString()}`;
+  const res = await fetch(url, {
+    headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
+  const html = await res.text();
+  return { html, products: parseMutproSearchHtml(html) };
+}
+
+/** cs.tez.3.700 birebir aranınca site sadece o kodu verir. Boşluklu hali devam ve kardeş kodları da getirir. */
+function loosenedSkuQuery(query: string) {
+  if (!isSkuLikeQuery(query)) return '';
+  const spaced = query.trim().replace(/[.\-_\/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const parts = spaced.split(' ').filter(Boolean);
+  if (parts.length < 3) return '';
+  if (spaced.toLocaleLowerCase('tr-TR') === query.trim().toLocaleLowerCase('tr-TR')) return '';
+  return spaced;
+}
+
 export async function searchMutproProducts(query: string, page = 1) {
   const original = query.trim();
   const q = isSkuLikeQuery(original) ? original : (asciiSearchQuery(original) || original);
@@ -101,23 +122,34 @@ export async function searchMutproProducts(query: string, page = 1) {
     return { products: [] as Product[], total: 0, page: 1, pageCount: 1, hasMore: false, query: original };
   }
   const pg = Math.max(1, page);
-  const url = `${BASE}/search?${new URLSearchParams({ q, sayfa: String(pg) }).toString()}`;
-  const res = await fetch(url, {
-    headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
-    cache: 'no-store',
-  });
-  if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
-  const html = await res.text();
-  const products = [...parseMutproSearchHtml(html)].sort(
-    (a, b) => scoreProduct(b, original) - scoreProduct(a, original)
-  );
-  const pageCount = Math.max(pg, ...Array.from(html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
+  const loose = pg === 1 ? loosenedSkuQuery(original) : '';
+  const [exact, extra] = await Promise.all([
+    loadMutproSearch(q, pg),
+    loose ? loadMutproSearch(loose, 1).catch(() => null) : Promise.resolve(null),
+  ]);
+  const seen = new Set<string>();
+  const products: Product[] = [];
+  for (const p of exact.products) {
+    const key = p.product_link || p.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    products.push(p);
+  }
+  for (const p of extra?.products || []) {
+    const key = p.product_link || p.id;
+    if (seen.has(key)) continue;
+    if (scoreProduct(p, original) <= 0) continue;
+    seen.add(key);
+    products.push(p);
+  }
+  products.sort((a, b) => scoreProduct(b, original) - scoreProduct(a, original));
+  const pageCount = Math.max(pg, ...Array.from(exact.html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
   return {
     products,
     total: products.length,
     page: pg,
     pageCount,
-    hasMore: pg < pageCount && products.length > 0,
+    hasMore: pg < pageCount && exact.products.length > 0,
     query: original,
   };
 }
