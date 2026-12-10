@@ -1,6 +1,6 @@
 import type { Product } from '@/lib/types';
 import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
-import { asciiSearchQuery, isSkuLikeQuery, scoreProduct } from '@/lib/product-search';
+import { asciiSearchQuery, foldSearchText, isSkuLikeQuery, productSearchHay, scoreProduct, searchTokens, tokenInHay } from '@/lib/product-search';
 
 export const MUTPRO_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -42,7 +42,13 @@ function skuFromProductName(name: string) {
     const code = m[1].trim();
     if (/[A-Za-z]/.test(code) && /\d/.test(code) && /[.\-/_]/.test(code)) codes.push(code);
   }
-  return codes.length ? codes[codes.length - 1] : '';
+  if (codes.length) return codes[codes.length - 1];
+  const models = name
+    .split(/[\s,;]+/)
+    .map((part) => part.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.\-/_]+$/g, ''))
+    .filter((part) => isSkuLikeQuery(part) && /[A-Za-z]/.test(part) && /\d/.test(part) && part.length >= 6);
+  const withSep = models.filter((part) => /[.\-/_]/.test(part));
+  return (withSep[0] || models[0] || '');
 }
 
 export function parseMutproSearchHtml(html: string): Product[] {
@@ -115,6 +121,25 @@ function loosenedSkuQuery(query: string) {
   return spaced;
 }
 
+/** "inoksan 500" sitede tek ürüne iner. Markayı ayrıca arayıp 500 geçenleri yerelde tutarız. */
+function anchorQuery(query: string) {
+  if (isSkuLikeQuery(query)) return '';
+  const tokens = searchTokens(query);
+  if (tokens.length < 2) return '';
+  const words = tokens.filter((token) => /[a-z]/.test(token) && !/^\d+$/.test(token) && token.length >= 3);
+  if (!words.length) return '';
+  const anchor = [...words].sort((a, b) => b.length - a.length)[0];
+  if (!anchor || anchor === asciiSearchQuery(query)) return '';
+  return anchor;
+}
+
+function coversQuery(product: Product, query: string) {
+  const tokens = searchTokens(query);
+  const hay = foldSearchText(productSearchHay(product));
+  if (tokens.length && tokens.every((token) => tokenInHay(hay, token))) return true;
+  return scoreProduct(product, query) >= 100_000;
+}
+
 export async function searchMutproProducts(query: string, page = 1) {
   const original = query.trim();
   const q = isSkuLikeQuery(original) ? original : (asciiSearchQuery(original) || original);
@@ -123,9 +148,10 @@ export async function searchMutproProducts(query: string, page = 1) {
   }
   const pg = Math.max(1, page);
   const loose = pg === 1 ? loosenedSkuQuery(original) : '';
+  const anchor = pg === 1 && !loose ? anchorQuery(original) : '';
   const [exact, extra] = await Promise.all([
     loadMutproSearch(q, pg),
-    loose ? loadMutproSearch(loose, 1).catch(() => null) : Promise.resolve(null),
+    loose || anchor ? loadMutproSearch(loose || anchor, 1).catch(() => null) : Promise.resolve(null),
   ]);
   const seen = new Set<string>();
   const products: Product[] = [];
@@ -138,7 +164,7 @@ export async function searchMutproProducts(query: string, page = 1) {
   for (const p of extra?.products || []) {
     const key = p.product_link || p.id;
     if (seen.has(key)) continue;
-    if (scoreProduct(p, original) <= 0) continue;
+    if (!coversQuery(p, original)) continue;
     seen.add(key);
     products.push(p);
   }
