@@ -175,17 +175,17 @@ export default function TezgahHesap({
                     <span className="text-[11px] font-bold text-amber-700">+1,50 €/kg</span>
                   )}
                 </div>
-                <label className="flex items-center gap-2 h-9 px-2.5 border border-slate-200 rounded-lg bg-white">
-                  <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap">Kâr oranı</span>
+                <label className="flex items-center gap-2 h-9 px-2.5 border border-emerald-600 rounded-lg bg-emerald-600 shadow-sm">
+                  <span className="text-[11px] font-bold text-white whitespace-nowrap">Kâr oranı</span>
                   <input
                     type="number"
                     min="0"
                     step="1"
                     value={marginText}
                     onChange={(e) => setMarginText(e.target.value)}
-                    className="w-16 h-7 text-sm font-bold text-center border border-slate-200 rounded-md"
+                    className="w-16 h-7 text-sm font-bold text-center border border-emerald-200 rounded-md bg-white text-emerald-800"
                   />
-                  <span className="text-xs font-bold text-slate-500">%</span>
+                  <span className="text-xs font-bold text-emerald-50">%</span>
                 </label>
               </div>
               {needs.evye && (
