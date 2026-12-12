@@ -4,20 +4,21 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   EVYE, TEZGAH_GROUPS, TEZGAH_KINDS,
-  defaultTezgahInput, kutuFiltreAdet, quoteTezgah,
+  defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage,
   type Door, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
 
 const euro = (value: number) => value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const kgText = (value: number) => value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function TezgahHesap({
   eurRate,
   onAdd,
 }: {
   eurRate: number;
-  onAdd: (line: { name: string; description: string; priceEur: number }) => void;
+  onAdd: (line: { name: string; description: string; priceEur: number; image: string }) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [group, setGroup] = useState<TezgahGroup>('paslanmaz');
   const [kind, setKind] = useState<TezgahKind>('pas-calisma');
   const [input, setInput] = useState<TezgahInput>(() => defaultTezgahInput('pas-calisma'));
@@ -25,6 +26,7 @@ export default function TezgahHesap({
   const kinds = TEZGAH_KINDS.filter((item) => item.group === group);
   const quote = useMemo(() => quoteTezgah(kind, input), [kind, input]);
   const tryAmount = eurRate > 0 ? quote.euro * eurRate : 0;
+  const selected = TEZGAH_KINDS.find((item) => item.id === kind);
 
   const pickGroup = (next: TezgahGroup) => {
     const first = TEZGAH_KINDS.find((item) => item.group === next)!;
@@ -55,6 +57,20 @@ export default function TezgahHesap({
     filtreAdet: kind === 'dav-duvar',
   };
 
+  const add = () => {
+    const description = [
+      quote.detail,
+      ...quote.lines.map((line) => {
+        const bits = [line.label];
+        if (line.kg > 0) bits.push(`${kgText(line.kg)} kg`);
+        if (line.euro > 0) bits.push(`${euro(line.euro)} €`);
+        return bits.join(' · ');
+      }),
+      `Toplam ${kgText(quote.kg)} kg · ${euro(quote.euro)} € · KDV hariç`,
+    ].join('\n');
+    onAdd({ name: quote.title, description, priceEur: quote.euro, image: quote.image });
+  };
+
   return (
     <div className="mb-4 border border-slate-200 rounded-xl overflow-hidden">
       <button
@@ -62,74 +78,132 @@ export default function TezgahHesap({
         onClick={() => setOpen((value) => !value)}
         className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 transition"
       >
-        <span className="text-xs font-bold text-slate-700">Tezgah hesapla</span>
+        <span className="text-xs font-bold text-slate-700">Tezgah hesapla · 19 çeşit</span>
         <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="p-3 space-y-3">
           <div className="flex flex-wrap gap-1.5">
-            {TEZGAH_GROUPS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => pickGroup(item.id)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${group === item.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {TEZGAH_GROUPS.map((item) => {
+              const count = TEZGAH_KINDS.filter((kindItem) => kindItem.group === item.id).length;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => pickGroup(item.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${group === item.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                >
+                  {item.label} · {count}
+                </button>
+              );
+            })}
           </div>
-          <select
-            value={kind}
-            onChange={(e) => pickKind(e.target.value as TezgahKind)}
-            className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white"
-          >
-            {kinds.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <Field label="Boy (cm)" value={input.boy} onChange={(value) => setNum('boy', value)} />
-            <Field label="En (cm)" value={input.en} onChange={(value) => setNum('en', value)} />
-            {needs.yukseklik && <Field label="Yükseklik (cm)" value={input.yukseklik} onChange={(value) => setNum('yukseklik', value)} />}
-            {needs.ayak && <Field label="Ayak" value={input.ayak} onChange={(value) => setNum('ayak', value)} />}
-            {needs.raf && <Field label="Raf adedi" value={input.rafAdet} onChange={(value) => setNum('rafAdet', value)} />}
-            <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {kinds.map((item) => {
+              const photo = tezgahImage(item.id, item.id === kind ? input : defaultTezgahInput(item.id));
+              const active = item.id === kind;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => pickKind(item.id)}
+                  className={`text-left rounded-xl border overflow-hidden bg-white transition ${active ? 'border-slate-800 ring-2 ring-slate-800' : 'border-slate-200 hover:border-slate-400'}`}
+                >
+                  <div className="h-24 bg-slate-50 flex items-center justify-center">
+                    {photo ? (
+                      <img src={photo} alt="" className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="text-[10px] font-bold text-slate-400 px-2 text-center">Görsel yok</span>
+                    )}
+                  </div>
+                  <div className="px-2 py-1.5 text-[11px] font-bold leading-snug text-slate-800">{item.label}</div>
+                </button>
+              );
+            })}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {needs.ara && <Choice label="Ara raf" value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
-            {needs.taban && <Choice label="Taban rafı" value={input.tabanRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, tabanRaf: value as YesNo })} />}
-            {needs.kapi && <Choice label="Kapı" value={input.kapi} options={['SÜRGÜ', 'ÇARPMA', 'YOK']} onChange={(value) => setInput({ ...input, kapi: value as Door })} />}
-            {needs.tas && <Choice label="Tabla" value={input.tas} options={['GRANİT', 'MERMER']} onChange={(value) => setInput({ ...input, tas: value as Stone })} />}
-            {needs.filtre && <Choice label="Filtre" value={input.filtre} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, filtre: value as YesNo })} />}
-          </div>
-          {needs.filtreAdet && input.filtre === 'VAR' && (
-            <Field label="Filtre adedi" value={input.filtreAdet} onChange={(value) => setNum('filtreAdet', value)} />
-          )}
-          {kind === 'dav-kutu' && input.filtre === 'VAR' && (
-            <p className="text-[11px] text-slate-500">Filtre adedi boy / 50 = {kutuFiltreAdet(input.boy).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</p>
-          )}
-          {kind === 'dav-orta' && (
-            <p className="text-[11px] text-slate-500">Bu tipte filtre bedeli hesaba katılmaz.</p>
-          )}
-          {needs.evye && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {EVYE.map((sink) => (
-                <Field key={sink.key} label={`${sink.label} · ${sink.price} €`} value={input[sink.key]} onChange={(value) => setNum(sink.key, value)} />
-              ))}
+
+          <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-3 pt-1">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 h-52 lg:h-full min-h-52 flex items-center justify-center overflow-hidden">
+              {quote.image ? (
+                <img src={quote.image} alt={selected?.label || ''} className="max-h-full max-w-full object-contain" />
+              ) : (
+                <span className="text-xs font-bold text-slate-400 px-4 text-center">{selected?.label}</span>
+              )}
             </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="space-y-3 min-w-0">
+              <div>
+                <div className="text-sm font-extrabold text-slate-900">{quote.title}</div>
+                <p className="text-[11px] text-slate-500 mt-0.5">{materialNote(group)}</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <Field label="Boy (cm)" value={input.boy} onChange={(value) => setNum('boy', value)} />
+                <Field label="En (cm)" value={input.en} onChange={(value) => setNum('en', value)} />
+                {needs.yukseklik && <Field label={kind === 'pas-kazan' ? 'Havuz yüksekliği (cm)' : 'Yükseklik (cm)'} value={input.yukseklik} onChange={(value) => setNum('yukseklik', value)} />}
+                {needs.ayak && <Field label="Ayak adedi" value={input.ayak} onChange={(value) => setNum('ayak', value)} />}
+                {needs.raf && <Field label="Raf adedi" value={input.rafAdet} onChange={(value) => setNum('rafAdet', value)} />}
+                <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {needs.ara && <Choice label="Ara raf" value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
+                {needs.taban && <Choice label="Taban rafı" value={input.tabanRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, tabanRaf: value as YesNo })} />}
+                {needs.kapi && <Choice label="Kapı" value={input.kapi} options={['SÜRGÜ', 'ÇARPMA', 'YOK']} onChange={(value) => setInput({ ...input, kapi: value as Door })} />}
+                {needs.tas && <Choice label="Tabla" value={input.tas} options={['GRANİT', 'MERMER']} onChange={(value) => setInput({ ...input, tas: value as Stone })} />}
+                {needs.filtre && <Choice label="Filtre" value={input.filtre} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, filtre: value as YesNo })} />}
+              </div>
+              {needs.filtreAdet && input.filtre === 'VAR' && (
+                <Field label="Filtre adedi" value={input.filtreAdet} onChange={(value) => setNum('filtreAdet', value)} />
+              )}
+              {kind === 'dav-kutu' && input.filtre === 'VAR' && (
+                <p className="text-[11px] text-slate-500">Filtre adedi boy / 50 = {kutuFiltreAdet(input.boy).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</p>
+              )}
+              {kind === 'dav-orta' && (
+                <p className="text-[11px] text-slate-500">Bu tipte filtre bedeli hesaba katılmaz.</p>
+              )}
+              {needs.evye && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {EVYE.map((sink) => (
+                    <Field key={sink.key} label={`Evye ${sink.label} · ${sink.price} €`} value={input[sink.key]} onChange={(value) => setNum(sink.key, value)} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="text-left font-bold px-2 py-1.5">Parça</th>
+                  <th className="text-right font-bold px-2 py-1.5">Kg</th>
+                  <th className="text-right font-bold px-2 py-1.5">Tutar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quote.lines.map((line) => (
+                  <tr key={line.label} className="border-t border-slate-100">
+                    <td className="px-2 py-1.5 text-slate-700">{line.label}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-600">{line.kg > 0 ? kgText(line.kg) : '—'}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-800">{euro(line.euro)} €</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-lg font-extrabold text-slate-900">{euro(quote.euro)} €</div>
               <div className="text-[11px] text-slate-500">
-                {quote.kg.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg
-                {quote.m2 > 0 ? ` · ${quote.m2.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²` : ''}
+                {kgText(quote.kg)} kg
+                {quote.m2 > 0 ? ` · ${kgText(quote.m2)} m²` : ''}
                 {tryAmount > 0 ? ` · ${tryAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺` : ''}
                 {' · KDV hariç'}
               </div>
             </div>
             <button
               type="button"
-              onClick={() => onAdd({ name: quote.title, description: quote.detail, priceEur: quote.euro })}
+              onClick={add}
               className="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700"
             >
               Teklife ekle
@@ -139,6 +213,13 @@ export default function TezgahHesap({
       )}
     </div>
   );
+}
+
+function materialNote(group: TezgahGroup) {
+  if (group === 'polietilen') return 'Üst tabla polietilen, 4 cm, özgül ağırlık 0,96, 5 €/kg. Gövde paslanmaz, özgül ağırlık 0,80.';
+  if (group === 'tas') return 'Granit 250 €/m², mermer 200 €/m². Gövde paslanmaz, özgül ağırlık 0,80.';
+  if (group === 'raf') return 'Paslanmaz, özgül ağırlık 0,80. Sac kalınlığı parça satırında. İşleme 6,50 €/kg.';
+  return 'Paslanmaz, özgül ağırlık 0,80. Sac kalınlığı parça satırında. Evyeli tiplerde gövdeye %5 işçilik eklenir.';
 }
 
 function Field({ label, value, onChange }: { label: string; value: number; onChange: (value: string) => void }) {

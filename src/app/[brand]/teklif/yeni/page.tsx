@@ -2842,9 +2842,10 @@ export default function YeniTeklifPage() {
         {allowSiteCatalog && (
           <TezgahHesap
             eurRate={eurRate}
-            onAdd={({ name, description, priceEur }) => addItem({
+            onAdd={({ name, description, priceEur, image }) => addItem({
               name,
               description,
+              image,
               quantity: 1,
               ...catalogQuoteFields(priceEur, 0, 'EUR'),
             })}
