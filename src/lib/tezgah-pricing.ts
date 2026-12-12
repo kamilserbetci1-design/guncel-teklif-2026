@@ -629,7 +629,7 @@ export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   const baseName = productBaseName(kind, input);
   const bits = [kind === 'pas-evye' && sinks >= 2 ? baseName.replace('Evyeli', 'İki Evyeli') : baseName];
   if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
-  else if (DOLAP_KINDS.has(kind)) bits.push('Ara Rafız');
+  else if (DOLAP_KINDS.has(kind)) bits.push('Ara Rafsız');
   if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');
   if (DOOR_KINDS.has(kind) && input.kapi === 'ÇARPMA') bits.push('Çarpma Kapılı');
   if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
