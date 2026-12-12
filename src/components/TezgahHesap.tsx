@@ -34,6 +34,7 @@ export default function TezgahHesap({
   const lineName = useMemo(() => tezgahLineName(kind, input), [kind, input]);
   const margin = Math.max(0, parseFloat(marginText.replace(',', '.')) || 0);
   const saleEur = quote.euro * (1 + margin / 100);
+  const costTry = eurRate > 0 ? quote.euro * eurRate : 0;
   const tryAmount = eurRate > 0 ? saleEur * eurRate : 0;
 
   const pickGroup = (next: TezgahGroup) => {
@@ -283,7 +284,10 @@ export default function TezgahHesap({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold text-slate-500">Maliyet {euro(quote.euro)} €</div>
+              <div className="text-[11px] font-bold text-slate-500">
+                Maliyet {euro(quote.euro)} €
+                {costTry > 0 && <span className="text-[10px] font-medium text-slate-400"> — {costTry.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</span>}
+              </div>
               <div className="text-lg font-extrabold text-slate-900">Satış {euro(saleEur)} €</div>
               <div className="text-[11px] text-slate-500">
                 %{margin.toLocaleString('tr-TR')} kâr
