@@ -64,6 +64,13 @@ export const PAYMENT_TYPES = {
 
 export type PaymentType = keyof typeof PAYMENT_TYPES;
 
+export interface ProposalPayment {
+  id: string;
+  date: string;
+  amount: number;
+  type?: PaymentType | '';
+}
+
 export interface ProposalAttachment {
   id: string;
   title: string;
@@ -107,6 +114,7 @@ export interface Proposal {
   total: number;
   paid_amount?: number;
   payment_type?: PaymentType | '';
+  payments?: ProposalPayment[];
   custom_header_name?: string;
   custom_header_logo?: string;
   show_stamp?: boolean;

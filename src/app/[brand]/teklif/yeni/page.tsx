@@ -5,11 +5,12 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
-import type { ProposalItem, Proposal, ProposalAttachment, ProposalProjectTerms, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
+import type { ProposalItem, Proposal, ProposalAttachment, ProposalProjectTerms, ProposalPayment, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
 import { ATTACHMENT_FILE_MB, ATTACHMENT_TITLE_LIMIT, MAX_PROPOSAL_ATTACHMENTS, createProposalAttachment } from '@/lib/proposal-attachments';
 import { DELIVERY_TIME_LIMIT, PROPOSAL_SERVICES, proposalConditionLines, readProposalProjectTerms, removePresetValidityCondition } from '@/lib/proposal-project-terms';
 import { nextRevisionNo, cloneProposalItems, lastProposalForCustomer, proposalRevision } from '@/lib/proposal-revisions';
 import { PAYMENT_TYPES } from '@/lib/types';
+import { paymentTotal, readProposalPayments, sharedPaymentType } from '@/lib/proposal-payments';
 import { downloadProposalExcel } from '@/lib/proposal-excel';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import RichEditor, { renderRichHtml } from '@/components/RichEditor';
@@ -159,8 +160,7 @@ export default function YeniTeklifPage() {
   const [discountMode, setDiscountMode] = useState<'amount' | 'percent'>('amount');
   const [shippingCost, setShippingCost] = useState(0);
   const [roundTarget, setRoundTarget] = useState('');
-  const [paidAmount, setPaidAmount] = useState(0);
-  const [paymentType, setPaymentType] = useState<PaymentType | ''>('');
+  const [payments, setPayments] = useState<ProposalPayment[]>([]);
   const [showVAT, setShowVAT] = useState(true);
   const [globalHidePrices, setGlobalHidePrices] = useState(false);
   const [preparedBy, setPreparedBy] = useState('');
@@ -331,8 +331,7 @@ export default function YeniTeklifPage() {
       }
       setGlobalHidePrices(!!editingProposal.global_hide_prices);
       setConditions(removePresetValidityCondition(typeof editingProposal.conditions === 'string' ? editingProposal.conditions : ''));
-      setPaidAmount(editingProposal.paid_amount || 0);
-      setPaymentType(editingProposal.payment_type || '');
+      setPayments(readProposalPayments(editingProposal));
       if (editingProposal.custom_header_name) setCustomHeaderName(editingProposal.custom_header_name);
       if (editingProposal.custom_header_logo) setCustomHeaderLogo(editingProposal.custom_header_logo);
       setShowStamp(!!editingProposal.show_stamp);
@@ -835,8 +834,7 @@ export default function YeniTeklifPage() {
     setGlobalHidePrices(!!p.global_hide_prices);
     setShowVAT(p.include_vat ?? true);
     if (p.conditions) setConditions(removePresetValidityCondition(p.conditions));
-    setPaidAmount(p.paid_amount || 0);
-    setPaymentType(p.payment_type || '');
+    setPayments(readProposalPayments(p));
     if (p.fx_eur) setEurRate(p.fx_eur);
     if (p.fx_usd) setUsdRate(p.fx_usd);
     if (p.fx_gbp) setGbpRate(p.fx_gbp);
@@ -1094,6 +1092,8 @@ export default function YeniTeklifPage() {
   const installmentRate = installment > 0 ? installment * 0.03 : 0; // taksit sayısı × %3
   const installmentExtra = (discountedSubTotal + kdvTotal + shippingCost) * installmentRate;
   const finalTotal = discountedSubTotal + kdvTotal + shippingCost + installmentExtra; // Genel Toplam (KDV dahil + kargo + taksit farkı)
+  const paidAmount = paymentTotal(payments);
+  const paymentType = sharedPaymentType(payments);
   const remainingAmount = finalTotal - paidAmount;
   const totalCost = productItems.reduce((sum, i) => sum + i.cost * i.quantity, 0);
   const netProfit = discountedSubTotal - totalCost;
@@ -1406,6 +1406,7 @@ export default function YeniTeklifPage() {
     discount_percent: discountMode === 'percent' ? discountValue : undefined,
     paid_amount: paidAmount,
     payment_type: paymentType,
+    payments,
     currency,
     include_vat: showVAT,
     conditions,
@@ -1738,6 +1739,11 @@ export default function YeniTeklifPage() {
         installmentCount: installment,
         paidAmountTry: paidAmount,
         paymentTypeLabel: paymentType ? PAYMENT_TYPES[paymentType] : '',
+        payments: payments.filter((payment) => payment.amount > 0).map((payment) => ({
+          dateLabel: /^\d{4}-\d{2}-\d{2}$/.test(payment.date) ? isoToTrDate(payment.date) : '',
+          typeLabel: payment.type ? PAYMENT_TYPES[payment.type] : '',
+          amountTry: payment.amount,
+        })),
         conditions,
         automaticConditions,
         showIban,
@@ -1774,6 +1780,7 @@ export default function YeniTeklifPage() {
       discount_percent: discountMode === 'percent' ? discountValue : undefined,
       paid_amount: paidAmount,
       payment_type: paymentType,
+      payments,
       currency,
       include_vat: showVAT,
       conditions,
@@ -1853,12 +1860,16 @@ export default function YeniTeklifPage() {
                       </td>
                     </tr>
                   )}
-                  {paidAmount > 0 && (
-                    <tr style={{ color: '#047857' }}>
-                      <td style={{ padding: '8px 16px 3px 0' }}>Ödenen{paymentType ? ` (${PAYMENT_TYPES[paymentType]})` : ''} ({currency}):</td>
-                      <td style={{ padding: '8px 0 3px', textAlign: 'right', whiteSpace: 'nowrap' }}>-{formatCurrency(convertCurrency(paidAmount), sym)}</td>
-                    </tr>
-                  )}
+                  {payments.filter((payment) => payment.amount > 0).map((payment) => {
+                    const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(payment.date) ? isoToTrDate(payment.date) : '';
+                    const typeLabel = payment.type ? PAYMENT_TYPES[payment.type] : '';
+                    return (
+                      <tr key={payment.id} style={{ color: '#047857' }}>
+                        <td style={{ padding: '4px 16px 3px 0' }}>Ödeme{dateLabel ? ` ${dateLabel}` : ''}{typeLabel ? ` · ${typeLabel}` : ''}</td>
+                        <td style={{ padding: '4px 0 3px', textAlign: 'right', whiteSpace: 'nowrap' }}>-{formatCurrency(convertCurrency(payment.amount), sym)}</td>
+                      </tr>
+                    );
+                  })}
                   {paidAmount > 0 && (
                     <tr style={{ color: remainingAmount > 0.009 ? '#ea580c' : '#047857', fontWeight: 700 }}>
                       <td style={{ padding: '3px 16px 3px 0' }}>Kalan:</td>
@@ -3209,7 +3220,7 @@ export default function YeniTeklifPage() {
           </div>
 
           {/* Totals Box */}
-          <div className="w-full max-w-xs space-y-3">
+          <div className="w-full max-w-sm space-y-3">
             <div className="flex justify-between text-sm text-gray-600"><span>Ara Toplam:</span><span className="font-semibold">{formatCurrency(viewSubTotal, sym)}</span></div>
             <div className="flex justify-between text-sm items-center">
               <span className="text-gray-600">Genel İskonto:</span>
@@ -3300,32 +3311,68 @@ export default function YeniTeklifPage() {
             <p className="text-[10px] text-gray-400 text-right -mt-1">Fark, her ürünün tutarına göre yüzdeyle dağılır.</p>
             <div className="flex justify-between text-xl font-extrabold text-gray-900 border-t-2 border-gray-800 pt-3 mt-2"><span>GENEL TOPLAM:</span><span>{formatCurrency(viewFinal, sym)}</span></div>
             <div className="text-right text-xs text-gray-500 italic">{numberToText(viewFinal, currency)}</div>
-            <div className="flex justify-between text-sm items-center pt-2">
-              <span className="text-gray-600">Ödenen Tutar ({currency}):</span>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-gray-400">{sym}</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={paidAmount ? Math.round(convertCurrency(paidAmount) * 100) / 100 : 0}
-                  onChange={(e) => setPaidAmount(fromDisplayToTRY(parseFloat(e.target.value) || 0))}
-                  className="w-24 text-right border-b border-gray-300 outline-none bg-transparent text-sm font-semibold"
-                />
+            <div className="pt-2 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-600">Ödemeler</span>
+                <button
+                  type="button"
+                  onClick={() => setPayments((list) => [...list, {
+                    id: `pay-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                    date: trDateToIso(getTodayDate()),
+                    amount: 0,
+                    type: 'nakit_havale',
+                  }])}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900"
+                >
+                  + Ödeme ekle
+                </button>
               </div>
-            </div>
-            <div className="flex justify-between text-sm items-center">
-              <span className="text-gray-600">Ödeme Tipi:</span>
-              <select
-                value={paymentType}
-                onChange={(e) => setPaymentType(e.target.value as PaymentType | '')}
-                className="max-w-[180px] text-right text-xs font-semibold border-b border-gray-300 outline-none bg-transparent py-0.5"
-              >
-                <option value="">Seçiniz</option>
-                {(Object.keys(PAYMENT_TYPES) as PaymentType[]).map((key) => (
-                  <option key={key} value={key}>{PAYMENT_TYPES[key]}</option>
-                ))}
-              </select>
+              {payments.map((payment) => (
+                <div key={payment.id} className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={payment.date}
+                    onChange={(e) => setPayments((list) => list.map((row) => row.id === payment.id ? { ...row, date: e.target.value } : row))}
+                    className="w-[7.4rem] shrink-0 bg-transparent border-b border-gray-200 text-[11px] text-gray-700 outline-none"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0"
+                    value={payment.amount ? Math.round(convertCurrency(payment.amount) * 100) / 100 : ''}
+                    onChange={(e) => {
+                      const amount = fromDisplayToTRY(parseFloat(e.target.value) || 0);
+                      setPayments((list) => list.map((row) => row.id === payment.id ? { ...row, amount } : row));
+                    }}
+                    className="w-[4.8rem] text-right border-b border-gray-300 outline-none bg-transparent text-sm font-semibold"
+                  />
+                  <select
+                    value={payment.type || ''}
+                    onChange={(e) => setPayments((list) => list.map((row) => row.id === payment.id ? { ...row, type: e.target.value as PaymentType | '' } : row))}
+                    className="min-w-0 flex-1 text-[10px] font-semibold border-b border-gray-200 outline-none bg-transparent py-0.5"
+                  >
+                    <option value="">Tip</option>
+                    {(Object.keys(PAYMENT_TYPES) as PaymentType[]).map((key) => (
+                      <option key={key} value={key}>{PAYMENT_TYPES[key]}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setPayments((list) => list.filter((row) => row.id !== payment.id))}
+                    className="text-gray-300 hover:text-red-500 text-sm leading-none px-0.5"
+                    aria-label="Ödemeyi sil"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {payments.filter((payment) => payment.amount > 0).length > 1 && (
+                <div className="flex justify-between text-xs text-emerald-700">
+                  <span>Ödenen</span>
+                  <span className="font-semibold">{formatCurrency(convertCurrency(paidAmount), sym)}</span>
+                </div>
+              )}
             </div>
             <div className={`flex justify-between text-sm font-bold ${remainingAmount > 0.009 ? 'text-orange-600' : 'text-emerald-700'}`}>
               <span>Kalan:</span>

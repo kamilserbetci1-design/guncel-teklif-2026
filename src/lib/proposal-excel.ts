@@ -28,6 +28,7 @@ export type ProposalExcelInput = {
   installmentCount: number;
   paidAmountTry: number;
   paymentTypeLabel?: string;
+  payments?: { dateLabel: string; typeLabel: string; amountTry: number }[];
   conditions: string;
   automaticConditions?: string[];
   showIban: boolean;
@@ -395,15 +396,28 @@ export async function downloadProposalExcel(data: ProposalExcelInput) {
     ws.getRow(r).height = 22;
     r += 1;
 
-    const paidRow = r;
-    label(r, data.paymentTypeLabel ? `Ödenen (${data.paymentTypeLabel})` : 'Ödenen');
-    valueCell(r, 8).value = Math.round(data.convert(data.paidAmountTry || 0) * 100) / 100;
-    valueCell(r, 8).numFmt = moneyFmt;
-    valueCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: yellow } };
-    r += 1;
+    const paidRows = (data.payments || []).filter((payment) => payment.amountTry > 0);
+    const paidStart = r;
+    if (paidRows.length) {
+      for (const payment of paidRows) {
+        const bits = [payment.dateLabel, payment.typeLabel].filter(Boolean).join(' · ');
+        label(r, bits ? `Ödeme ${bits}` : 'Ödeme');
+        valueCell(r, 8).value = Math.round(data.convert(payment.amountTry) * 100) / 100;
+        valueCell(r, 8).numFmt = moneyFmt;
+        valueCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: yellow } };
+        r += 1;
+      }
+    } else {
+      label(r, data.paymentTypeLabel ? `Ödenen (${data.paymentTypeLabel})` : 'Ödenen');
+      valueCell(r, 8).value = Math.round(data.convert(data.paidAmountTry || 0) * 100) / 100;
+      valueCell(r, 8).numFmt = moneyFmt;
+      valueCell(r, 8).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: yellow } };
+      r += 1;
+    }
+    const paidEnd = r - 1;
 
     label(r, 'KALAN', { bold: true });
-    valueCell(r, 8).value = { formula: `H${grandRow}-H${paidRow}` };
+    valueCell(r, 8).value = { formula: paidEnd > paidStart ? `H${grandRow}-SUM(H${paidStart}:H${paidEnd})` : `H${grandRow}-H${paidStart}` };
     valueCell(r, 8).numFmt = moneyFmt;
     valueCell(r, 8).font = { bold: true, color: { argb: 'FFB91C1C' } };
     r += 2;

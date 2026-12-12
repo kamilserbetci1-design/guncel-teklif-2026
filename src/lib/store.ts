@@ -7,6 +7,7 @@ import type { Product, Customer, Proposal, PackageTemplate, ProposalItem, Order 
 import { supabase, isSupabaseConfigured } from './supabase';
 import { mergeRegisteredWithWebsite } from './guclu-mutfak-catalog';
 import { readProposalProjectTerms } from './proposal-project-terms';
+import { projectTermsForSave, readProposalPayments } from './proposal-payments';
 
 function proposalColumnFromError(message: string): string | null {
   const match =
@@ -22,7 +23,8 @@ function proposalDbRow(proposal: Proposal): Record<string, unknown> {
     proposal_no: proposal.proposal_no,
     proposal_date: proposal.proposal_date,
     project_name: proposal.project_name,
-    project_terms: proposal.project_terms,
+    project_terms: projectTermsForSave(proposal.project_terms, proposal.payments),
+    payments: readProposalPayments(proposal),
     customer_name: proposal.customer_name,
     customer_phone: proposal.customer_phone,
     customer_city: proposal.customer_city,
@@ -316,12 +318,28 @@ export const useAppStore = create<AppState>()(
       },
 
       updateProposal: async (id, data) => {
+        const next: Partial<Proposal> = { ...data };
+        if ('payments' in data || 'project_terms' in data) {
+          const current = get().proposals.find((proposal) => proposal.id === id);
+          const project_terms = projectTermsForSave(
+            'project_terms' in data ? data.project_terms : current?.project_terms,
+            'payments' in data ? data.payments : current?.payments,
+          );
+          next.project_terms = (project_terms || undefined) as Proposal['project_terms'];
+          next.payments = readProposalPayments({
+            payments: 'payments' in data ? data.payments : current?.payments,
+            project_terms,
+            paid_amount: data.paid_amount ?? current?.paid_amount,
+            payment_type: data.payment_type ?? current?.payment_type,
+            proposal_date: data.proposal_date || current?.proposal_date,
+          });
+        }
         set((s) => ({
-          proposals: s.proposals.map((p) => (p.id === id ? { ...p, ...data } : p)),
+          proposals: s.proposals.map((p) => (p.id === id ? { ...p, ...next } : p)),
         }));
         if (isSupabaseConfigured()) {
           // Drawings stay in IndexedDB. The shared proposals table is accessible with the anon key.
-          const remoteData = { ...data };
+          const remoteData = { ...next };
           delete remoteData.attachments;
           try {
             await supabaseSaveProposal('update', { ...remoteData, updated_at: new Date().toISOString() }, id);
@@ -370,6 +388,7 @@ export const useAppStore = create<AppState>()(
             discount_percent: row.discount_percent || undefined,
             paid_amount: row.paid_amount || 0,
             payment_type: row.payment_type || '',
+            payments: readProposalPayments(row),
             currency: row.currency || 'TRY',
             include_vat: row.include_vat ?? true,
             conditions: row.conditions || '',
