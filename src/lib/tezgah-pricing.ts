@@ -573,7 +573,11 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   const sinks = n(i.evye4040) + n(i.evye4050) + n(i.evye5050) + n(i.evye5060);
   if (kind === 'pas-calisma') return '/tezgah/pas-calisma.png';
   if (kind === 'pas-taban') return i.araRaf === 'VAR' ? '/tezgah/pas-taban-ara.png' : '/tezgah/pas-taban.png';
-  if (kind === 'pas-dolap') return i.kapi === 'YOK' ? '/tezgah/pas-dolap-acik.png' : '/tezgah/pas-dolap.png';
+  if (kind === 'pas-dolap') {
+    if (i.kapi === 'YOK') return i.araRaf === 'VAR' ? '/tezgah/pas-dolap-acik-ara.png' : '/tezgah/pas-dolap-acik.png';
+    if (i.kapi === 'ÇARPMA') return '/tezgah/pas-dolap-carpma.png';
+    return '/tezgah/pas-dolap.png';
+  }
   if (kind === 'pas-evye') {
     const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
     if (sinks >= 2 && i.tabanRaf === 'VAR') return `/tezgah/pas-evye-cift-taban${side}.png`;
