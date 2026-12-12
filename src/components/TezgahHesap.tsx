@@ -148,7 +148,14 @@ export default function TezgahHesap({
                 {needs.yukseklik && <Field label={kind === 'pas-kazan' ? 'Havuz yüksekliği (cm)' : 'Yükseklik (cm)'} value={input.yukseklik} onChange={(value) => setNum('yukseklik', value)} />}
                 {needs.ayak && <Field label="Ayak adedi" value={input.ayak} onChange={(value) => setNum('ayak', value)} />}
                 {needs.raf && <Field label="Raf adedi" value={input.rafAdet} onChange={(value) => setNum('rafAdet', value)} />}
-                <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
+                <Field
+                  label="İşleme €/kg"
+                  value={calcInput.islem}
+                  onChange={(value) => {
+                    const typed = parseFloat(value.replace(',', '.')) || 0;
+                    setNum('islem', String(grade === '304' ? Math.max(0, typed - 1.5) : typed));
+                  }}
+                />
                 <Field label="Özgül ağırlık" value={input.ozgul} onChange={(value) => setNum('ozgul', value)} />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,7 +172,7 @@ export default function TezgahHesap({
                     </button>
                   ))}
                   {grade === '304' && (
-                    <span className="text-[11px] font-bold text-amber-700">İşleme +1,50 €/kg · {euro(calcInput.islem)} €</span>
+                    <span className="text-[11px] font-bold text-amber-700">+1,50 €/kg</span>
                   )}
                 </div>
                 <label className="flex items-center gap-2 h-9 px-2.5 border border-slate-200 rounded-lg bg-white">
