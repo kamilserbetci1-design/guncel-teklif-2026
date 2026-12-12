@@ -1100,7 +1100,7 @@ export default function YeniTeklifPage() {
   const remainingAmount = finalTotal - paidAmount;
   const totalCost = productItems.reduce((sum, i) => sum + i.cost * i.quantity, 0);
   const netProfit = discountedSubTotal - totalCost;
-  const profitMargin = discountedSubTotal > 0 ? (netProfit / discountedSubTotal) * 100 : 0;
+  const profitMargin = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
   const sym = getCurrencySymbol(currency);
 
   const convertCurrency = (amount: number) => {
@@ -3125,8 +3125,9 @@ export default function YeniTeklifPage() {
                 const netUnitPrice = item.price * (1 - item.item_discount / 100);
                 const displayUnitPrice = frozenGross(item) != null ? quoteUnitNet(item) : convertCurrency(netUnitPrice);
                 const displayLineTotal = quoteLineNet(item);
-                const itemProfit = (item.price - item.cost) * item.quantity * (1 - item.item_discount / 100);
-                const itemProfitPercent = item.price > 0 ? ((item.price - item.cost) / item.price) * 100 : 0;
+                const itemCostTotal = item.cost * item.quantity;
+                const itemProfit = item.total - itemCostTotal;
+                const itemProfitPercent = itemCostTotal > 0 ? (itemProfit / itemCostTotal) * 100 : 0;
                 return (
                   <tr key={item.id} onDragEnter={() => handleDragEnter(idx)} onDragOver={(e) => e.preventDefault()} className={`border-b border-gray-100 hover:bg-blue-50/30 transition ${item.shipped ? 'opacity-40 line-through' : ''}`}>
                     <td className="py-3 px-2 cursor-move text-center" draggable onDragStart={(e) => { e.stopPropagation(); handleDragStart(idx); }} onDragEnd={handleDrop}>
@@ -3219,7 +3220,7 @@ export default function YeniTeklifPage() {
                     </td>
                     <td className="py-3 px-2 text-right bg-orange-50/50">
                       <div className={`text-xs font-bold ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
-                      <div className={`text-[10px] px-1.5 py-0.5 rounded w-fit ml-auto mt-0.5 ${itemProfitPercent > 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(0)}</div>
+                      <div className={`text-[10px] px-1.5 py-0.5 rounded w-fit ml-auto mt-0.5 ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       <div className="mt-1">
                         <span className="text-[9px] text-gray-400">Maliyet:</span>
                         <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
@@ -3281,7 +3282,7 @@ export default function YeniTeklifPage() {
                   <span className="font-bold text-orange-900">Net Kâr:</span>
                   <span className={`font-bold text-lg ${netProfit > 0 ? 'text-green-700' : 'text-red-700'}`}>{formatCurrency(convertCurrency(netProfit), sym)}</span>
                 </div>
-                <div className="flex justify-between"><span className="text-gray-500 text-xs">Marj:</span><span className={`font-bold text-sm ${profitMargin > 20 ? 'text-green-600' : 'text-orange-600'}`}>%{profitMargin.toFixed(1)}</span></div>
+                <div className="flex justify-between"><span className="text-gray-500 text-xs">Kâr:</span><span className={`font-bold text-sm ${profitMargin >= 20 ? 'text-green-600' : 'text-orange-600'}`}>%{profitMargin.toFixed(1)}</span></div>
               </div>
             )}
           </div>
@@ -4017,8 +4018,8 @@ export default function YeniTeklifPage() {
         const discN = Math.min(100, Math.max(0, parseFloat(detailForm.lineDisc) || 0));
         const saleTry = picked ? moneyIn(picked, saleN) : 0;
         const costTry = picked ? moneyIn(picked, costN) : 0;
-        const profitTry = (saleTry - costTry) * qtyN * (1 - discN / 100);
-        const margin = saleTry > 0 ? ((saleTry - costTry) / saleTry) * 100 : 0;
+        const profitTry = (saleTry * (1 - discN / 100) - costTry) * qtyN;
+        const margin = costTry > 0 ? ((saleTry * (1 - discN / 100) - costTry) / costTry) * 100 : 0;
         const applyList = (kind: 'sale' | 'cost', listRaw: string, discRaw: string) => {
           const l = parseFloat(listRaw) || 0;
           const d = parseFloat(discRaw) || 0;
