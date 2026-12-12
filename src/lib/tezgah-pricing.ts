@@ -531,9 +531,10 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
   if (kind === 'poli-calisma') return '/tezgah/poli-calisma.png';
   if (kind === 'poli-taban') return '/tezgah/poli-taban.jpg';
-  if (kind === 'tas-calisma') return '/tezgah/pas-calisma.png';
-  if (kind === 'tas-taban') return i.araRaf === 'VAR' ? '/tezgah/pas-taban-ara.png' : '/tezgah/pas-taban.png';
-  if (kind === 'poli-dolap' || kind === 'tas-dolap') return i.kapi === 'YOK' ? '/tezgah/pas-dolap-acik.png' : '/tezgah/pas-dolap.png';
+  if (kind === 'poli-dolap') return '/tezgah/poli-dolap.png';
+  if (kind === 'tas-calisma') return i.tas === 'GRANİT' ? '/tezgah/granit-taban.jpg' : '/tezgah/mermer-calisma.png';
+  if (kind === 'tas-taban') return i.tas === 'GRANİT' ? '/tezgah/granit-taban.jpg' : '/tezgah/mermer-taban.png';
+  if (kind === 'tas-dolap') return i.tas === 'GRANİT' ? '/tezgah/granit-dolap.jpg' : '/tezgah/mermer-dolap.png';
   if (kind === 'raf-istif') return '/tezgah/raf-istif.png';
   if (kind === 'raf-duvar') return i.rafAdet >= 2 ? '/tezgah/raf-duvar-2.png' : '/tezgah/raf-duvar-1.png';
   if (kind === 'dolap-duvar') return '/tezgah/dolap-duvar.png';
