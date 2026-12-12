@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
-  EVYE, POLI_CM, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
+  EVYE, EVYE_YON, POLI_CM, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
   defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage, tezgahLineDescription, tezgahLineName,
   type Door, type SteelGrade, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
@@ -154,6 +154,21 @@ export default function TezgahHesap({
                   </button>
                 ))}
               </div>
+              {needs.evye && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-600 mr-1">Evye yönü</span>
+                  {EVYE_YON.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setInput({ ...input, evyeYon: item.id })}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${input.evyeYon === item.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {kind.startsWith('poli-') && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-bold text-slate-600 mr-1">Polietilen kalınlığı</span>

@@ -5,6 +5,12 @@ export type YesNo = 'VAR' | 'YOK';
 export type Door = 'SÜRGÜ' | 'ÇARPMA' | 'YOK';
 export type Stone = 'GRANİT' | 'MERMER';
 export type SteelGrade = '430' | '304';
+export type EvyeYon = 'SOL' | 'SAG' | 'ORTA';
+export const EVYE_YON: { id: EvyeYon; label: string }[] = [
+  { id: 'SOL', label: 'Sol Yönde' },
+  { id: 'SAG', label: 'Sağ Yönde' },
+  { id: 'ORTA', label: 'Evye Ortada' },
+];
 export type SacKey = 'ust' | 'perde' | 'konsol' | 'taban' | 'govde' | 'kapi' | 'havuz' | 'raf' | 'takviye';
 export type SacMap = Record<SacKey, number>;
 export const SAC_MM = [0.5, 0.6, 0.8, 1, 1.2, 1.5, 2] as const;
@@ -47,6 +53,7 @@ export type TezgahInput = {
   evye4050: number;
   evye5050: number;
   evye5060: number;
+  evyeYon: EvyeYon;
   islem: number;
   ozgul: number;
   sac: SacMap;
@@ -124,7 +131,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
     boy: 100, en: 70, yukseklik: 85, ayak: 4, rafAdet: 2,
     araRaf: 'YOK', tabanRaf: 'YOK', kapi: 'YOK', tas: 'GRANİT',
     filtre: 'VAR', filtreAdet: 5,
-    evye4040: 0, evye4050: 0, evye5050: 0, evye5060: 0,
+    evye4040: 0, evye4050: 0, evye5050: 0, evye5060: 0, evyeYon: 'SOL',
     islem: ISLEM[group],
     ozgul: 0.8,
     sac: defaultSac(kind),
@@ -524,6 +531,7 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
     boy: n(raw.boy), en: n(raw.en), yukseklik: n(raw.yukseklik), ayak: n(raw.ayak),
     rafAdet: n(raw.rafAdet), filtreAdet: n(raw.filtreAdet), islem: n(raw.islem),
     evye4040: n(raw.evye4040), evye4050: n(raw.evye4050), evye5050: n(raw.evye5050), evye5060: n(raw.evye5060),
+    evyeYon: raw.evyeYon === 'SAG' || raw.evyeYon === 'ORTA' ? raw.evyeYon : 'SOL',
     ozgul: n(raw.ozgul) || 0.8,
     sac: { ...defaultSac(kind), ...raw.sac },
     poliCm: (POLI_CM as readonly number[]).includes(raw.poliCm) ? raw.poliCm : 4,
@@ -565,12 +573,16 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   if (kind === 'pas-taban') return i.araRaf === 'VAR' ? '/tezgah/pas-taban-ara.png' : '/tezgah/pas-taban.png';
   if (kind === 'pas-dolap') return i.kapi === 'YOK' ? '/tezgah/pas-dolap-acik.png' : '/tezgah/pas-dolap.png';
   if (kind === 'pas-evye') {
-    if (sinks >= 2 && i.tabanRaf === 'VAR') return '/tezgah/pas-evye-cift-taban.png';
-    if (sinks >= 2) return '/tezgah/pas-evye-cift.png';
-    if (i.tabanRaf === 'VAR') return '/tezgah/pas-evye-taban.png';
-    return '/tezgah/pas-evye.png';
+    const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
+    if (sinks >= 2 && i.tabanRaf === 'VAR') return `/tezgah/pas-evye-cift-taban${side}.png`;
+    if (sinks >= 2) return `/tezgah/pas-evye-cift${side}.png`;
+    if (i.tabanRaf === 'VAR') return `/tezgah/pas-evye-taban${side}.png`;
+    return `/tezgah/pas-evye${side}.png`;
   }
-  if (kind === 'pas-evye-dolap') return '/tezgah/pas-evye-dolap.png';
+  if (kind === 'pas-evye-dolap') {
+    const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
+    return `/tezgah/pas-evye-dolap${side}.png`;
+  }
   if (kind === 'pas-kazan') return '/tezgah/pas-kazan.png';
   if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
   if (kind === 'poli-calisma') return '/tezgah/poli-calisma.png';
@@ -610,6 +622,9 @@ export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');
   if (DOOR_KINDS.has(kind) && input.kapi === 'ÇARPMA') bits.push('Çarpma Kapılı');
   if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
+  if (kind === 'pas-evye' || kind === 'pas-evye-dolap') {
+    bits.push(input.evyeYon === 'SAG' ? 'Sağ Yönde' : input.evyeYon === 'ORTA' ? 'Evye Ortada' : 'Sol Yönde');
+  }
   return `${bits.join(', ')} (${cm(input.boy)} cm)`;
 }
 
@@ -625,6 +640,14 @@ export function tezgahLineDescription(kind: TezgahKind, raw: TezgahInput, grade:
   if (kind.startsWith('poli-')) {
     const thickness = (POLI_CM as readonly number[]).includes(raw.poliCm) ? raw.poliCm : 4;
     items.push(`<li><strong style="color:#dc2626">Polietilen Kalınlığı : ${thickness} cm</strong></li>`);
+  }
+  if (kind === 'pas-evye' || kind === 'pas-evye-dolap') {
+    const sizes = EVYE.flatMap((sink) => {
+      const qty = n(raw[sink.key]);
+      if (qty <= 0) return [];
+      return [qty > 1 ? `${sink.label} cm × ${cm(qty)}` : `${sink.label} cm`];
+    });
+    if (sizes.length) items.push(`<li><strong style="color:#dc2626">Evye Ölçüsü: ${sizes.join(', ')}</strong></li>`);
   }
   return `<ul>${items.join('')}</ul>`;
 }
