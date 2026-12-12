@@ -2718,36 +2718,66 @@ export default function YeniTeklifPage() {
 
       {/* Add Item Section */}
       <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h3 className="text-sm font-bold text-gray-700 uppercase shrink-0">Ürün Ekle</h3>
+        <div className="mb-4">
+          <div className={`flex items-center gap-2 ${allowSiteCatalog ? 'mb-1.5' : 'justify-between'}`}>
+            <h3 className="text-sm font-bold text-gray-700 uppercase shrink-0">Ürün Ekle</h3>
+            {allowSiteCatalog && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => pickSiteSearchSource('mutpro')}
+                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition ${
+                    siteSearchSource === 'mutpro'
+                      ? 'bg-indigo-700 text-white border-indigo-700'
+                      : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'
+                  }`}
+                >
+                  MutPro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pickSiteSearchSource('cafemarkt')}
+                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition ${
+                    siteSearchSource === 'cafemarkt'
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'
+                  }`}
+                >
+                  CafeMarkt
+                </button>
+              </>
+            )}
+            {!allowSiteCatalog && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={() => setShowPackageManager(true)} className="flex items-center gap-1.5 h-10 px-3 border border-gray-300 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
+                  <Boxes className="w-3.5 h-3.5" /> Paketleri Yönet
+                </button>
+                <div className="relative">
+                  <button onClick={() => setShowPackageDropdown(!showPackageDropdown)} className="flex items-center gap-1.5 h-10 px-3 bg-yellow-50 border border-yellow-300 rounded-lg text-xs font-bold text-yellow-700 hover:bg-yellow-100 transition">
+                    <Package className="w-3.5 h-3.5" /> Hazır Paket Yükle
+                  </button>
+                  {showPackageDropdown && (
+                    <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-50 min-w-[240px]">
+                      {brandPackages.length === 0 ? (
+                        <div className="px-4 py-3 text-xs text-gray-400">Henüz paket yok</div>
+                      ) : (
+                        brandPackages.map(pkg => (
+                          <button key={pkg.id} onClick={() => loadPackageToProposal(pkg)} className="w-full text-left px-4 py-3 hover:bg-blue-50 border-b border-gray-50 transition">
+                            <div className="font-semibold text-sm text-gray-900">{pkg.name}</div>
+                            <div className="text-[10px] text-gray-400">{pkg.items.length} Ürün</div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
           {allowSiteCatalog && (
-          <div className="relative flex-1 min-w-[260px] max-w-2xl mx-2">
-            <div className="flex items-center gap-1 mb-1.5">
-              <button
-                type="button"
-                onClick={() => pickSiteSearchSource('mutpro')}
-                className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition ${
-                  siteSearchSource === 'mutpro'
-                    ? 'bg-indigo-700 text-white border-indigo-700'
-                    : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'
-                }`}
-              >
-                MutPro
-              </button>
-              <button
-                type="button"
-                onClick={() => pickSiteSearchSource('cafemarkt')}
-                className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border transition ${
-                  siteSearchSource === 'cafemarkt'
-                    ? 'bg-amber-600 text-white border-amber-600'
-                    : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'
-                }`}
-              >
-                CafeMarkt
-              </button>
-            </div>
-            <div className="relative">
-            <Globe className={`absolute left-2.5 top-2.5 w-3.5 h-3.5 ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-indigo-600'}`} />
+          <div className="flex items-end gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Globe className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${siteSearchSource === 'cafemarkt' ? 'text-amber-600' : 'text-indigo-600'}`} />
             <input
               type="text"
               value={siteSearch}
@@ -2755,7 +2785,7 @@ export default function YeniTeklifPage() {
               onFocus={() => { if (siteSearch.trim().length >= 2) setShowSiteSearch(true); }}
               onBlur={() => { setTimeout(() => setShowSiteSearch(false), 200); }}
               placeholder={siteSearchSource === 'cafemarkt' ? 'Sadece cafemarkt.com’da ara...' : 'Sadece mutpro.com’da ara...'}
-              className={`w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none focus:ring-1 ${
+              className={`w-full h-10 pl-8 pr-3 rounded-lg text-sm outline-none focus:ring-1 ${
                 siteSearchSource === 'cafemarkt'
                   ? 'border border-amber-300 bg-amber-50 text-amber-900 placeholder:text-amber-500/80 focus:border-amber-500 focus:ring-amber-500'
                   : 'border border-indigo-300 bg-indigo-50 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-indigo-500'
@@ -2809,24 +2839,22 @@ export default function YeniTeklifPage() {
                 )}
               </div>
             )}
-            </div>
           </div>
-          )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {allowSiteCatalog && (
             <button
               type="button"
               onClick={() => setShowTezgah((open) => !open)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-bold transition ${showTezgah ? 'bg-slate-800 border-slate-800 text-white' : 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'}`}
+              className={`flex items-center gap-1.5 h-10 px-3 border rounded-lg text-xs font-bold transition ${showTezgah ? 'bg-slate-800 border-slate-800 text-white' : 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'}`}
             >
               <Calculator className="w-3.5 h-3.5" /> Tezgah ekle
             </button>
             )}
-            <button onClick={() => setShowPackageManager(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
+            <button onClick={() => setShowPackageManager(true)} className="flex items-center gap-1.5 h-10 px-3 border border-gray-300 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
               <Boxes className="w-3.5 h-3.5" /> Paketleri Yönet
             </button>
             <div className="relative">
-              <button onClick={() => setShowPackageDropdown(!showPackageDropdown)} className="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-50 border border-yellow-300 rounded-lg text-xs font-bold text-yellow-700 hover:bg-yellow-100 transition">
+              <button onClick={() => setShowPackageDropdown(!showPackageDropdown)} className="flex items-center gap-1.5 h-10 px-3 bg-yellow-50 border border-yellow-300 rounded-lg text-xs font-bold text-yellow-700 hover:bg-yellow-100 transition">
                 <Package className="w-3.5 h-3.5" /> Hazır Paket Yükle
               </button>
               {showPackageDropdown && (
@@ -2845,6 +2873,8 @@ export default function YeniTeklifPage() {
               )}
             </div>
           </div>
+          </div>
+          )}
         </div>
 
         {allowSiteCatalog && showTezgah && (
