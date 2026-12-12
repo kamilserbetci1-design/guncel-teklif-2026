@@ -20,7 +20,7 @@ import type { ImportPick } from '@/components/ListImportModal';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
-  List, LayoutGrid, ImagePlus, Type, StickyNote, ChevronUp, Check, FileSpreadsheet, Upload, Globe, PenLine, ClipboardList, Paperclip
+  List, LayoutGrid, ImagePlus, Type, StickyNote, ChevronUp, Check, FileSpreadsheet, Calculator, Globe, PenLine, ClipboardList, Paperclip
 } from 'lucide-react';
 import { openSevkIrsaliyesi, itemsFromProposal } from '@/lib/sevk-irsaliyesi';
 import TezgahHesap from '@/components/TezgahHesap';
@@ -243,6 +243,7 @@ export default function YeniTeklifPage() {
   const [showPackageManager, setShowPackageManager] = useState(false);
   const [showPackageDropdown, setShowPackageDropdown] = useState(false);
   const [showListImport, setShowListImport] = useState(false);
+  const [showTezgah, setShowTezgah] = useState(false);
   const [editingPackage, setEditingPackage] = useState<PackageTemplate | null>(null);
   const [newPackageName, setNewPackageName] = useState('');
   const [pkgListSearch, setPkgListSearch] = useState('');
@@ -2811,9 +2812,15 @@ export default function YeniTeklifPage() {
           </div>
           )}
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowListImport(true)} className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-300 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-100 transition">
-              <Upload className="w-3.5 h-3.5" /> İçe Aktar
+            {allowSiteCatalog && (
+            <button
+              type="button"
+              onClick={() => setShowTezgah((open) => !open)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-bold transition ${showTezgah ? 'bg-slate-800 border-slate-800 text-white' : 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'}`}
+            >
+              <Calculator className="w-3.5 h-3.5" /> Tezgah ekle
             </button>
+            )}
             <button onClick={() => setShowPackageManager(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition">
               <Boxes className="w-3.5 h-3.5" /> Paketleri Yönet
             </button>
@@ -2839,7 +2846,7 @@ export default function YeniTeklifPage() {
           </div>
         </div>
 
-        {allowSiteCatalog && (
+        {allowSiteCatalog && showTezgah && (
           <TezgahHesap
             eurRate={eurRate}
             onAdd={({ name, description, priceEur, image }) => addItem({

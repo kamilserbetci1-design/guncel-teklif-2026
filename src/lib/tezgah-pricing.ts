@@ -139,7 +139,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
   };
   if (kind === 'pas-dolap') return { ...base, araRaf: 'VAR', kapi: 'SÜRGÜ' };
   if (kind === 'pas-evye') return { ...base, evye4050: 2 };
-  if (kind === 'pas-evye-dolap') return { ...base, evye4050: 1 };
+  if (kind === 'pas-evye-dolap') return { ...base, evye4050: 1, kapi: 'SÜRGÜ' };
   if (kind === 'tas-calisma') return { ...base, tas: 'MERMER' };
   if (kind === 'tas-taban' || kind === 'tas-dolap') return { ...base, boy: 120, en: 50 };
   if (kind === 'raf-istif') return { ...base, boy: 130, en: 65, yukseklik: 150, rafAdet: 4 };
@@ -264,13 +264,15 @@ function pasEvyeDolap(i: TezgahInput) {
   const govde = sheet(i, i.boy + i.en * 2 + 14, i.yukseklik - 5, 'govde');
   const ayak = ayakDolap(i.yukseklik, i.ayak);
   const kapi = kapiKg(i.boy, i.yukseklik, i.ozgul, i.sac.kapi, i.kapi);
-  const body = ust + taban + perde + govde + ayak + kapi;
+  const ara = i.araRaf === 'VAR' ? taban : 0;
+  const body = ust + taban + perde + govde + ayak + kapi + ara;
   return pack([
     piece('Üst tabla', ust, i.islem, 'ust'),
     piece('Taban rafı', taban, i.islem, 'taban'),
     piece('Perde ve takviye', perde, i.islem, 'perde'),
     piece('Gövde', govde, i.islem, 'govde'),
     piece('Ayak', ayak, i.islem),
+    piece('Ara raf', ara, i.islem, 'taban'),
     piece(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem, 'kapi'),
     { label: 'İşçilik %5', kg: 0, euro: body * 0.05 * i.islem },
     ...sinkLines(i),
@@ -583,7 +585,8 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
     const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
     const cift = sinks >= 2 ? '-cift' : '';
     const door = i.kapi === 'ÇARPMA' ? '-carpma' : i.kapi === 'YOK' ? '-acik' : '';
-    return `/tezgah/pas-evye-dolap${door}${cift}${side}.png`;
+    const ara = i.araRaf === 'VAR' && !(i.evyeYon === 'ORTA' && i.kapi !== 'YOK') ? '-ara' : '';
+    return `/tezgah/pas-evye-dolap${door}${cift}${ara}${side}.png`;
   }
   if (kind === 'pas-kazan') return '/tezgah/pas-kazan.png';
   if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
@@ -603,7 +606,7 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   return '';
 }
 
-const ARA_RAF_KINDS = new Set<TezgahKind>(['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap']);
+const ARA_RAF_KINDS = new Set<TezgahKind>(['pas-taban', 'pas-dolap', 'pas-evye-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap']);
 const DOLAP_KINDS = new Set<TezgahKind>(['pas-dolap', 'poli-dolap', 'tas-dolap']);
 const DOOR_KINDS = new Set<TezgahKind>(['pas-dolap', 'pas-evye-dolap', 'poli-dolap', 'tas-dolap']);
 

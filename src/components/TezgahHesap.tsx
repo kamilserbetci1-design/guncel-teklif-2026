@@ -49,7 +49,7 @@ export default function TezgahHesap({
     yukseklik: kind !== 'raf-duvar',
     ayak: !['raf-duvar', 'dolap-duvar', 'dolap-duvar-acik', 'dav-duvar', 'dav-kutu', 'dav-orta'].includes(kind),
     raf: kind === 'raf-istif' || kind === 'raf-duvar',
-    ara: ['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap'].includes(kind),
+    ara: ['pas-taban', 'pas-dolap', 'pas-evye-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap'].includes(kind),
     taban: kind === 'pas-evye' || kind === 'pas-sebze',
     kapi: ['pas-dolap', 'pas-evye-dolap', 'poli-dolap', 'tas-dolap'].includes(kind),
     tas: kind.startsWith('tas-'),
@@ -74,7 +74,7 @@ export default function TezgahHesap({
         onClick={() => setOpen((value) => !value)}
         className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 transition"
       >
-        <span className="text-xs font-bold text-slate-700">Tezgah hesapla · {TEZGAH_KINDS.length} çeşit</span>
+        <span className="text-xs font-bold text-slate-700">Tezgah ekle · {TEZGAH_KINDS.length} çeşit</span>
         <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
@@ -185,7 +185,7 @@ export default function TezgahHesap({
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                {needs.ara && <Choice label="Ara raf" value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
+                {needs.ara && <Choice label={kind === 'pas-evye-dolap' ? 'Ara raf ekle' : 'Ara raf'} value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
                 {needs.taban && <Choice label="Taban rafı" value={input.tabanRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, tabanRaf: value as YesNo })} />}
                 {needs.kapi && <Choice label="Kapı" value={input.kapi} options={['SÜRGÜ', 'ÇARPMA', 'YOK']} onChange={(value) => setInput({ ...input, kapi: value as Door })} />}
                 {needs.tas && <Choice label="Tabla" value={input.tas} options={['GRANİT', 'MERMER']} onChange={(value) => setInput({ ...input, tas: value as Stone })} />}
