@@ -23,6 +23,7 @@ import {
   List, LayoutGrid, ImagePlus, Type, StickyNote, ChevronUp, Check, FileSpreadsheet, Upload, Globe, PenLine, ClipboardList, Paperclip
 } from 'lucide-react';
 import { openSevkIrsaliyesi, itemsFromProposal } from '@/lib/sevk-irsaliyesi';
+import TezgahHesap from '@/components/TezgahHesap';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
 import { cafeMarktProxiedImage } from '@/lib/cafemarkt-catalog';
 import { rankProducts, foldedIncludes, foldSearchText, scoreProduct } from '@/lib/product-search';
@@ -2837,6 +2838,18 @@ export default function YeniTeklifPage() {
             </div>
           </div>
         </div>
+
+        {allowSiteCatalog && (
+          <TezgahHesap
+            eurRate={eurRate}
+            onAdd={({ name, description, priceEur }) => addItem({
+              name,
+              description,
+              quantity: 1,
+              ...catalogQuoteFields(priceEur, 0, 'EUR'),
+            })}
+          />
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
           <div className="md:col-span-2 relative">
