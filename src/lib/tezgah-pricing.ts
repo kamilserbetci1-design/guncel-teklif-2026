@@ -581,7 +581,9 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   }
   if (kind === 'pas-evye-dolap') {
     const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
-    return `/tezgah/pas-evye-dolap${side}.png`;
+    const cift = sinks >= 2 ? '-cift' : '';
+    const door = i.kapi === 'ÇARPMA' ? '-carpma' : i.kapi === 'YOK' ? '-acik' : '';
+    return `/tezgah/pas-evye-dolap${door}${cift}${side}.png`;
   }
   if (kind === 'pas-kazan') return '/tezgah/pas-kazan.png';
   if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
