@@ -138,7 +138,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
     poliCm: 4,
   };
   if (kind === 'pas-dolap') return { ...base, araRaf: 'VAR', kapi: 'SÜRGÜ' };
-  if (kind === 'pas-evye') return { ...base, evye4050: 2 };
+  if (kind === 'pas-evye') return { ...base, evye4050: 1 };
   if (kind === 'pas-evye-dolap') return { ...base, evye4050: 1, kapi: 'SÜRGÜ' };
   if (kind === 'tas-calisma') return { ...base, tas: 'MERMER' };
   if (kind === 'tas-taban' || kind === 'tas-dolap') return { ...base, boy: 120, en: 50 };
@@ -625,7 +625,9 @@ function productBaseName(kind: TezgahKind, input: TezgahInput, meta = TEZGAH_KIN
 
 export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   const input = { ...raw, boy: n(raw.boy) };
-  const bits = [productBaseName(kind, input)];
+  const sinks = n(input.evye4040) + n(input.evye4050) + n(input.evye5050) + n(input.evye5060);
+  const baseName = productBaseName(kind, input);
+  const bits = [kind === 'pas-evye' && sinks >= 2 ? baseName.replace('Evyeli', 'İki Evyeli') : baseName];
   if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
   else if (DOLAP_KINDS.has(kind)) bits.push('Ara Rafız');
   if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');

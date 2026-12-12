@@ -107,7 +107,7 @@ export default function TezgahHesap({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {kinds.map((item) => {
-              const photo = tezgahImage(item.id, item.id === kind ? input : defaultTezgahInput(item.id));
+              const photo = tezgahImage(item.id, item.id === 'pas-evye' || item.id !== kind ? defaultTezgahInput(item.id) : input);
               const active = item.id === kind;
               return (
                 <button
