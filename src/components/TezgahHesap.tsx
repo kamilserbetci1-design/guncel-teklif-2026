@@ -16,29 +16,38 @@ export default function TezgahHesap({
   onAdd,
 }: {
   eurRate: number;
-  onAdd: (line: { name: string; description: string; priceEur: number; image: string }) => void;
+  onAdd: (line: { name: string; description: string; priceEur: number; costEur: number; image: string }) => void;
 }) {
   const [open, setOpen] = useState(true);
   const [group, setGroup] = useState<TezgahGroup>('paslanmaz');
   const [kind, setKind] = useState<TezgahKind>('pas-calisma');
   const [grade, setGrade] = useState<SteelGrade>('430');
+  const [marginText, setMarginText] = useState('70');
   const [input, setInput] = useState<TezgahInput>(() => defaultTezgahInput('pas-calisma'));
 
   const kinds = TEZGAH_KINDS.filter((item) => item.group === group);
-  const quote = useMemo(() => quoteTezgah(kind, input), [kind, input]);
+  const calcInput = useMemo(() => ({
+    ...input,
+    islem: input.islem + (grade === '304' ? 1.5 : 0),
+  }), [input, grade]);
+  const quote = useMemo(() => quoteTezgah(kind, calcInput), [kind, calcInput]);
   const lineName = useMemo(() => tezgahLineName(kind, input), [kind, input]);
-  const tryAmount = eurRate > 0 ? quote.euro * eurRate : 0;
+  const margin = Math.max(0, parseFloat(marginText.replace(',', '.')) || 0);
+  const saleEur = quote.euro * (1 + margin / 100);
+  const tryAmount = eurRate > 0 ? saleEur * eurRate : 0;
 
   const pickGroup = (next: TezgahGroup) => {
     const first = TEZGAH_KINDS.find((item) => item.group === next)!;
     setGroup(next);
     setKind(first.id);
     setInput(defaultTezgahInput(first.id));
+    setMarginText('70');
   };
 
   const pickKind = (next: TezgahKind) => {
     setKind(next);
     setInput(defaultTezgahInput(next));
+    setMarginText('70');
   };
 
   const setNum = (key: keyof TezgahInput, value: string) => {
@@ -62,7 +71,8 @@ export default function TezgahHesap({
     onAdd({
       name: lineName,
       description: tezgahLineDescription(kind, input, grade),
-      priceEur: quote.euro,
+      priceEur: saleEur,
+      costEur: quote.euro,
       image: quote.image,
     });
   };
@@ -141,18 +151,35 @@ export default function TezgahHesap({
                 <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
                 <Field label="Özgül ağırlık" value={input.ozgul} onChange={(value) => setNum('ozgul', value)} />
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-600 mr-1">Paslanmaz kalite</span>
-                {(['430', '304'] as const).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setGrade(item)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${grade === item ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
-                  >
-                    {item} Kalite
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-600 mr-1">Paslanmaz kalite</span>
+                  {(['430', '304'] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setGrade(item)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${grade === item ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                    >
+                      {item} Kalite
+                    </button>
+                  ))}
+                  {grade === '304' && (
+                    <span className="text-[11px] font-bold text-amber-700">İşleme +1,50 €/kg · {euro(calcInput.islem)} €</span>
+                  )}
+                </div>
+                <label className="flex items-center gap-2 h-9 px-2.5 border border-slate-200 rounded-lg bg-white">
+                  <span className="text-[11px] font-bold text-slate-600 whitespace-nowrap">Kâr oranı</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={marginText}
+                    onChange={(e) => setMarginText(e.target.value)}
+                    className="w-16 h-7 text-sm font-bold text-center border border-slate-200 rounded-md"
+                  />
+                  <span className="text-xs font-bold text-slate-500">%</span>
+                </label>
               </div>
               {needs.evye && (
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -217,7 +244,7 @@ export default function TezgahHesap({
                   <th className="text-left font-bold px-2 py-1.5">Parça</th>
                   <th className="text-left font-bold px-2 py-1.5">Sac</th>
                   <th className="text-right font-bold px-2 py-1.5">Kg</th>
-                  <th className="text-right font-bold px-2 py-1.5">Tutar</th>
+                  <th className="text-right font-bold px-2 py-1.5">Maliyet</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,9 +276,11 @@ export default function TezgahHesap({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-lg font-extrabold text-slate-900">{euro(quote.euro)} €</div>
+              <div className="text-[11px] font-bold text-slate-500">Maliyet {euro(quote.euro)} €</div>
+              <div className="text-lg font-extrabold text-slate-900">Satış {euro(saleEur)} €</div>
               <div className="text-[11px] text-slate-500">
-                {kgText(quote.kg)} kg
+                %{margin.toLocaleString('tr-TR')} kâr
+                {' · '}{kgText(quote.kg)} kg
                 {quote.m2 > 0 ? ` · ${kgText(quote.m2)} m²` : ''}
                 {tryAmount > 0 ? ` · ${tryAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺` : ''}
                 {' · KDV hariç'}
