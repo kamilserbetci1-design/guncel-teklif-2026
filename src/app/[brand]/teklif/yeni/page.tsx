@@ -244,6 +244,7 @@ export default function YeniTeklifPage() {
   const [showPackageDropdown, setShowPackageDropdown] = useState(false);
   const [showListImport, setShowListImport] = useState(false);
   const [showTezgah, setShowTezgah] = useState(false);
+  const [quoteTool, setQuoteTool] = useState<'taksit' | 'iban' | 'kase' | null>(null);
   const [editingPackage, setEditingPackage] = useState<PackageTemplate | null>(null);
   const [newPackageName, setNewPackageName] = useState('');
   const [pkgListSearch, setPkgListSearch] = useState('');
@@ -3403,61 +3404,76 @@ export default function YeniTeklifPage() {
         </div>
       )}
 
-      {/* Taksit / Vade Seçimi */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-gray-700 uppercase">Taksitli Ödeme (Kredi Kartı)</h3>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" checked={showInstallment} onChange={(e) => { setShowInstallment(e.target.checked); if (!e.target.checked) setInstallment(0); }} className="accent-blue-600" />
-            <label className="text-xs font-bold text-gray-500">Teklifte Göster</label>
-          </div>
+      <div className="bg-white rounded-xl border border-gray-200 p-3 shadow-sm">
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            ['taksit', 'Taksitli Ödeme (Kredi Kartı)', showInstallment],
+            ['iban', 'Ödeme Bilgileri (IBAN)', showIban],
+            ['kase', 'Kaşe', showStamp],
+          ] as const).map(([id, label, on]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setQuoteTool(id)}
+              className={`rounded-lg border px-3 py-3 text-left text-xs font-bold uppercase leading-snug transition ${quoteTool === id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+            >
+              <span className="block">{label}</span>
+              {on && <span className={`mt-1 block text-[10px] font-bold normal-case ${quoteTool === id ? 'text-emerald-200' : 'text-emerald-600'}`}>Teklifte açık</span>}
+            </button>
+          ))}
         </div>
-        {showInstallment && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            <button onClick={() => setInstallment(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Peşin</button>
-            {[2,3,4,5,6,7,8,9,10,11,12].map(n => (
-              <button key={n} onClick={() => setInstallment(n)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === n ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
-                {n} Taksit <span className="text-[10px] opacity-75">(%{n*3})</span>
-              </button>
-            ))}
+
+        {quoteTool === 'taksit' && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <label className="inline-flex items-center gap-2 mb-3">
+              <input type="checkbox" checked={showInstallment} onChange={(e) => { setShowInstallment(e.target.checked); if (!e.target.checked) setInstallment(0); }} className="accent-blue-600" />
+              <span className="text-xs font-bold text-gray-500">Teklifte Göster</span>
+            </label>
+            {showInstallment && (
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setInstallment(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Peşin</button>
+                {[2,3,4,5,6,7,8,9,10,11,12].map(n => (
+                  <button key={n} onClick={() => setInstallment(n)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === n ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+                    {n} Taksit <span className="text-[10px] opacity-75">(%{n*3})</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
-      </div>
 
-      {/* IBAN / Ödeme Bilgileri Ayarı */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-gray-700 uppercase">Ödeme Bilgileri (IBAN)</h3>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" checked={showIban} onChange={(e) => setShowIban(e.target.checked)} className="accent-blue-600" />
-            <label className="text-xs font-bold text-gray-500">Teklifte Göster</label>
-          </div>
-        </div>
-        {showIban && (
-          <div className="flex gap-3">
-            <button onClick={() => setSelectedIban(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Tümü</button>
-            <button onClick={() => setSelectedIban(1)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 1 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü Reklam)</button>
-            <button onClick={() => setSelectedIban(2)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 2 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Bireysel (Buse Turancı)</button>
-            <button onClick={() => setSelectedIban(3)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 3 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü İnoks)</button>
+        {quoteTool === 'iban' && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <label className="inline-flex items-center gap-2 mb-3">
+              <input type="checkbox" checked={showIban} onChange={(e) => setShowIban(e.target.checked)} className="accent-blue-600" />
+              <span className="text-xs font-bold text-gray-500">Teklifte Göster</span>
+            </label>
+            {showIban && (
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setSelectedIban(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Tümü</button>
+                <button onClick={() => setSelectedIban(1)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 1 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü Reklam)</button>
+                <button onClick={() => setSelectedIban(2)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 2 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Bireysel (Buse Turancı)</button>
+                <button onClick={() => setSelectedIban(3)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 3 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü İnoks)</button>
+              </div>
+            )}
           </div>
         )}
-      </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-gray-700 uppercase">Kaşe</h3>
-          <button
-            type="button"
-            onClick={() => setShowStamp((v) => !v)}
-            className={`h-9 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${showStamp ? 'bg-indigo-700 text-white' : 'border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
-          >
-            <PenLine className="w-3.5 h-3.5" />
-            {showStamp ? 'Kaşe Eklendi' : 'Kaşe Ekle'}
-          </button>
-        </div>
-        {showStamp && (
-          <div className="mt-3 flex justify-end">
-            <img src="/stamps/inoks-kase.png" alt="Kaşe önizleme" className="h-28 w-auto" style={{ mixBlendMode: 'multiply' }} />
+        {quoteTool === 'kase' && (
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setShowStamp((v) => !v)}
+              className={`h-9 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${showStamp ? 'bg-indigo-700 text-white' : 'border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
+            >
+              <PenLine className="w-3.5 h-3.5" />
+              {showStamp ? 'Kaşe Eklendi' : 'Kaşe Ekle'}
+            </button>
+            {showStamp && (
+              <div className="mt-3">
+                <img src="/stamps/inoks-kase.png" alt="Kaşe önizleme" className="h-28 w-auto" style={{ mixBlendMode: 'multiply' }} />
+              </div>
+            )}
           </div>
         )}
       </div>
