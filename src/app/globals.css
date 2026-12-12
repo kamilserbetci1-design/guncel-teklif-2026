@@ -66,6 +66,7 @@
 .rich-content ul { list-style: disc; padding-left: 20px; margin: 2px 0; }
 .rich-content ol { list-style: decimal; padding-left: 20px; margin: 2px 0; }
 .rich-content b, .rich-content strong { font-weight: 700; }
+.rich-content, .rich-ce { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .rich-content i, .rich-content em { font-style: italic; }
 
 /* Kargo etiketi içerik listesi — sütunlar arası madde bölünmesin */

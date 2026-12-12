@@ -8,6 +8,7 @@ export type SteelGrade = '430' | '304';
 export type SacKey = 'ust' | 'perde' | 'konsol' | 'taban' | 'govde' | 'kapi' | 'havuz' | 'raf' | 'takviye';
 export type SacMap = Record<SacKey, number>;
 export const SAC_MM = [0.5, 0.6, 0.8, 1, 1.2, 1.5, 2] as const;
+export const POLI_CM = [2, 4, 8] as const;
 export type TezgahKind =
   | 'pas-calisma'
   | 'pas-taban'
@@ -49,6 +50,7 @@ export type TezgahInput = {
   islem: number;
   ozgul: number;
   sac: SacMap;
+  poliCm: number;
 };
 
 export const ISLEM = { paslanmaz: 6, polietilen: 8.5, tas: 10, raf: 6.5 } as const;
@@ -126,6 +128,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
     islem: ISLEM[group],
     ozgul: 0.8,
     sac: defaultSac(kind),
+    poliCm: 4,
   };
   if (kind === 'pas-dolap') return { ...base, araRaf: 'VAR', kapi: 'SÜRGÜ' };
   if (kind === 'pas-evye') return { ...base, evye4050: 2 };
@@ -307,6 +310,14 @@ function pasKazan(i: TezgahInput) {
   ]);
 }
 
+function poliThickness(i: TezgahInput) {
+  return (POLI_CM as readonly number[]).includes(i.poliCm) ? i.poliCm : 4;
+}
+
+function poliTablaKg(i: TezgahInput) {
+  return kg(i.boy, i.en + 6, 0.96, poliThickness(i));
+}
+
 function poliSteelParts(i: TezgahInput) {
   const perde = sheet(i, (i.boy - 8) * 2 + (i.en - 8) * 2, 16, 'perde');
   const konsol = sheet(i, i.boy + i.en * 2, 13, 'konsol');
@@ -322,15 +333,15 @@ function poliSteelParts(i: TezgahInput) {
 }
 
 function poliCalisma(i: TezgahInput) {
-  const tabla = kg(i.boy, i.en + 6, 0.96, 4);
+  const tabla = poliTablaKg(i);
   return pack([
-    { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
+    { label: `Üst tabla · polietilen ${poliThickness(i)} cm`, kg: tabla, euro: tabla * POLI_KG },
     ...poliSteelParts(i),
   ]);
 }
 
 function poliTaban(i: TezgahInput) {
-  const tabla = kg(i.boy, i.en + 6, 0.96, 4);
+  const tabla = poliTablaKg(i);
   const taban = sheet(i, i.boy + 14, i.en + 14, 'taban');
   const perde = sheet(i, i.boy * 3 + i.en * 4, 16, 'perde');
   const adet = takviyeAdet(i.boy);
@@ -339,7 +350,7 @@ function poliTaban(i: TezgahInput) {
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   const ara = i.araRaf === 'VAR' ? taban : 0;
   return pack([
-    { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
+    { label: `Üst tabla · polietilen ${poliThickness(i)} cm`, kg: tabla, euro: tabla * POLI_KG },
     piece('Taban rafı', taban, i.islem, 'taban'),
     piece('Perde ve konsol', perde, i.islem, 'perde'),
     piece('Takviye', takviye, i.islem, 'takviye'),
@@ -349,7 +360,7 @@ function poliTaban(i: TezgahInput) {
 }
 
 function poliDolap(i: TezgahInput) {
-  const tabla = kg(i.boy, i.en + 6, 0.96, 4);
+  const tabla = poliTablaKg(i);
   const taban = sheet(i, i.boy + 14, i.en + 14, 'taban');
   const perde = sheet(i, i.boy, 20, 'perde') * takviyeAdet(i.boy);
   const govde = sheet(i, i.boy + i.en * 2 + 14, i.yukseklik - 5, 'govde');
@@ -357,7 +368,7 @@ function poliDolap(i: TezgahInput) {
   const ara = i.araRaf === 'VAR' ? taban : 0;
   const kapi = kapiKg(i.boy, i.yukseklik, i.ozgul, i.sac.kapi, i.kapi);
   return pack([
-    { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
+    { label: `Üst tabla · polietilen ${poliThickness(i)} cm`, kg: tabla, euro: tabla * POLI_KG },
     piece('Taban rafı', taban, i.islem, 'taban'),
     piece('Perde ve takviye', perde, i.islem, 'perde'),
     piece('Gövde', govde, i.islem, 'govde'),
@@ -383,7 +394,7 @@ function tasCalisma(i: TezgahInput) {
 function tasTaban(i: TezgahInput) {
   const m2 = stoneM2(i);
   const body = poliTaban(i);
-  const tablaKg = kg(i.boy, i.en + 6, 0.96, 4);
+  const tablaKg = poliTablaKg(i);
   const tablaEuro = m2 * (i.tas === 'GRANİT' ? GRANIT_M2 : MERMER_M2);
   const steelEuro = body.rawEuro - tablaKg * POLI_KG;
   const steelKg = body.rawKg - tablaKg;
@@ -396,7 +407,7 @@ function tasTaban(i: TezgahInput) {
 function tasDolap(i: TezgahInput) {
   const m2 = stoneM2(i);
   const body = poliDolap(i);
-  const tablaKg = kg(i.boy, i.en + 6, 0.96, 4);
+  const tablaKg = poliTablaKg(i);
   const tablaEuro = m2 * (i.tas === 'GRANİT' ? GRANIT_M2 : MERMER_M2);
   return pack([
     { label: `Üst tabla · ${i.tas.toLocaleLowerCase('tr-TR')} ${round2(m2)} m²`, kg: 0, euro: tablaEuro },
@@ -515,6 +526,7 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
     evye4040: n(raw.evye4040), evye4050: n(raw.evye4050), evye5050: n(raw.evye5050), evye5060: n(raw.evye5060),
     ozgul: n(raw.ozgul) || 0.8,
     sac: { ...defaultSac(kind), ...raw.sac },
+    poliCm: (POLI_CM as readonly number[]).includes(raw.poliCm) ? raw.poliCm : 4,
   };
   const meta = TEZGAH_KINDS.find((item) => item.id === kind)!;
   const result = CALC[kind](input);
@@ -606,5 +618,13 @@ export function tezgahLineDescription(kind: TezgahKind, raw: TezgahInput, grade:
   const en = cm(n(raw.en));
   const yukseklik = cm(n(raw.yukseklik));
   const size = kind === 'raf-duvar' ? `${boy}*${en} cm` : `${boy}*${en}*${yukseklik} cm`;
-  return `<ul><li><strong>${size}</strong></li><li><strong>${grade} Kalite</strong></li></ul>`;
+  const items = [
+    `<li><strong>${size}</strong></li>`,
+    `<li><strong>${grade} Kalite</strong></li>`,
+  ];
+  if (kind.startsWith('poli-')) {
+    const thickness = (POLI_CM as readonly number[]).includes(raw.poliCm) ? raw.poliCm : 4;
+    items.push(`<li><strong style="color:#dc2626">Polietilen Kalınlığı : ${thickness} cm</strong></li>`);
+  }
+  return `<ul>${items.join('')}</ul>`;
 }

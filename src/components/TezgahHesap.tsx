@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
-  EVYE, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
+  EVYE, POLI_CM, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
   defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage, tezgahLineDescription, tezgahLineName,
   type Door, type SteelGrade, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
@@ -130,7 +130,7 @@ export default function TezgahHesap({
             <div className="space-y-3 min-w-0">
               <div>
                 <div className="text-sm font-extrabold leading-snug text-slate-900">{lineName}</div>
-                <p className="text-[11px] text-slate-500 mt-0.5">{materialNote(group)}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{materialNote(group, input.poliCm)}</p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Field label="Boy (cm)" value={input.boy} onChange={(value) => setNum('boy', value)} />
@@ -154,6 +154,21 @@ export default function TezgahHesap({
                   </button>
                 ))}
               </div>
+              {kind.startsWith('poli-') && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-600 mr-1">Polietilen kalınlığı</span>
+                  {POLI_CM.map((cm) => (
+                    <button
+                      key={cm}
+                      type="button"
+                      onClick={() => setInput({ ...input, poliCm: cm })}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${input.poliCm === cm ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                    >
+                      {cm} cm
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 {needs.ara && <Choice label="Ara raf" value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
                 {needs.taban && <Choice label="Taban rafı" value={input.tabanRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, tabanRaf: value as YesNo })} />}
@@ -241,8 +256,8 @@ export default function TezgahHesap({
   );
 }
 
-function materialNote(group: TezgahGroup) {
-  if (group === 'polietilen') return 'Üst tabla polietilen, 4 cm, özgül ağırlık 0,96, 5 €/kg. Gövde paslanmaz, özgül ağırlık 0,80.';
+function materialNote(group: TezgahGroup, poliCm: number) {
+  if (group === 'polietilen') return `Üst tabla polietilen, ${poliCm} cm, özgül ağırlık 0,96, 5 €/kg. Gövde paslanmaz, özgül ağırlık 0,80.`;
   if (group === 'tas') return 'Granit 250 €/m², mermer 200 €/m². Gövde paslanmaz, özgül ağırlık 0,80.';
   if (group === 'raf') return 'Paslanmaz, özgül ağırlık 0,80. Sac kalınlığı parça satırında. İşleme 6,50 €/kg.';
   return 'Paslanmaz ürünler 100×70×85 cm ile açılır. Sac kalınlığı parça satırından seçilir, kg ve fiyat yenilenir.';
