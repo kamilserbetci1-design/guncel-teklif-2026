@@ -2661,58 +2661,73 @@ export default function YeniTeklifPage() {
       </div>
 
       {/* Settings Row + Exchange Rates */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-bold text-gray-500">Para Birimi:</label>
-          <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="p-1.5 border border-gray-300 rounded-lg text-sm">
-            <option value="TRY">TL (₺)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option>
-          </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <input type="checkbox" checked={isCompactMode} onChange={(e) => setIsCompactMode(e.target.checked)} className="accent-blue-600" />
-          <label className="text-xs font-bold text-gray-500">Kompakt Görünüm</label>
-        </div>
-        <div className="flex items-center gap-2">
-          <input type="checkbox" checked={globalHidePrices} onChange={(e) => setGlobalHidePrices(e.target.checked)} className="accent-orange-600" />
-          <label className="text-xs font-bold text-orange-600">Fiyatları Gizle</label>
+      <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2">
+            <label htmlFor="quote-currency" className="text-xs font-bold text-gray-500">Para Birimi</label>
+            <select id="quote-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-9 px-2 border border-gray-300 rounded-lg text-sm bg-white">
+              <option value="TRY">TL (₺)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option>
+            </select>
+          </div>
+          <label className="flex items-center gap-2 h-9 cursor-pointer">
+            <input type="checkbox" checked={isCompactMode} onChange={(e) => setIsCompactMode(e.target.checked)} className="accent-blue-600" />
+            <span className="text-xs font-bold text-gray-500">Kompakt Görünüm</span>
+          </label>
+          <label className="flex items-center gap-2 h-9 cursor-pointer">
+            <input type="checkbox" checked={globalHidePrices} onChange={(e) => setGlobalHidePrices(e.target.checked)} className="accent-orange-600" />
+            <span className="text-xs font-bold text-orange-600">Fiyatları Gizle</span>
+          </label>
         </div>
 
-        <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-bold text-blue-600 uppercase">TCMB Kur</span>
-            <RefreshCw className="w-3 h-3 text-blue-400 cursor-pointer hover:text-blue-600" onClick={async () => {
-              if (editId) return;
-              try {
-                const live = await fetchExchangeRates();
-                applyLiveRates(live, true);
-              } catch {}
-            }} />
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 lg:shrink-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button
+              type="button"
+              disabled={!!editId}
+              onClick={async () => {
+                if (editId) return;
+                try {
+                  const live = await fetchExchangeRates();
+                  applyLiveRates(live, true);
+                } catch {}
+              }}
+              className="inline-flex items-center gap-1.5 h-8 text-[10px] font-bold text-blue-700 uppercase disabled:opacity-50"
+              title={editId ? 'Kayıtlı teklifin kuru kilitli' : 'TCMB kurunu yenile'}
+            >
+              <RefreshCw className="w-3 h-3" />
+              TCMB Kur
+            </button>
+            {([
+              ['€', eurRate, setEurRate],
+              ['$', usdRate, setUsdRate],
+              ['£', gbpRate, setGbpRate],
+            ] as const).map(([sign, rate, setRate]) => (
+              <label key={sign} className="flex items-center gap-1">
+                <span className="text-[11px] font-bold text-gray-500 w-7 text-right">{sign}1</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={rate}
+                  readOnly={!!editId}
+                  onChange={(e) => setRate(parseFloat(e.target.value) || 0)}
+                  className={`w-20 h-8 text-xs font-bold text-center border border-blue-300 rounded-md px-1 ${editId ? 'bg-blue-50 text-blue-900' : 'bg-white'}`}
+                />
+                <span className="text-[11px] text-gray-400">₺</span>
+              </label>
+            ))}
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-gray-500">€1=</span>
-            <input type="number" step="0.01" value={eurRate} readOnly={!!editId} onChange={(e) => setEurRate(parseFloat(e.target.value) || 0)} className={`w-16 text-xs font-bold text-center border border-blue-300 rounded px-1 py-0.5 ${editId ? 'bg-blue-50 text-blue-900' : 'bg-white'}`} />
-            <span className="text-[10px] text-gray-500">₺</span>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="text-[10px] text-blue-700">{editId ? 'Kayıtlı teklifin kuru kilitli. Euro ve dolar tutarı değişmez.' : 'Euro, dolar ve sterlin satırları bu kurla TL’ye çevrilir.'}</span>
+            {!editId && (
+              <button
+                type="button"
+                onClick={() => recastFxItems()}
+                className="text-[10px] font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900 whitespace-nowrap"
+              >
+                Döviz satırlarını güncelle
+              </button>
+            )}
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-gray-500">$1=</span>
-            <input type="number" step="0.01" value={usdRate} readOnly={!!editId} onChange={(e) => setUsdRate(parseFloat(e.target.value) || 0)} className={`w-16 text-xs font-bold text-center border border-blue-300 rounded px-1 py-0.5 ${editId ? 'bg-blue-50 text-blue-900' : 'bg-white'}`} />
-            <span className="text-[10px] text-gray-500">₺</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-gray-500">£1=</span>
-            <input type="number" step="0.01" value={gbpRate} readOnly={!!editId} onChange={(e) => setGbpRate(parseFloat(e.target.value) || 0)} className={`w-16 text-xs font-bold text-center border border-blue-300 rounded px-1 py-0.5 ${editId ? 'bg-blue-50 text-blue-900' : 'bg-white'}`} />
-            <span className="text-[10px] text-gray-500">₺</span>
-          </div>
-          <span className="text-[10px] text-blue-700 font-medium">{editId ? 'Kayıtlı teklifin kuru kilitli (Euro/dolar tutarı değişmez)' : 'EUR/USD ürünler bu kurla TL’ye çevrilir'}</span>
-          {!editId && (
-          <button
-            type="button"
-            onClick={() => recastFxItems()}
-            className="text-[10px] font-bold text-blue-700 underline underline-offset-2 hover:text-blue-900"
-          >
-            Döviz satırlarını güncelle
-          </button>
-          )}
         </div>
       </div>
 
