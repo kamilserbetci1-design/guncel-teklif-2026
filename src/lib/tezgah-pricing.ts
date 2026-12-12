@@ -5,6 +5,9 @@ export type YesNo = 'VAR' | 'YOK';
 export type Door = 'SÜRGÜ' | 'ÇARPMA' | 'YOK';
 export type Stone = 'GRANİT' | 'MERMER';
 export type SteelGrade = '430' | '304';
+export type SacKey = 'ust' | 'perde' | 'konsol' | 'taban' | 'govde' | 'kapi' | 'havuz' | 'raf' | 'takviye';
+export type SacMap = Record<SacKey, number>;
+export const SAC_MM = [0.5, 0.6, 0.8, 1, 1.2, 1.5, 2] as const;
 export type TezgahKind =
   | 'pas-calisma'
   | 'pas-taban'
@@ -43,6 +46,8 @@ export type TezgahInput = {
   evye5050: number;
   evye5060: number;
   islem: number;
+  ozgul: number;
+  sac: SacMap;
 };
 
 export const ISLEM = { paslanmaz: 6, polietilen: 8.5, tas: 10, raf: 6.5 } as const;
@@ -91,6 +96,24 @@ export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }
   { id: 'dav-orta', group: 'raf', label: 'Orta Tip Davlumbaz' },
 ];
 
+export function defaultSac(kind: TezgahKind): SacMap {
+  const sac: SacMap = { ust: 0.8, perde: 0.8, konsol: 0.8, taban: 0.8, govde: 0.8, kapi: 0.8, havuz: 0.8, raf: 0.8, takviye: 0.8 };
+  if (kind === 'pas-dolap' || kind === 'pas-evye' || kind === 'pas-sebze') sac.ust = 1;
+  if (kind === 'pas-evye-dolap') {
+    sac.taban = 0.6;
+    sac.perde = 0.6;
+    sac.govde = 0.6;
+    sac.kapi = 0.6;
+  }
+  if (kind === 'poli-calisma' || kind === 'tas-calisma') sac.konsol = 1;
+  if (kind === 'raf-istif') {
+    sac.raf = 0.6;
+    sac.takviye = 0.6;
+  }
+  if (kind === 'dav-duvar') sac.govde = 1;
+  return sac;
+}
+
 export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
   const group = TEZGAH_KINDS.find((item) => item.id === kind)?.group || 'paslanmaz';
   const base: TezgahInput = {
@@ -99,14 +122,12 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
     filtre: 'VAR', filtreAdet: 5,
     evye4040: 0, evye4050: 0, evye5050: 0, evye5060: 0,
     islem: ISLEM[group],
+    ozgul: 0.8,
+    sac: defaultSac(kind),
   };
-  if (kind === 'pas-calisma') return { ...base, boy: 155, en: 55 };
-  if (kind === 'pas-taban') return { ...base, boy: 190 };
-  if (kind === 'pas-dolap') return { ...base, boy: 140, araRaf: 'VAR', kapi: 'SÜRGÜ' };
-  if (kind === 'pas-evye') return { ...base, boy: 120, evye4050: 2 };
-  if (kind === 'pas-evye-dolap') return { ...base, boy: 150, en: 60, evye4050: 1 };
-  if (kind === 'pas-sebze') return { ...base, boy: 100 };
-  if (kind === 'pas-kazan') return { ...base, boy: 100, en: 80, yukseklik: 50 };
+  if (kind === 'pas-dolap') return { ...base, araRaf: 'VAR', kapi: 'SÜRGÜ' };
+  if (kind === 'pas-evye') return { ...base, evye4050: 2 };
+  if (kind === 'pas-evye-dolap') return { ...base, evye4050: 1 };
   if (kind === 'tas-calisma') return { ...base, tas: 'MERMER' };
   if (kind === 'tas-taban' || kind === 'tas-dolap') return { ...base, boy: 120, en: 50 };
   if (kind === 'raf-istif') return { ...base, boy: 130, en: 65, yukseklik: 150, rafAdet: 4 };
@@ -133,7 +154,7 @@ function kapiKg(boy: number, yukseklik: number, density: number, thickness: numb
   return 0;
 }
 
-type Part = { label: string; kg: number; euro: number };
+type Part = { label: string; kg: number; euro: number; sacKey?: SacKey };
 type MathResult = { kg: number; euro: number; m2: number; lines: Part[]; rawKg: number; rawEuro: number };
 
 function pack(lines: Part[], m2 = 0): MathResult {
@@ -147,95 +168,98 @@ function pack(lines: Part[], m2 = 0): MathResult {
     m2,
     lines: lines
       .filter((line) => Math.abs(line.kg) > 0.0001 || Math.abs(line.euro) > 0.001)
-      .map((line) => ({ label: line.label, kg: round2(line.kg), euro: round2(line.euro) })),
+      .map((line) => ({ label: line.label, kg: round2(line.kg), euro: round2(line.euro), sacKey: line.sacKey })),
   };
 }
 
-const weighed = (label: string, weight: number, islem: number, factor = 1): Part => ({
-  label, kg: weight, euro: weight * islem * factor,
+const sheet = (i: TezgahInput, a: number, b: number, key: SacKey) => kg(a, b, i.ozgul, i.sac[key]);
+const piece = (label: string, weight: number, islem: number, sacKey?: SacKey, factor = 1): Part => ({
+  label, kg: weight, euro: weight * islem * factor, sacKey,
 });
 
 function pasCalisma(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 0.8);
-  const perde = kg((i.boy - 8) * 2 + (i.en - 8) * 2, 16, 0.8, 0.8);
-  const konsol = kg(i.boy + i.en * 2, 13, 0.8, 0.8);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
+  const perde = sheet(i, (i.boy - 8) * 2 + (i.en - 8) * 2, 16, 'perde');
+  const konsol = sheet(i, i.boy + i.en * 2, 13, 'konsol');
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   return pack([
-    weighed('Üst tabla · 0,8 mm', ust, i.islem),
-    weighed('Perde · 0,8 mm', perde, i.islem),
-    weighed('Konsol · 0,8 mm', konsol, i.islem),
-    weighed('Ayak', ayak, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Perde', perde, i.islem, 'perde'),
+    piece('Konsol', konsol, i.islem, 'konsol'),
+    piece('Ayak', ayak, i.islem),
   ]);
 }
 
 function pasTaban(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 0.8);
-  const taban = kg(i.boy + 14, i.en + 10, 0.8, 0.8);
-  const perde = kg(i.boy * 3 + i.en * 2, 13, 0.8, 0.8);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
+  const taban = sheet(i, i.boy + 14, i.en + 10, 'taban');
+  const perde = sheet(i, i.boy * 3 + i.en * 2, 13, 'perde');
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   const ara = i.araRaf === 'VAR' ? taban + perde * 0.3 : 0;
   return pack([
-    weighed('Üst tabla · 0,8 mm', ust, i.islem),
-    weighed('Taban rafı · 0,8 mm', taban, i.islem),
-    weighed('Perde ve takviye · 0,8 mm', perde, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Ara raf', ara, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Taban rafı', taban, i.islem, 'taban'),
+    piece('Perde ve takviye', perde, i.islem, 'perde'),
+    piece('Ayak', ayak, i.islem),
+    piece('Ara raf', ara, i.islem),
   ]);
 }
 
 function pasDolap(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 1);
-  const taban = kg(i.boy + 14 - 3, i.en + 14 - 4, 0.8, 0.8);
-  const perde = kg(i.boy, 60, 0.8, 0.8);
-  const govde = kg(i.boy + i.en * 2 + 14, i.yukseklik - 5, 0.8, 0.8);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
+  const taban = sheet(i, i.boy + 14 - 3, i.en + 14 - 4, 'taban');
+  const perde = sheet(i, i.boy, 60, 'perde');
+  const govde = sheet(i, i.boy + i.en * 2 + 14, i.yukseklik - 5, 'govde');
   const ayak = ayakDolap(i.yukseklik, i.ayak);
   const ara = i.araRaf === 'VAR' ? taban : 0;
-  const kapi = kapiKg(i.boy, i.yukseklik, 0.8, 0.8, i.kapi);
+  const kapi = kapiKg(i.boy, i.yukseklik, i.ozgul, i.sac.kapi, i.kapi);
   return pack([
-    weighed('Üst tabla · 1 mm', ust, i.islem),
-    weighed('Taban rafı · 0,8 mm', taban, i.islem),
-    weighed('Perde ve takviye · 0,8 mm', perde, i.islem),
-    weighed('Gövde · 0,8 mm', govde, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Ara raf', ara, i.islem),
-    weighed(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Taban rafı', taban, i.islem, 'taban'),
+    piece('Perde ve takviye', perde, i.islem, 'perde'),
+    piece('Gövde', govde, i.islem, 'govde'),
+    piece('Ayak', ayak, i.islem),
+    piece('Ara raf', ara, i.islem),
+    piece(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem, 'kapi'),
   ]);
 }
 
 function pasEvye(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 1);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
   const perdeLen = (i.boy - 8) + (i.en - 8) * 2;
-  const perde = i.tabanRaf === 'VAR' ? (perdeLen * 40 * 0.8 * 0.8) / 700 : kg(perdeLen, 40, 0.8, 0.8);
-  const konsol = kg(i.boy - 8 + i.en * 2, 13, 0.8, 0.8);
+  const perde = i.tabanRaf === 'VAR'
+    ? (perdeLen * 40 * i.ozgul * i.sac.perde) / 700
+    : sheet(i, perdeLen, 40, 'perde');
+  const konsol = sheet(i, i.boy - 8 + i.en * 2, 13, 'konsol');
   const ayak = ayakBasit(i.yukseklik, i.ayak);
-  const taban = i.tabanRaf === 'VAR' ? kg(i.boy + 14, i.en + 14 - 4, 0.8, 0.8) : 0;
+  const taban = i.tabanRaf === 'VAR' ? sheet(i, i.boy + 14, i.en + 10, 'taban') : 0;
   const body = ust + perde + konsol + ayak + taban;
   return pack([
-    weighed('Üst tabla · 1 mm', ust, i.islem),
-    weighed('Perde ve takviye · 0,8 mm', perde, i.islem),
-    weighed('Konsol · 0,8 mm', konsol, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Taban rafı · 0,8 mm', taban, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Perde ve takviye', perde, i.islem, 'perde'),
+    piece('Konsol', konsol, i.islem, 'konsol'),
+    piece('Ayak', ayak, i.islem),
+    piece('Taban rafı', taban, i.islem, 'taban'),
     { label: 'İşçilik %5', kg: 0, euro: body * 0.05 * i.islem },
     ...sinkLines(i),
   ]);
 }
 
 function pasEvyeDolap(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 0.8);
-  const taban = kg(i.boy + 14, i.en + 14 - 4, 0.8, 0.6);
-  const perde = kg(i.boy, 60, 0.8, 0.6);
-  const govde = kg(i.boy + i.en * 2 + 14, i.yukseklik - 5, 0.8, 0.6);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
+  const taban = sheet(i, i.boy + 14, i.en + 10, 'taban');
+  const perde = sheet(i, i.boy, 60, 'perde');
+  const govde = sheet(i, i.boy + i.en * 2 + 14, i.yukseklik - 5, 'govde');
   const ayak = ayakDolap(i.yukseklik, i.ayak);
-  const kapi = kapiKg(i.boy, i.yukseklik, 0.8, 0.6, i.kapi);
+  const kapi = kapiKg(i.boy, i.yukseklik, i.ozgul, i.sac.kapi, i.kapi);
   const body = ust + taban + perde + govde + ayak + kapi;
   return pack([
-    weighed('Üst tabla · 0,8 mm', ust, i.islem),
-    weighed('Taban rafı · 0,6 mm', taban, i.islem),
-    weighed('Perde ve takviye · 0,6 mm', perde, i.islem),
-    weighed('Gövde · 0,6 mm', govde, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Taban rafı', taban, i.islem, 'taban'),
+    piece('Perde ve takviye', perde, i.islem, 'perde'),
+    piece('Gövde', govde, i.islem, 'govde'),
+    piece('Ayak', ayak, i.islem),
+    piece(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem, 'kapi'),
     { label: 'İşçilik %5', kg: 0, euro: body * 0.05 * i.islem },
     ...sinkLines(i),
   ]);
@@ -250,90 +274,94 @@ function sinkLines(i: TezgahInput): Part[] {
 }
 
 function pasSebze(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 14, 0.8, 1);
-  const perde = kg(i.boy + i.en * 2, 70, 0.8, 0.8);
-  const havuz = kg(i.boy + 20, i.en + 40, 0.8, 0.8);
+  const ust = sheet(i, i.boy + 14, i.en + 14, 'ust');
+  const perde = sheet(i, i.boy + i.en * 2, 70, 'perde');
+  const havuz = sheet(i, i.boy + 20, i.en + 40, 'havuz');
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   const taban = i.tabanRaf === 'VAR' ? ust * 0.9 : 0;
   const body = ust + perde + havuz + ayak;
   return pack([
-    weighed('Üst tabla · 1 mm', ust, i.islem),
-    weighed('Perde, süzme sacı, konsol · 0,8 mm', perde, i.islem),
-    weighed('Havuz · 0,8 mm', havuz, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Taban rafı', taban, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Perde, süzme sacı, konsol', perde, i.islem, 'perde'),
+    piece('Havuz', havuz, i.islem, 'havuz'),
+    piece('Ayak', ayak, i.islem),
+    piece('Taban rafı', taban, i.islem),
     { label: 'İşçilik %5', kg: body * 0.05, euro: body * 0.05 * i.islem },
   ]);
 }
 
 function pasKazan(i: TezgahInput) {
-  const ust = kg(i.boy + 14, i.en + 41, 0.8, 0.8);
-  const mazgal = kg(i.boy + i.en * 2, 70, 0.8, 0.8);
-  const havuz = kg(i.boy + 10, i.en + 10, 0.8, 0.8);
-  const konsol = kg(i.boy, 13, 0.8, 0.8);
+  const ust = sheet(i, i.boy + 14, i.en + 41, 'ust');
+  const mazgal = sheet(i, i.boy + i.en * 2, 70, 'perde');
+  const havuz = sheet(i, i.boy + 10, i.en + 10, 'havuz');
+  const konsol = sheet(i, i.boy, 13, 'konsol');
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   return pack([
-    weighed('Üst tabla · 0,8 mm', ust, i.islem),
-    weighed('Mazgal, perde, konsol · 0,8 mm', mazgal, i.islem),
-    weighed('Havuz · 0,8 mm', havuz, i.islem),
-    weighed('Konsol · 0,8 mm', konsol, i.islem),
-    weighed('Ayak', ayak, i.islem),
+    piece('Üst tabla', ust, i.islem, 'ust'),
+    piece('Mazgal, perde, konsol', mazgal, i.islem, 'perde'),
+    piece('Havuz', havuz, i.islem, 'havuz'),
+    piece('Konsol', konsol, i.islem, 'konsol'),
+    piece('Ayak', ayak, i.islem),
   ]);
 }
 
-function poliSteel(i: TezgahInput) {
-  const perde = kg((i.boy - 8) * 2 + (i.en - 8) * 2, 16, 0.8, 0.8);
-  const konsol = kg(i.boy + i.en * 2, 13, 0.8, 1);
+function poliSteelParts(i: TezgahInput) {
+  const perde = sheet(i, (i.boy - 8) * 2 + (i.en - 8) * 2, 16, 'perde');
+  const konsol = sheet(i, i.boy + i.en * 2, 13, 'konsol');
   const adet = takviyeAdet(i.boy);
-  const takviye = kg(i.en - 15.1, 19, 0.8, 0.8) * adet;
+  const takviye = sheet(i, i.en - 15.1, 19, 'takviye') * adet;
   const ayak = ayakBasit(i.yukseklik, i.ayak);
-  return perde + konsol + takviye + ayak;
+  return [
+    piece('Perde', perde, i.islem, 'perde'),
+    piece('Konsol', konsol, i.islem, 'konsol'),
+    piece('Takviye', takviye, i.islem, 'takviye'),
+    piece('Ayak', ayak, i.islem),
+  ];
 }
 
 function poliCalisma(i: TezgahInput) {
   const tabla = kg(i.boy, i.en + 6, 0.96, 4);
-  const steel = poliSteel(i);
   return pack([
     { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
-    weighed('Perde, konsol, takviye, ayak', steel, i.islem),
+    ...poliSteelParts(i),
   ]);
 }
 
 function poliTaban(i: TezgahInput) {
   const tabla = kg(i.boy, i.en + 6, 0.96, 4);
-  const taban = kg(i.boy + 14, i.en + 14, 0.8, 0.8);
-  const perde = kg(i.boy * 3 + i.en * 4, 16, 0.8, 0.8);
+  const taban = sheet(i, i.boy + 14, i.en + 14, 'taban');
+  const perde = sheet(i, i.boy * 3 + i.en * 4, 16, 'perde');
   const adet = takviyeAdet(i.boy);
-  const takviyeKg = (i.en - 15.1) * 19 * 0.8 * 0.8 * adet;
+  const takviyeKg = (i.en - 15.1) * 19 * i.ozgul * i.sac.takviye * adet;
   const takviye = i.araRaf === 'VAR' ? takviyeKg / 500 : takviyeKg / 1000;
   const ayak = ayakBasit(i.yukseklik, i.ayak);
   const ara = i.araRaf === 'VAR' ? taban : 0;
   return pack([
     { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
-    weighed('Taban rafı · 0,8 mm', taban, i.islem),
-    weighed('Perde ve konsol · 0,8 mm', perde, i.islem),
-    weighed('Takviye · 0,8 mm', takviye, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Ara raf', ara, i.islem),
+    piece('Taban rafı', taban, i.islem, 'taban'),
+    piece('Perde ve konsol', perde, i.islem, 'perde'),
+    piece('Takviye', takviye, i.islem, 'takviye'),
+    piece('Ayak', ayak, i.islem),
+    piece('Ara raf', ara, i.islem),
   ]);
 }
 
 function poliDolap(i: TezgahInput) {
   const tabla = kg(i.boy, i.en + 6, 0.96, 4);
-  const taban = kg(i.boy + 14, i.en + 14, 0.8, 0.8);
-  const perde = kg(i.boy, 20, 0.8, 0.8) * takviyeAdet(i.boy);
-  const govde = kg(i.boy + i.en * 2 + 14, i.yukseklik - 5, 0.8, 0.8);
+  const taban = sheet(i, i.boy + 14, i.en + 14, 'taban');
+  const perde = sheet(i, i.boy, 20, 'perde') * takviyeAdet(i.boy);
+  const govde = sheet(i, i.boy + i.en * 2 + 14, i.yukseklik - 5, 'govde');
   const ayak = ayakDolap(i.yukseklik, i.ayak);
   const ara = i.araRaf === 'VAR' ? taban : 0;
-  const kapi = kapiKg(i.boy, i.yukseklik, 0.8, 0.8, i.kapi);
+  const kapi = kapiKg(i.boy, i.yukseklik, i.ozgul, i.sac.kapi, i.kapi);
   return pack([
     { label: 'Üst tabla · polietilen 4 cm', kg: tabla, euro: tabla * POLI_KG },
-    weighed('Taban rafı · 0,8 mm', taban, i.islem),
-    weighed('Perde ve takviye · 0,8 mm', perde, i.islem),
-    weighed('Gövde · 0,8 mm', govde, i.islem),
-    weighed('Ayak', ayak, i.islem),
-    weighed('Ara raf', ara, i.islem),
-    weighed(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem),
+    piece('Taban rafı', taban, i.islem, 'taban'),
+    piece('Perde ve takviye', perde, i.islem, 'perde'),
+    piece('Gövde', govde, i.islem, 'govde'),
+    piece('Ayak', ayak, i.islem),
+    piece('Ara raf', ara, i.islem),
+    piece(i.kapi === 'YOK' ? 'Kapı yok' : `Kapı · ${i.kapi.toLocaleLowerCase('tr-TR')}`, kapi, i.islem, 'kapi'),
   ]);
 }
 
@@ -343,11 +371,10 @@ function stoneM2(i: TezgahInput) {
 
 function tasCalisma(i: TezgahInput) {
   const m2 = stoneM2(i);
-  const steel = poliSteel(i);
   const tablaEuro = m2 * (i.tas === 'GRANİT' ? GRANIT_M2 : MERMER_M2);
   return pack([
     { label: `Üst tabla · ${i.tas.toLocaleLowerCase('tr-TR')} ${round2(m2)} m²`, kg: 0, euro: tablaEuro },
-    weighed('Perde, konsol, takviye, ayak', steel, i.islem),
+    ...poliSteelParts(i),
   ], round2(m2));
 }
 
@@ -376,45 +403,45 @@ function tasDolap(i: TezgahInput) {
 }
 
 function rafIstif(i: TezgahInput) {
-  const raflar = kg(i.boy + 10, i.en + 10, 0.8, 0.6) * i.rafAdet;
-  const takviye = kg(i.boy, 20, 0.8, 0.6) * i.rafAdet;
+  const raflar = sheet(i, i.boy + 10, i.en + 10, 'raf') * i.rafAdet;
+  const takviye = sheet(i, i.boy, 20, 'takviye') * i.rafAdet;
   const ayak = (i.yukseklik * (i.ayak / 100) - 0.6) * AYAK_KG;
   return pack([
-    weighed('Raflar · 0,6 mm', raflar, i.islem),
-    weighed('Takviye · 0,6 mm', takviye, i.islem),
-    weighed('Ayak', ayak, i.islem),
+    piece('Raflar', raflar, i.islem, 'raf'),
+    piece('Takviye', takviye, i.islem, 'takviye'),
+    piece('Ayak', ayak, i.islem),
   ]);
 }
 
 function rafDuvar(i: TezgahInput) {
-  const raf = kg(i.boy + 10, i.en + 15, 0.8, 0.8);
+  const raf = sheet(i, i.boy + 10, i.en + 15, 'raf');
   const konsol = i.boy < 200 ? 2 : 3;
   return pack([
-    weighed(`Raf · 0,8 mm × ${i.rafAdet}`, raf * i.rafAdet, i.islem),
-    weighed(`Konsol × ${i.rafAdet}`, konsol * i.rafAdet, i.islem),
+    piece(`Raf × ${i.rafAdet}`, raf * i.rafAdet, i.islem, 'raf'),
+    piece(`Konsol × ${i.rafAdet}`, konsol * i.rafAdet, i.islem),
   ]);
 }
 
 function dolapDuvar(i: TezgahInput) {
-  const ust = kg(i.boy + 10, i.en + 10, 0.8, 0.8);
-  const govde = kg(i.boy + i.en * 2 + 10, i.yukseklik + 10, 0.8, 0.8);
-  const taban = kg(i.boy + 10, i.en + 5, 0.8, 0.8) * 2;
-  const kapi = kg(i.boy, i.yukseklik, 0.8, 0.8) * 2;
+  const ust = sheet(i, i.boy + 10, i.en + 10, 'ust');
+  const govde = sheet(i, i.boy + i.en * 2 + 10, i.yukseklik + 10, 'govde');
+  const taban = sheet(i, i.boy + 10, i.en + 5, 'taban') * 2;
+  const kapi = sheet(i, i.boy, i.yukseklik, 'kapi') * 2;
   return pack([
-    weighed('Üst · 0,8 mm', ust, i.islem),
-    weighed('Gövde · 0,8 mm', govde, i.islem),
-    weighed('Taban ve ara raf · 0,8 mm', taban, i.islem),
-    weighed('Kapı · 0,8 mm', kapi, i.islem),
+    piece('Üst', ust, i.islem, 'ust'),
+    piece('Gövde', govde, i.islem, 'govde'),
+    piece('Taban ve ara raf', taban, i.islem, 'taban'),
+    piece('Kapı', kapi, i.islem, 'kapi'),
   ]);
 }
 
 function davDuvar(i: TezgahInput) {
-  const boyKg = kg(i.en - 40 + 134, i.boy, 0.8, 1);
-  const yan = kg(i.yukseklik + 10, i.en, 0.8, 1) * 2;
+  const boyKg = sheet(i, i.en - 40 + 134, i.boy, 'govde');
+  const yan = sheet(i, i.yukseklik + 10, i.en, 'govde') * 2;
   const body = boyKg + yan;
-  const filtreEuro = i.filtre === 'VAR' ? (36 * i.boy * 0.8) / 1000 + i.filtreAdet * 10 : 0;
+  const filtreEuro = i.filtre === 'VAR' ? (36 * i.boy * i.ozgul) / 1000 + i.filtreAdet * 10 : 0;
   return pack([
-    weighed('Gövde · 1 mm', body, i.islem),
+    piece('Gövde', body, i.islem, 'govde'),
     { label: i.filtre === 'VAR' ? `Filtre × ${i.filtreAdet}` : 'Filtresiz', kg: 0, euro: filtreEuro },
   ]);
 }
@@ -424,21 +451,21 @@ export function kutuFiltreAdet(boy: number) {
 }
 
 function davKutu(i: TezgahInput) {
-  const boyKg = kg(i.en + 130, i.boy, 0.8, 0.8);
-  const yan = kg(i.yukseklik + 10, i.en, 0.8, 0.8) * 2;
+  const boyKg = sheet(i, i.en + 130, i.boy, 'govde');
+  const yan = sheet(i, i.yukseklik + 10, i.en, 'govde') * 2;
   const body = boyKg + yan;
   const adet = kutuFiltreAdet(i.boy);
-  const filtreEuro = i.filtre === 'VAR' ? (35 * i.boy * 0.8 * 0.8) / 1000 + adet * 10 : 0;
+  const filtreEuro = i.filtre === 'VAR' ? (35 * i.boy * i.ozgul * i.sac.govde) / 1000 + adet * 10 : 0;
   return pack([
-    weighed('Gövde · 0,8 mm', body, i.islem),
+    piece('Gövde', body, i.islem, 'govde'),
     { label: i.filtre === 'VAR' ? `Filtre × ${round2(adet)}` : 'Filtresiz', kg: 0, euro: filtreEuro },
   ]);
 }
 
 function davOrta(i: TezgahInput) {
-  const boyKg = kg(i.en - 40 + 152, i.boy, 0.8, 0.8);
-  const yan = kg(i.yukseklik + 10, i.en, 0.8, 0.8) * 2;
-  return pack([weighed('Gövde · 0,8 mm', boyKg + yan, i.islem)]);
+  const boyKg = sheet(i, i.en - 40 + 152, i.boy, 'govde');
+  const yan = sheet(i, i.yukseklik + 10, i.en, 'govde') * 2;
+  return pack([piece('Gövde', boyKg + yan, i.islem, 'govde')]);
 }
 
 const CALC: Record<TezgahKind, (input: TezgahInput) => MathResult> = {
@@ -483,6 +510,8 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
     boy: n(raw.boy), en: n(raw.en), yukseklik: n(raw.yukseklik), ayak: n(raw.ayak),
     rafAdet: n(raw.rafAdet), filtreAdet: n(raw.filtreAdet), islem: n(raw.islem),
     evye4040: n(raw.evye4040), evye4050: n(raw.evye4050), evye5050: n(raw.evye5050), evye5060: n(raw.evye5060),
+    ozgul: n(raw.ozgul) || 0.8,
+    sac: { ...defaultSac(kind), ...raw.sac },
   };
   const meta = TEZGAH_KINDS.find((item) => item.id === kind)!;
   const result = CALC[kind](input);
@@ -567,5 +596,5 @@ export function tezgahLineDescription(kind: TezgahKind, raw: TezgahInput, grade:
   const en = cm(n(raw.en));
   const yukseklik = cm(n(raw.yukseklik));
   const size = kind === 'raf-duvar' ? `${boy}*${en} cm` : `${boy}*${en}*${yukseklik} cm`;
-  return `- ${size}\n- ${grade} Kalite`;
+  return `<ul><li><strong>${size}</strong></li><li><strong>${grade} Kalite</strong></li></ul>`;
 }

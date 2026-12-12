@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
-  EVYE, TEZGAH_GROUPS, TEZGAH_KINDS,
+  EVYE, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
   defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage, tezgahLineDescription, tezgahLineName,
   type Door, type SteelGrade, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
@@ -139,6 +139,7 @@ export default function TezgahHesap({
                 {needs.ayak && <Field label="Ayak adedi" value={input.ayak} onChange={(value) => setNum('ayak', value)} />}
                 {needs.raf && <Field label="Raf adedi" value={input.rafAdet} onChange={(value) => setNum('rafAdet', value)} />}
                 <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
+                <Field label="Özgül ağırlık" value={input.ozgul} onChange={(value) => setNum('ozgul', value)} />
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold text-slate-600 mr-1">Paslanmaz kalite</span>
@@ -184,6 +185,7 @@ export default function TezgahHesap({
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   <th className="text-left font-bold px-2 py-1.5">Parça</th>
+                  <th className="text-left font-bold px-2 py-1.5">Sac</th>
                   <th className="text-right font-bold px-2 py-1.5">Kg</th>
                   <th className="text-right font-bold px-2 py-1.5">Tutar</th>
                 </tr>
@@ -192,6 +194,21 @@ export default function TezgahHesap({
                 {quote.lines.map((line) => (
                   <tr key={line.label} className="border-t border-slate-100">
                     <td className="px-2 py-1.5 text-slate-700">{line.label}</td>
+                    <td className="px-2 py-1">
+                      {line.sacKey ? (
+                        <select
+                          value={String(input.sac[line.sacKey])}
+                          onChange={(e) => setInput({ ...input, sac: { ...input.sac, [line.sacKey!]: parseFloat(e.target.value) } })}
+                          className="border border-slate-200 rounded-md px-1.5 py-1 bg-white text-xs"
+                        >
+                          {SAC_MM.map((mm) => (
+                            <option key={mm} value={mm}>{String(mm).replace('.', ',')} mm</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-600">{line.kg > 0 ? kgText(line.kg) : '—'}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums text-slate-800">{euro(line.euro)} €</td>
                   </tr>
@@ -228,7 +245,7 @@ function materialNote(group: TezgahGroup) {
   if (group === 'polietilen') return 'Üst tabla polietilen, 4 cm, özgül ağırlık 0,96, 5 €/kg. Gövde paslanmaz, özgül ağırlık 0,80.';
   if (group === 'tas') return 'Granit 250 €/m², mermer 200 €/m². Gövde paslanmaz, özgül ağırlık 0,80.';
   if (group === 'raf') return 'Paslanmaz, özgül ağırlık 0,80. Sac kalınlığı parça satırında. İşleme 6,50 €/kg.';
-  return 'Paslanmaz, özgül ağırlık 0,80. Sac kalınlığı parça satırında. Evyeli tiplerde gövdeye %5 işçilik eklenir.';
+  return 'Paslanmaz ürünler 100×70×85 cm ile açılır. Sac kalınlığı parça satırından seçilir, kg ve fiyat yenilenir.';
 }
 
 function Field({ label, value, onChange }: { label: string; value: number; onChange: (value: string) => void }) {
