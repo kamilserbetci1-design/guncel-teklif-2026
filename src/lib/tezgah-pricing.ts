@@ -4,6 +4,7 @@ export type TezgahGroup = 'paslanmaz' | 'polietilen' | 'tas' | 'raf';
 export type YesNo = 'VAR' | 'YOK';
 export type Door = 'SÜRGÜ' | 'ÇARPMA' | 'YOK';
 export type Stone = 'GRANİT' | 'MERMER';
+export type SteelGrade = '430' | '304';
 export type TezgahKind =
   | 'pas-calisma'
   | 'pas-taban'
@@ -69,25 +70,25 @@ export const TEZGAH_GROUPS: { id: TezgahGroup; label: string }[] = [
 ];
 
 export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }[] = [
-  { id: 'pas-calisma', group: 'paslanmaz', label: 'Çalışma tezgahı' },
-  { id: 'pas-taban', group: 'paslanmaz', label: 'Taban raflı çalışma tezgahı' },
-  { id: 'pas-dolap', group: 'paslanmaz', label: 'Dolaplı çalışma tezgahı' },
-  { id: 'pas-evye', group: 'paslanmaz', label: 'Evyeli çalışma tezgahı' },
-  { id: 'pas-evye-dolap', group: 'paslanmaz', label: 'Evyeli dolaplı tezgah' },
-  { id: 'pas-sebze', group: 'paslanmaz', label: 'Sebze yıkama tezgahı' },
-  { id: 'pas-kazan', group: 'paslanmaz', label: 'Kazan yıkama tezgahı' },
-  { id: 'poli-calisma', group: 'polietilen', label: 'Polietilen tablalı çalışma tezgahı' },
-  { id: 'poli-taban', group: 'polietilen', label: 'Polietilen tablalı taban raflı' },
-  { id: 'poli-dolap', group: 'polietilen', label: 'Dolaplı çalışma tezgahı, polietilen tablalı' },
-  { id: 'tas-calisma', group: 'tas', label: 'Tablalı çalışma tezgahı' },
-  { id: 'tas-taban', group: 'tas', label: 'Tablalı taban raflı çalışma tezgahı' },
-  { id: 'tas-dolap', group: 'tas', label: 'Tablalı dolaplı çalışma tezgahı' },
-  { id: 'raf-istif', group: 'raf', label: 'İstif rafı' },
-  { id: 'raf-duvar', group: 'raf', label: 'Duvar rafı' },
-  { id: 'dolap-duvar', group: 'raf', label: 'Duvar dolabı' },
-  { id: 'dav-duvar', group: 'raf', label: 'Duvar tip davlumbaz' },
-  { id: 'dav-kutu', group: 'raf', label: 'Kutu tip davlumbaz' },
-  { id: 'dav-orta', group: 'raf', label: 'Orta tip davlumbaz' },
+  { id: 'pas-calisma', group: 'paslanmaz', label: 'Çalışma Tezgahı' },
+  { id: 'pas-taban', group: 'paslanmaz', label: 'Taban Raflı Çalışma Tezgahı' },
+  { id: 'pas-dolap', group: 'paslanmaz', label: 'Dolaplı Çalışma Tezgahı' },
+  { id: 'pas-evye', group: 'paslanmaz', label: 'Evyeli Çalışma Tezgahı' },
+  { id: 'pas-evye-dolap', group: 'paslanmaz', label: 'Evyeli Dolaplı Tezgah' },
+  { id: 'pas-sebze', group: 'paslanmaz', label: 'Sebze Yıkama Tezgahı' },
+  { id: 'pas-kazan', group: 'paslanmaz', label: 'Kazan Yıkama Tezgahı' },
+  { id: 'poli-calisma', group: 'polietilen', label: 'Polietilen Tablalı Çalışma Tezgahı' },
+  { id: 'poli-taban', group: 'polietilen', label: 'Polietilen Tablalı Taban Raflı' },
+  { id: 'poli-dolap', group: 'polietilen', label: 'Polietilen Tablalı Dolaplı Tezgah' },
+  { id: 'tas-calisma', group: 'tas', label: 'Tablalı Çalışma Tezgahı' },
+  { id: 'tas-taban', group: 'tas', label: 'Tablalı Taban Raflı Çalışma Tezgahı' },
+  { id: 'tas-dolap', group: 'tas', label: 'Tablalı Dolaplı Çalışma Tezgahı' },
+  { id: 'raf-istif', group: 'raf', label: 'İstif Rafı' },
+  { id: 'raf-duvar', group: 'raf', label: 'Duvar Rafı' },
+  { id: 'dolap-duvar', group: 'raf', label: 'Duvar Dolabı' },
+  { id: 'dav-duvar', group: 'raf', label: 'Duvar Tip Davlumbaz' },
+  { id: 'dav-kutu', group: 'raf', label: 'Kutu Tip Davlumbaz' },
+  { id: 'dav-orta', group: 'raf', label: 'Orta Tip Davlumbaz' },
 ];
 
 export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
@@ -502,11 +503,7 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
   if (kind === 'dav-duvar' || kind === 'dav-kutu') {
     bits.push(input.filtre === 'VAR' ? `filtre var${kind === 'dav-duvar' ? `, ${cm(input.filtreAdet)} adet` : ''}` : 'filtresiz');
   }
-  const title = meta.group === 'paslanmaz'
-    ? `Paslanmaz ${meta.label}`
-    : meta.group === 'tas'
-      ? `${input.tas === 'GRANİT' ? 'Granit' : 'Mermer'} ${meta.label}`
-      : meta.label;
+  const title = productBaseName(kind, input, meta);
   return {
     euro: result.euro,
     kg: result.kg,
@@ -531,6 +528,7 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   }
   if (kind === 'pas-evye-dolap') return '/tezgah/pas-evye-dolap.png';
   if (kind === 'pas-kazan') return '/tezgah/pas-kazan.png';
+  if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
   if (kind === 'poli-calisma') return '/tezgah/poli-calisma.png';
   if (kind === 'poli-taban') return '/tezgah/poli-taban.jpg';
   if (kind === 'tas-calisma') return '/tezgah/pas-calisma.png';
@@ -539,5 +537,34 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   if (kind === 'raf-istif') return '/tezgah/raf-istif.png';
   if (kind === 'raf-duvar') return i.rafAdet >= 2 ? '/tezgah/raf-duvar-2.png' : '/tezgah/raf-duvar-1.png';
   if (kind === 'dolap-duvar') return '/tezgah/dolap-duvar.png';
+  if (kind === 'dav-duvar') return '/tezgah/dav-duvar.png';
+  if (kind === 'dav-kutu') return '/tezgah/dav-kutu.png';
+  if (kind === 'dav-orta') return '/tezgah/dav-orta.png';
   return '';
+}
+
+const ARA_RAF_KINDS = new Set<TezgahKind>(['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap']);
+
+function productBaseName(kind: TezgahKind, input: TezgahInput, meta = TEZGAH_KINDS.find((item) => item.id === kind)!) {
+  if (meta.group === 'paslanmaz' || kind === 'raf-istif' || kind === 'raf-duvar' || kind === 'dolap-duvar' || kind.startsWith('dav-')) {
+    return `Paslanmaz ${meta.label}`;
+  }
+  if (meta.group === 'tas') return `${input.tas === 'GRANİT' ? 'Granit' : 'Mermer'} ${meta.label}`;
+  return meta.label;
+}
+
+export function tezgahLineName(kind: TezgahKind, raw: TezgahInput, grade: SteelGrade) {
+  const input = { ...raw, boy: n(raw.boy) };
+  const bits = [productBaseName(kind, input)];
+  if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
+  bits.push(`${grade} Kalite`);
+  return `${bits.join(', ')} (${cm(input.boy)} cm)`;
+}
+
+export function tezgahLineDescription(kind: TezgahKind, raw: TezgahInput, grade: SteelGrade) {
+  const boy = cm(n(raw.boy));
+  const en = cm(n(raw.en));
+  const yukseklik = cm(n(raw.yukseklik));
+  const size = kind === 'raf-duvar' ? `${boy}*${en} cm` : `${boy}*${en}*${yukseklik} cm`;
+  return `- ${size}\n- ${grade} Kalite`;
 }

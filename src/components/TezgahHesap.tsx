@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   EVYE, TEZGAH_GROUPS, TEZGAH_KINDS,
-  defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage,
-  type Door, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
+  defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage, tezgahLineDescription, tezgahLineName,
+  type Door, type SteelGrade, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
 
 const euro = (value: number) => value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -21,12 +21,13 @@ export default function TezgahHesap({
   const [open, setOpen] = useState(true);
   const [group, setGroup] = useState<TezgahGroup>('paslanmaz');
   const [kind, setKind] = useState<TezgahKind>('pas-calisma');
+  const [grade, setGrade] = useState<SteelGrade>('430');
   const [input, setInput] = useState<TezgahInput>(() => defaultTezgahInput('pas-calisma'));
 
   const kinds = TEZGAH_KINDS.filter((item) => item.group === group);
   const quote = useMemo(() => quoteTezgah(kind, input), [kind, input]);
+  const lineName = useMemo(() => tezgahLineName(kind, input, grade), [kind, input, grade]);
   const tryAmount = eurRate > 0 ? quote.euro * eurRate : 0;
-  const selected = TEZGAH_KINDS.find((item) => item.id === kind);
 
   const pickGroup = (next: TezgahGroup) => {
     const first = TEZGAH_KINDS.find((item) => item.group === next)!;
@@ -58,17 +59,12 @@ export default function TezgahHesap({
   };
 
   const add = () => {
-    const description = [
-      quote.detail,
-      ...quote.lines.map((line) => {
-        const bits = [line.label];
-        if (line.kg > 0) bits.push(`${kgText(line.kg)} kg`);
-        if (line.euro > 0) bits.push(`${euro(line.euro)} €`);
-        return bits.join(' · ');
-      }),
-      `Toplam ${kgText(quote.kg)} kg · ${euro(quote.euro)} € · KDV hariç`,
-    ].join('\n');
-    onAdd({ name: quote.title, description, priceEur: quote.euro, image: quote.image });
+    onAdd({
+      name: lineName,
+      description: tezgahLineDescription(kind, input, grade),
+      priceEur: quote.euro,
+      image: quote.image,
+    });
   };
 
   return (
@@ -108,16 +104,16 @@ export default function TezgahHesap({
                   key={item.id}
                   type="button"
                   onClick={() => pickKind(item.id)}
-                  className={`text-left rounded-xl border overflow-hidden bg-white transition ${active ? 'border-slate-800 ring-2 ring-slate-800' : 'border-slate-200 hover:border-slate-400'}`}
+                  className={`flex flex-col text-left rounded-xl border overflow-hidden bg-white transition h-full ${active ? 'border-slate-800 ring-2 ring-slate-800' : 'border-slate-200 hover:border-slate-400'}`}
                 >
-                  <div className="h-24 bg-slate-50 flex items-center justify-center">
+                  <div className="h-28 shrink-0 bg-slate-50 flex items-center justify-center">
                     {photo ? (
                       <img src={photo} alt="" className="h-full w-full object-contain" />
                     ) : (
                       <span className="text-[10px] font-bold text-slate-400 px-2 text-center">Görsel yok</span>
                     )}
                   </div>
-                  <div className="px-2 py-1.5 text-[11px] font-bold leading-snug text-slate-800">{item.label}</div>
+                  <div className="px-2.5 py-2 min-h-[2.75rem] text-[11px] font-semibold leading-4 text-slate-800">{item.label}</div>
                 </button>
               );
             })}
@@ -126,14 +122,14 @@ export default function TezgahHesap({
           <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-3 pt-1">
             <div className="rounded-xl border border-slate-200 bg-slate-50 h-52 lg:h-full min-h-52 flex items-center justify-center overflow-hidden">
               {quote.image ? (
-                <img src={quote.image} alt={selected?.label || ''} className="max-h-full max-w-full object-contain" />
+                <img src={quote.image} alt={lineName} className="max-h-full max-w-full object-contain" />
               ) : (
-                <span className="text-xs font-bold text-slate-400 px-4 text-center">{selected?.label}</span>
+                <span className="text-xs font-bold text-slate-400 px-4 text-center">{lineName}</span>
               )}
             </div>
             <div className="space-y-3 min-w-0">
               <div>
-                <div className="text-sm font-extrabold text-slate-900">{quote.title}</div>
+                <div className="text-sm font-extrabold leading-snug text-slate-900">{lineName}</div>
                 <p className="text-[11px] text-slate-500 mt-0.5">{materialNote(group)}</p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -143,6 +139,19 @@ export default function TezgahHesap({
                 {needs.ayak && <Field label="Ayak adedi" value={input.ayak} onChange={(value) => setNum('ayak', value)} />}
                 {needs.raf && <Field label="Raf adedi" value={input.rafAdet} onChange={(value) => setNum('rafAdet', value)} />}
                 <Field label="İşleme €/kg" value={input.islem} onChange={(value) => setNum('islem', value)} />
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-600 mr-1">Paslanmaz kalite</span>
+                {(['430', '304'] as const).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setGrade(item)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${grade === item ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                  >
+                    {item} Kalite
+                  </button>
+                ))}
               </div>
               <div className="flex flex-wrap gap-2">
                 {needs.ara && <Choice label="Ara raf" value={input.araRaf} options={['VAR', 'YOK']} onChange={(value) => setInput({ ...input, araRaf: value as YesNo })} />}
