@@ -2862,7 +2862,7 @@ export default function YeniTeklifPage() {
               onClick={() => setShowTezgah((open) => !open)}
               className={`flex items-center gap-1.5 h-10 px-3 border rounded-lg text-xs font-bold transition ${showTezgah ? 'bg-slate-800 border-slate-800 text-white' : 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'}`}
             >
-              <Calculator className="w-3.5 h-3.5" /> Tezgah ekle
+              <Calculator className="w-3.5 h-3.5" /> Tezgah Ekle
             </button>
             )}
             <button onClick={() => setShowPackageManager(true)} className="flex items-center gap-1.5 h-10 px-3 border border-gray-300 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 transition">

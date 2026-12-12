@@ -4,7 +4,7 @@ import { useParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { getBrand, VALID_BRAND_IDS } from '@/lib/brands';
 import { useAppStore } from '@/lib/store';
-import { LayoutDashboard, FileText, Package, Users, Upload, ArrowLeft, Menu, X, Tag, ClipboardList, Wallet, Boxes, Loader2 } from 'lucide-react';
+import { LayoutDashboard, FileText, Package, Users, Upload, ArrowLeft, Menu, X, Tag, ClipboardList, Wallet, Boxes, Calculator, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { MutProLogin } from '@/components/MutProLogin';
 
@@ -62,6 +62,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
       ? [
           { href: `/${brandId}/cari`, label: 'Cari Takip', icon: Wallet },
           { href: `/${brandId}/stok`, label: 'Stok Yönetimi', icon: Boxes },
+          { href: `/${brandId}/tezgah-hesapla`, label: 'Tezgah Hesapla', icon: Calculator },
         ]
       : []),
   ];

@@ -14,9 +14,11 @@ const kgText = (value: number) => value.toLocaleString('tr-TR', { minimumFractio
 export default function TezgahHesap({
   eurRate,
   onAdd,
+  standalone = false,
 }: {
   eurRate: number;
-  onAdd: (line: { name: string; description: string; priceEur: number; costEur: number; image: string }) => void;
+  onAdd?: (line: { name: string; description: string; priceEur: number; costEur: number; image: string }) => void;
+  standalone?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [group, setGroup] = useState<TezgahGroup>('paslanmaz');
@@ -69,7 +71,7 @@ export default function TezgahHesap({
   };
 
   const add = () => {
-    onAdd({
+    onAdd?.({
       name: lineName,
       description: tezgahLineDescription(kind, input, grade),
       priceEur: saleEur,
@@ -78,18 +80,22 @@ export default function TezgahHesap({
     });
   };
 
+  const shown = standalone || open;
+
   return (
-    <div className="mb-4 border border-slate-200 rounded-xl overflow-hidden">
+    <div className={standalone ? '' : 'mb-4 border border-slate-200 rounded-xl overflow-hidden'}>
+      {!standalone && (
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 transition"
       >
-        <span className="text-xs font-bold text-slate-700">Tezgah ekle · {TEZGAH_KINDS.length} çeşit</span>
+        <span className="text-xs font-bold text-slate-700">Tezgah Ekle · {TEZGAH_KINDS.length} çeşit</span>
         <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
-        <div className="p-3 space-y-3">
+      )}
+      {shown && (
+        <div className={standalone ? 'space-y-3' : 'p-3 space-y-3'}>
           <div className="flex flex-wrap gap-1.5">
             {TEZGAH_GROUPS.map((item) => {
               const count = TEZGAH_KINDS.filter((kindItem) => kindItem.group === item.id).length;
@@ -297,6 +303,7 @@ export default function TezgahHesap({
                 {' · KDV hariç'}
               </div>
             </div>
+            {onAdd && (
             <button
               type="button"
               onClick={add}
@@ -304,6 +311,7 @@ export default function TezgahHesap({
             >
               Teklife ekle
             </button>
+            )}
           </div>
         </div>
       )}
