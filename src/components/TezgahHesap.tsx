@@ -47,7 +47,7 @@ export default function TezgahHesap({
 
   const needs = {
     yukseklik: kind !== 'raf-duvar',
-    ayak: !['raf-duvar', 'dolap-duvar', 'dav-duvar', 'dav-kutu', 'dav-orta'].includes(kind),
+    ayak: !['raf-duvar', 'dolap-duvar', 'dolap-duvar-acik', 'dav-duvar', 'dav-kutu', 'dav-orta'].includes(kind),
     raf: kind === 'raf-istif' || kind === 'raf-duvar',
     ara: ['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap'].includes(kind),
     taban: kind === 'pas-evye' || kind === 'pas-sebze',
@@ -74,7 +74,7 @@ export default function TezgahHesap({
         onClick={() => setOpen((value) => !value)}
         className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left bg-slate-50 hover:bg-slate-100 transition"
       >
-        <span className="text-xs font-bold text-slate-700">Tezgah hesapla · 19 çeşit</span>
+        <span className="text-xs font-bold text-slate-700">Tezgah hesapla · {TEZGAH_KINDS.length} çeşit</span>
         <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (

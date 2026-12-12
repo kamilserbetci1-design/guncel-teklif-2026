@@ -25,6 +25,7 @@ export type TezgahKind =
   | 'raf-istif'
   | 'raf-duvar'
   | 'dolap-duvar'
+  | 'dolap-duvar-acik'
   | 'dav-duvar'
   | 'dav-kutu'
   | 'dav-orta';
@@ -90,7 +91,8 @@ export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }
   { id: 'tas-dolap', group: 'tas', label: 'Tablalı Dolaplı Çalışma Tezgahı' },
   { id: 'raf-istif', group: 'raf', label: 'İstif Rafı' },
   { id: 'raf-duvar', group: 'raf', label: 'Duvar Rafı' },
-  { id: 'dolap-duvar', group: 'raf', label: 'Duvar Dolabı' },
+  { id: 'dolap-duvar', group: 'raf', label: 'Sürgü Kapaklı Duvar Dolabı' },
+  { id: 'dolap-duvar-acik', group: 'raf', label: 'Duvar Dolabı' },
   { id: 'dav-duvar', group: 'raf', label: 'Duvar Tip Davlumbaz' },
   { id: 'dav-kutu', group: 'raf', label: 'Kutu Tip Davlumbaz' },
   { id: 'dav-orta', group: 'raf', label: 'Orta Tip Davlumbaz' },
@@ -132,7 +134,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
   if (kind === 'tas-taban' || kind === 'tas-dolap') return { ...base, boy: 120, en: 50 };
   if (kind === 'raf-istif') return { ...base, boy: 130, en: 65, yukseklik: 150, rafAdet: 4 };
   if (kind === 'raf-duvar') return { ...base, boy: 80, en: 40, rafAdet: 2 };
-  if (kind === 'dolap-duvar') return { ...base, boy: 100, en: 30, yukseklik: 60 };
+  if (kind === 'dolap-duvar' || kind === 'dolap-duvar-acik') return { ...base, boy: 100, en: 30, yukseklik: 60 };
   if (kind === 'dav-duvar') return { ...base, boy: 250, en: 90, yukseklik: 50, filtreAdet: 5 };
   if (kind === 'dav-kutu') return { ...base, boy: 380, en: 130, yukseklik: 50 };
   if (kind === 'dav-orta') return { ...base, boy: 350, en: 247, yukseklik: 50 };
@@ -422,16 +424,16 @@ function rafDuvar(i: TezgahInput) {
   ]);
 }
 
-function dolapDuvar(i: TezgahInput) {
+function dolapDuvar(i: TezgahInput, withDoor: boolean) {
   const ust = sheet(i, i.boy + 10, i.en + 10, 'ust');
   const govde = sheet(i, i.boy + i.en * 2 + 10, i.yukseklik + 10, 'govde');
   const taban = sheet(i, i.boy + 10, i.en + 5, 'taban') * 2;
-  const kapi = sheet(i, i.boy, i.yukseklik, 'kapi') * 2;
+  const kapi = withDoor ? sheet(i, i.boy, i.yukseklik, 'kapi') * 2 : 0;
   return pack([
     piece('Üst', ust, i.islem, 'ust'),
     piece('Gövde', govde, i.islem, 'govde'),
     piece('Taban ve ara raf', taban, i.islem, 'taban'),
-    piece('Kapı', kapi, i.islem, 'kapi'),
+    piece(withDoor ? 'Sürgü kapı' : 'Kapı', kapi, i.islem, withDoor ? 'kapi' : undefined),
   ]);
 }
 
@@ -484,7 +486,8 @@ const CALC: Record<TezgahKind, (input: TezgahInput) => MathResult> = {
   'tas-dolap': tasDolap,
   'raf-istif': rafIstif,
   'raf-duvar': rafDuvar,
-  'dolap-duvar': dolapDuvar,
+  'dolap-duvar': (input) => dolapDuvar(input, true),
+  'dolap-duvar-acik': (input) => dolapDuvar(input, false),
   'dav-duvar': davDuvar,
   'dav-kutu': davKutu,
   'dav-orta': davOrta,
@@ -567,6 +570,7 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   if (kind === 'raf-istif') return '/tezgah/raf-istif.png';
   if (kind === 'raf-duvar') return i.rafAdet >= 2 ? '/tezgah/raf-duvar-2.png' : '/tezgah/raf-duvar-1.png';
   if (kind === 'dolap-duvar') return '/tezgah/dolap-duvar.png';
+  if (kind === 'dolap-duvar-acik') return '/tezgah/dolap-duvar-acik.png';
   if (kind === 'dav-duvar') return '/tezgah/dav-duvar.png';
   if (kind === 'dav-kutu') return '/tezgah/dav-kutu.png';
   if (kind === 'dav-orta') return '/tezgah/dav-orta.png';
@@ -576,7 +580,8 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
 const ARA_RAF_KINDS = new Set<TezgahKind>(['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap']);
 
 function productBaseName(kind: TezgahKind, input: TezgahInput, meta = TEZGAH_KINDS.find((item) => item.id === kind)!) {
-  if (meta.group === 'paslanmaz' || kind === 'raf-istif' || kind === 'raf-duvar' || kind === 'dolap-duvar' || kind.startsWith('dav-')) {
+  if (kind === 'dolap-duvar' || kind === 'dolap-duvar-acik') return 'Paslanmaz Duvar Dolabı';
+  if (meta.group === 'paslanmaz' || kind === 'raf-istif' || kind === 'raf-duvar' || kind.startsWith('dav-')) {
     return `Paslanmaz ${meta.label}`;
   }
   if (meta.group === 'tas') return `${input.tas === 'GRANİT' ? 'Granit' : 'Mermer'} ${meta.label}`;
@@ -587,6 +592,7 @@ export function tezgahLineName(kind: TezgahKind, raw: TezgahInput, grade: SteelG
   const input = { ...raw, boy: n(raw.boy) };
   const bits = [productBaseName(kind, input)];
   if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
+  if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
   bits.push(`${grade} Kalite`);
   return `${bits.join(', ')} (${cm(input.boy)} cm)`;
 }
