@@ -578,6 +578,8 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
 }
 
 const ARA_RAF_KINDS = new Set<TezgahKind>(['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap']);
+const DOLAP_KINDS = new Set<TezgahKind>(['pas-dolap', 'poli-dolap', 'tas-dolap']);
+const DOOR_KINDS = new Set<TezgahKind>(['pas-dolap', 'pas-evye-dolap', 'poli-dolap', 'tas-dolap']);
 
 function productBaseName(kind: TezgahKind, input: TezgahInput, meta = TEZGAH_KINDS.find((item) => item.id === kind)!) {
   if (kind === 'dolap-duvar' || kind === 'dolap-duvar-acik') return 'Paslanmaz Duvar Dolabı';
@@ -588,12 +590,14 @@ function productBaseName(kind: TezgahKind, input: TezgahInput, meta = TEZGAH_KIN
   return meta.label;
 }
 
-export function tezgahLineName(kind: TezgahKind, raw: TezgahInput, grade: SteelGrade) {
+export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   const input = { ...raw, boy: n(raw.boy) };
   const bits = [productBaseName(kind, input)];
   if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
+  else if (DOLAP_KINDS.has(kind)) bits.push('Ara Rafız');
+  if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');
+  if (DOOR_KINDS.has(kind) && input.kapi === 'ÇARPMA') bits.push('Çarpma Kapılı');
   if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
-  bits.push(`${grade} Kalite`);
   return `${bits.join(', ')} (${cm(input.boy)} cm)`;
 }
 

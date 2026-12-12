@@ -26,7 +26,7 @@ export default function TezgahHesap({
 
   const kinds = TEZGAH_KINDS.filter((item) => item.group === group);
   const quote = useMemo(() => quoteTezgah(kind, input), [kind, input]);
-  const lineName = useMemo(() => tezgahLineName(kind, input, grade), [kind, input, grade]);
+  const lineName = useMemo(() => tezgahLineName(kind, input), [kind, input]);
   const tryAmount = eurRate > 0 ? quote.euro * eurRate : 0;
 
   const pickGroup = (next: TezgahGroup) => {
