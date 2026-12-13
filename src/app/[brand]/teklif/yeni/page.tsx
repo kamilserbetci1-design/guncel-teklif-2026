@@ -1854,14 +1854,14 @@ export default function YeniTeklifPage() {
                     <td style={{ padding: isMutproLook ? '8px 0 0' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
                   </tr>
                   <tr>
-                    <td colSpan={2} style={{ padding: isMutproLook ? '6px 0 0' : '2px 0 0', textAlign: 'right', fontSize: '12px', lineHeight: 1.4, fontStyle: isMutproLook ? 'normal' : 'italic', color: isMutproLook ? '#4b5563' : '#6b7280' }}>{numberToText(viewFinal, currency)}</td>
+                    <td colSpan={2} style={{ padding: '2px 0 0', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280' }}>{numberToText(viewFinal, currency)}</td>
                   </tr>
                   {totalEquivalents.length > 0 && (
                     <tr>
-                      <td colSpan={2} style={{ padding: isMutproLook ? '8px 0 0' : '6px 0 0', textAlign: 'right', fontSize: '11px', color: isMutproLook ? '#4b5563' : '#6b7280', whiteSpace: 'nowrap' }}>
+                      <td colSpan={2} style={{ padding: '6px 0 0', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
                         {totalEquivalents.map((c, i) => (
                           <span key={c.code}>
-                            {i > 0 && <span style={{ color: isMutproLook ? '#4b5563' : '#d1d5db' }}>{isMutproLook ? ' · ' : ' | '}</span>}
+                            {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
                             {formatCurrency(c.amount, getCurrencySymbol(c.code))}
                           </span>
                         ))}
