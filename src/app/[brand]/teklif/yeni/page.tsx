@@ -2134,7 +2134,7 @@ export default function YeniTeklifPage() {
                         {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                         <div className="font-semibold text-sm" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                         {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
-                        {item.description && <div className="text-xs text-gray-500 rich-content" style={{ marginTop: '10px', paddingTop: '10px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }} dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
+                        {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
                       <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-semibold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
                       {!isHidden && <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-right font-bold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
@@ -2182,7 +2182,7 @@ export default function YeniTeklifPage() {
                           {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
-                          {item.description && <div className="text-xs text-gray-500 rich-content" style={{ marginTop: '10px', paddingTop: '10px', borderTop: `1px solid ${mutHair}` }} dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
+                          {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                           <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: `1px solid ${mutHair}`, fontSize: '14px', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>
                             {item.quantity} Adet{!isHidden ? ` × ${formatCurrency(quoteUnitNet(item), sym)}` : ''}
                             {!isHidden && <span style={{ float: 'right', fontSize: '18px', fontWeight: 800, color: mutNavy }}>{formatCurrency(quoteLineNet(item), sym)}</span>}
@@ -2219,7 +2219,7 @@ export default function YeniTeklifPage() {
                       {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                       {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
-                      {item.description && <div className="text-sm text-gray-500 rich-content" style={{ marginTop: '10px', paddingTop: '10px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }} dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
+                      {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       <div className="mt-3 flex items-baseline gap-2">
                         <span className="text-sm text-gray-500">{item.quantity} Adet x {!isHidden ? formatCurrency(quoteUnitNet(item), sym) : '-'}</span>
                         {!isHidden && <span className="text-lg font-extrabold ml-auto" style={{ color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(quoteLineNet(item), sym)}</span>}

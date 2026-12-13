@@ -8,7 +8,7 @@ import { StickyNote } from 'lucide-react';
 // yazı boyutu, renk, madde/numaralı liste, alt satır. Değer HTML olarak tutulur.
 const COLORS = ['#111827', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#2563eb', '#7c3aed', '#ffffff'];
 const SIZES: Array<{ l: string; v: string }> = [
-  { l: 'S', v: '2' },
+  { l: 'S', v: '1' },
   { l: 'M', v: '3' },
   { l: 'L', v: '5' },
 ];
