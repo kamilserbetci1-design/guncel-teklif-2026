@@ -33,6 +33,7 @@ export interface ProposalItem {
   id: string;
   name: string;
   description: string;
+  manufacturer?: string;
   sku?: string;
   price: number;
   cost: number;
