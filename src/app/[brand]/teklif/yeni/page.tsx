@@ -2134,10 +2134,11 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <table key={item.id} className={`pdf-row w-full text-sm ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { border: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '8px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
                       {rowCols}
                       <tbody>
-                    <tr style={{ borderBottom: isMutproLook ? '1px solid #e8d9cc' : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: useRedRowLines ? '#ffffff' : (isMutproLook ? (pIdx % 2 === 0 ? mutCream : '#ffffff') : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff')) }}>
+                    <tr style={{ borderBottom: isMutproLook ? 'none' : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: isMutproLook || useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff') }}>
                       <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-medium text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px' } : {}) }}>
                         {isMutproLook ? String(pIdx).padStart(2, '0') : pIdx}
                       </td>
@@ -2162,6 +2163,7 @@ export default function YeniTeklifPage() {
                     </tr>
                       </tbody>
                     </table>
+                    </div>
                   );
                 }); })()}
             </div>
