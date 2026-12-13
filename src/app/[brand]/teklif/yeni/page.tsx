@@ -127,9 +127,9 @@ export default function YeniTeklifPage() {
         color: mutNavy,
         verticalAlign: 'middle' as const,
         borderBottom: `2px solid ${mutOrange}`,
-        letterSpacing: '0.02em',
+        letterSpacing: '0.05em',
         fontWeight: 700,
-        padding: '12px 12px',
+        padding: '16px 16px',
         whiteSpace: 'nowrap' as const,
         lineHeight: 1.2,
       }
@@ -1811,7 +1811,7 @@ export default function YeniTeklifPage() {
   };
 
   const previewTotalsInner = !globalHidePrices ? (
-              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
               <table style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
@@ -1891,10 +1891,10 @@ export default function YeniTeklifPage() {
                 </tbody>
               </table>
               {isMutproLook && (
-                <>
-                  <div style={{ marginTop: '6px', alignSelf: 'stretch', width: 0, minWidth: '100%', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
+                <div style={{ width: 0, minWidth: '100%' }}>
+                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
                   {totalEquivalents.length > 0 && (
-                    <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                    <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280' }}>
                       {totalEquivalents.map((c, i) => (
                         <span key={c.code}>
                           {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
@@ -1903,7 +1903,7 @@ export default function YeniTeklifPage() {
                       ))}
                     </div>
                   )}
-                </>
+                </div>
               )}
               </div>
   ) : null;
@@ -2134,7 +2134,7 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { border: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '8px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { border: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                     <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
                       {rowCols}
                       <tbody>
