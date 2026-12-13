@@ -2047,7 +2047,7 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           {isMutproLook ? (
             <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Müşteri</div>
                 {customerName && stripHtml(customerName) !== '-' ? (
                   <div className="text-sm font-bold" style={{ color: mutNavy }} dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} />
@@ -2058,7 +2058,7 @@ export default function YeniTeklifPage() {
                 {customerCity?.trim() && customerCity.trim() !== '-' && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
                 {customerAddress?.trim() && customerAddress.trim() !== '-' && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
               </div>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Proje</div>
                 <div className="text-sm font-bold" style={{ color: mutNavy }}>{projectName || '-'}</div>
                 {previewProjectTerms}
