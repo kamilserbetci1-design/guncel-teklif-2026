@@ -117,6 +117,22 @@ export default function YeniTeklifPage() {
   const allowSiteCatalog = brandId === 'mutpro';
   const mutNavy = '#040023';
   const mutOrange = '#f97316';
+  const brandMark = (color: string, soft = false) => ({
+    display: 'inline-block' as const,
+    fontSize: '10px',
+    fontWeight: 700,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase' as const,
+    color: soft ? '#c2410c' : color,
+    backgroundColor: soft ? '#fff7ed' : `${color}14`,
+    border: `1px solid ${soft ? '#fdba74' : color}`,
+    borderRadius: '4px',
+    padding: '2px 7px 1px',
+    marginBottom: '4px',
+    lineHeight: 1.35,
+    WebkitPrintColorAdjust: 'exact' as const,
+    printColorAdjust: 'exact' as const,
+  });
   const mutCream = '#faf7f4';
   const mutHair = '#eee6de';
   const mutRowLine = '#f0c4a0';
@@ -2132,7 +2148,7 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className={isMutproLook ? '' : 'py-5 px-3'} style={mutCellPad}>
-                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                        {item.manufacturer && <div style={brandMark(isMutproLook ? mutOrange : brand.accentColor, isMutproLook)}>{item.manufacturer}</div>}
                         <div className="font-semibold text-sm" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                         {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                         {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2180,7 +2196,7 @@ export default function YeniTeklifPage() {
                           </div>
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
-                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                          {item.manufacturer && <div style={brandMark(mutOrange, true)}>{item.manufacturer}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
                           {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2217,7 +2233,7 @@ export default function YeniTeklifPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       {isMutproLook && <div style={{ fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: mutNavy, marginBottom: '4px' }}>{String(pIdx).padStart(2, '0')}</div>}
-                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                      {item.manufacturer && <div style={brandMark(brand.accentColor)}>{item.manufacturer}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                       {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                       {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
