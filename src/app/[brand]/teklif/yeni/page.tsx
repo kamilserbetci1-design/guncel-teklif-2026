@@ -127,9 +127,11 @@ export default function YeniTeklifPage() {
         color: mutNavy,
         verticalAlign: 'middle' as const,
         borderBottom: `1px solid ${mutHair}`,
-        letterSpacing: '0.08em',
+        letterSpacing: '0.02em',
         fontWeight: 700,
-        padding: '14px 12px',
+        padding: '12px 12px',
+        whiteSpace: 'nowrap' as const,
+        lineHeight: 1.2,
       }
     : {
         backgroundColor: brand.tableHeaderBgHex,
@@ -1899,14 +1901,11 @@ export default function YeniTeklifPage() {
                 />
   ) : null;
 
-  const previewProjectTerms = (
-    <dl aria-label="Teslim ve geçerlilik" className="mt-2 space-y-1 text-xs leading-snug text-gray-600">
-      {projectTerms.delivery_time?.trim() && (
-        <div><dt className="inline font-semibold">Teslim süresi:</dt>{' '}<dd className="inline break-words">{projectTerms.delivery_time.trim()}</dd></div>
-      )}
-      <div><dt className="inline font-semibold">Geçerlilik tarihi:</dt>{' '}<dd className="inline">{isoToTrDate(validityDate)}</dd></div>
+  const previewProjectTerms = projectTerms.delivery_time?.trim() ? (
+    <dl aria-label="Teslim" className="mt-2 space-y-1 text-xs leading-snug text-gray-600">
+      <div><dt className="inline font-semibold">Teslim süresi:</dt>{' '}<dd className="inline break-words">{projectTerms.delivery_time.trim()}</dd></div>
     </dl>
-  );
+  ) : null;
 
   const automaticConditionList = automaticConditions.length > 0 && (
     <ul aria-label="Otomatik teklif şartları">
@@ -2073,18 +2072,18 @@ export default function YeniTeklifPage() {
                 <col style={{ width: isMutproLook ? '52px' : '40px' }} />
                 {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
                 <col />
-                <col style={{ width: isMutproLook ? '72px' : '56px' }} />
-                {!globalHidePrices && <col style={{ width: isMutproLook ? '140px' : '128px' }} />}
-                {!globalHidePrices && <col style={{ width: isMutproLook ? '140px' : '128px' }} />}
+                <col style={{ width: isMutproLook ? '88px' : '56px' }} />
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
               </colgroup>
               <thead>
                 <tr>
-                  <th style={thStyle} className={`text-center text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>#</th>
-                  {!isCompactMode && <th style={thStyle} className={`text-center text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Görsel</th>}
-                  <th style={thStyle} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? 'text-left' : 'text-center py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
-                  <th style={thStyle} className={`text-center text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Adet</th>
-                  {!globalHidePrices && <th style={thStyle} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? 'text-right' : 'text-center py-4 px-3'}`}>Birim Fiyat</th>}
-                  {!globalHidePrices && <th style={thStyle} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? 'text-right' : 'text-center py-4 px-3'}`}>Toplam Fiyat</th>}
+                  <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>#</th>
+                  {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
+                  <th style={{ ...thStyle, textAlign: isMutproLook ? 'left' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
+                  <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
                 </tr>
               </thead>
             </table>
@@ -2094,9 +2093,9 @@ export default function YeniTeklifPage() {
                       <col style={{ width: isMutproLook ? '52px' : '40px' }} />
                       {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
                       <col />
-                      <col style={{ width: isMutproLook ? '72px' : '56px' }} />
-                      {!globalHidePrices && <col style={{ width: isMutproLook ? '140px' : '128px' }} />}
-                      {!globalHidePrices && <col style={{ width: isMutproLook ? '140px' : '128px' }} />}
+                      <col style={{ width: isMutproLook ? '88px' : '56px' }} />
+                      {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
+                      {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
                     </colgroup>
                   );
                   if (item.type === 'section') {

@@ -69,10 +69,12 @@
 .rich-content, .rich-ce { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .rich-content i, .rich-content em { font-style: italic; }
 
-/* S boyutu (font size 1 ve eski kayıtlar size 2) ürün adından küçük kalsın */
-.quote-notes { font-size: 11px; line-height: 1.45; color: #6b7280; }
-.quote-notes font[size="1"],
-.quote-notes font[size="2"],
+/* Notlar ürün adının (14px) altında kalsın. Kalın ve renkli olsa da öne geçmesin. */
+.quote-notes,
+.quote-notes font,
+.quote-notes span,
+.quote-notes li { font-size: 10px !important; line-height: 1.4; }
+.quote-notes { color: #6b7280; }
 .rich-ce font[size="1"],
 .rich-ce font[size="2"] { font-size: 11px; }
 
