@@ -2131,14 +2131,9 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className={isMutproLook ? '' : 'py-5 px-3'} style={mutCellPad}>
-                        {(item.manufacturer || item.sku) && (
-                          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px', marginBottom: '3px' }}>
-                            {item.manufacturer && <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, lineHeight: 1.2 }}>{item.manufacturer}</span>}
-                            {item.manufacturer && item.sku && <span className="text-[10px] text-gray-400">-</span>}
-                            {item.sku && <span className="text-[10px] text-gray-400">{item.manufacturer ? item.sku : `Ürün Kodu: ${item.sku}`}</span>}
-                          </div>
-                        )}
+                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                         <div className="font-semibold text-sm" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
+                        {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                         {item.description && <div className="text-xs text-gray-500 mt-1 rich-content" dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
                       </td>
                       <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-semibold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
@@ -2184,14 +2179,9 @@ export default function YeniTeklifPage() {
                           </div>
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
-                          {(item.manufacturer || item.sku) && (
-                            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px', marginBottom: '4px' }}>
-                              {item.manufacturer && <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, lineHeight: 1.2 }}>{item.manufacturer}</span>}
-                              {item.manufacturer && item.sku && <span className="text-[11px] text-gray-400">-</span>}
-                              {item.sku && <span className="text-[11px] text-gray-400">{item.manufacturer ? item.sku : `Ürün Kodu: ${item.sku}`}</span>}
-                            </div>
-                          )}
+                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
+                          {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
                           {item.description && <div className="text-xs text-gray-500 mt-2 rich-content" dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
                           <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: `1px solid ${mutHair}`, fontSize: '14px', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>
                             {item.quantity} Adet{!isHidden ? ` × ${formatCurrency(quoteUnitNet(item), sym)}` : ''}
@@ -2226,14 +2216,9 @@ export default function YeniTeklifPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       {isMutproLook && <div style={{ fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: mutNavy, marginBottom: '4px' }}>{String(pIdx).padStart(2, '0')}</div>}
-                      {(item.manufacturer || item.sku) && (
-                        <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px', marginBottom: '4px' }}>
-                          {item.manufacturer && <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, lineHeight: 1.2 }}>{item.manufacturer}</span>}
-                          {item.manufacturer && item.sku && <span className="text-xs text-gray-400">-</span>}
-                          {item.sku && <span className="text-xs text-gray-400">{item.manufacturer ? item.sku : `Ürün Kodu: ${item.sku}`}</span>}
-                        </div>
-                      )}
+                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
+                      {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                       {item.description && <div className="text-sm text-gray-500 mt-1 rich-content" dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} />}
                       <div className="mt-3 flex items-baseline gap-2">
                         <span className="text-sm text-gray-500">{item.quantity} Adet x {!isHidden ? formatCurrency(quoteUnitNet(item), sym) : '-'}</span>
