@@ -1809,58 +1809,59 @@ export default function YeniTeklifPage() {
   };
 
   const previewTotalsInner = !globalHidePrices ? (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '14px 16px 12px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
-                    <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>Ara Toplam (KDV Hariç):</td>
+                    <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
                     <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewSubTotal, sym)}</td>
                   </tr>
                   {discountAmount > 0 && (
                     <tr style={{ color: '#dc2626' }}>
-                      <td style={{ padding: '3px 16px 3px 0' }}>İndirim{discountMode === 'percent' ? ` (%${discountValue})` : ''}:</td>
+                      <td style={{ padding: '3px 16px 3px 0' }}>İndirim{discountMode === 'percent' ? ` (%${discountValue})` : ''}{isMutproLook ? '' : ':'}</td>
                       <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>-{formatCurrency(viewDiscount, sym)}</td>
                     </tr>
                   )}
                   {discountAmount > 0 && (
                     <tr>
-                      <td style={{ padding: '6px 16px 3px 0', borderTop: '1px solid #e5e7eb', color: '#4b5563' }}>İndirimli Toplam:</td>
-                      <td style={{ padding: '6px 0 3px', borderTop: '1px solid #e5e7eb', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>{formatCurrency(viewDiscounted, sym)}</td>
+                      <td style={{ padding: '6px 16px 3px 0', borderTop: `1px solid ${isMutproLook ? '#e7dfd6' : '#e5e7eb'}`, color: '#4b5563' }}>{isMutproLook ? 'İndirimli Toplam' : 'İndirimli Toplam:'}</td>
+                      <td style={{ padding: '6px 0 3px', borderTop: `1px solid ${isMutproLook ? '#e7dfd6' : '#e5e7eb'}`, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 }}>{formatCurrency(viewDiscounted, sym)}</td>
                     </tr>
                   )}
                   {showVAT && (
                     <tr>
-                      <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>KDV (%20):</td>
-                      <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
+                      <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>{isMutproLook ? 'KDV (%20)' : 'KDV (%20):'}</td>
+                      <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
                     </tr>
                   )}
                   {shippingCost > 0 && (
                     <tr>
-                      <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>Kargo / Taşıma Bedeli:</td>
-                      <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewShip, sym)}</td>
+                      <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>{isMutproLook ? 'Kargo / Taşıma Bedeli' : 'Kargo / Taşıma Bedeli:'}</td>
+                      <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewShip, sym)}</td>
                     </tr>
                   )}
                   {installment > 0 && (
                     <tr style={{ color: '#ea580c' }}>
-                      <td style={{ padding: '3px 16px 3px 0' }}>Taksit Farkı ({installment} taksit, %{installment * 3}):</td>
+                      <td style={{ padding: '3px 16px 3px 0' }}>Taksit Farkı ({installment} taksit, %{installment * 3}){isMutproLook ? '' : ':'}</td>
                       <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>+{formatCurrency(viewInstall, sym)}</td>
                     </tr>
                   )}
                   <tr aria-hidden>
-                    <td colSpan={2} style={{ height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>.</td>
+                    <td colSpan={2} style={isMutproLook ? { padding: 0, height: '10px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
                   </tr>
                   <tr style={{ color: isMutproLook ? mutNavy : undefined }}>
-                    <td style={{ padding: '12px 16px 3px 0', fontSize: '18px', fontWeight: 800 }}>GENEL TOPLAM:</td>
-                    <td style={{ padding: '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: 800 }}>{formatCurrency(viewFinal, sym)}</td>
+                    <td style={{ padding: isMutproLook ? '8px 16px 0 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800 }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
+                    <td style={{ padding: isMutproLook ? '8px 0 0' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
                   </tr>
                   <tr>
-                    <td colSpan={2} style={{ padding: '2px 0 0', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280' }}>{numberToText(viewFinal, currency)}</td>
+                    <td colSpan={2} style={{ padding: isMutproLook ? '6px 0 0' : '2px 0 0', textAlign: 'right', fontSize: '12px', lineHeight: 1.4, fontStyle: isMutproLook ? 'normal' : 'italic', color: isMutproLook ? '#4b5563' : '#6b7280' }}>{numberToText(viewFinal, currency)}</td>
                   </tr>
                   {totalEquivalents.length > 0 && (
                     <tr>
-                      <td colSpan={2} style={{ padding: '6px 0 0', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                      <td colSpan={2} style={{ padding: isMutproLook ? '8px 0 0' : '6px 0 0', textAlign: 'right', fontSize: '11px', color: isMutproLook ? '#4b5563' : '#6b7280', whiteSpace: 'nowrap' }}>
                         {totalEquivalents.map((c, i) => (
                           <span key={c.code}>
-                            {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
+                            {i > 0 && <span style={{ color: isMutproLook ? '#4b5563' : '#d1d5db' }}>{isMutproLook ? ' · ' : ' | '}</span>}
                             {formatCurrency(c.amount, getCurrencySymbol(c.code))}
                           </span>
                         ))}
@@ -1879,12 +1880,13 @@ export default function YeniTeklifPage() {
                   })}
                   {paidAmount > 0 && (
                     <tr style={{ color: remainingAmount > 0.009 ? '#ea580c' : '#047857', fontWeight: 700 }}>
-                      <td style={{ padding: '3px 16px 3px 0' }}>Kalan:</td>
+                      <td style={{ padding: '3px 16px 3px 0' }}>{isMutproLook ? 'Kalan' : 'Kalan:'}</td>
                       <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>{formatCurrency(Math.max(0, viewRemaining), sym)}</td>
                     </tr>
                   )}
                 </tbody>
               </table>
+              </div>
   ) : null;
 
   const previewStamp = showStamp ? (

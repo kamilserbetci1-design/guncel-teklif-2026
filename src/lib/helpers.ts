@@ -88,40 +88,49 @@ export const fetchQuoteRates = async (dateLabel?: string): Promise<FxRates> => {
 
 export const numberToText = (num: number, currency: string = 'TRY', lang: string = 'tr'): string => {
   if (isNaN(num) || num === 0) return '';
-  const ones = ['', 'Bir', 'İki', 'Üç', 'Dört', 'Beş', 'Altı', 'Yedi', 'Sekiz', 'Dokuz'];
-  const tens = ['', 'On', 'Yirmi', 'Otuz', 'Kırk', 'Elli', 'Altmış', 'Yetmiş', 'Seksen', 'Doksan'];
-  const scales = ['', 'Bin', 'Milyon', 'Milyar'];
+  const ones = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+  const tens = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  const scales = ['', 'bin', 'milyon', 'milyar'];
 
-  const currNames: Record<string, string> = { TRY: 'Türk Lirası', USD: 'Amerikan Doları', EUR: 'Euro', GBP: 'İngiliz Sterlini' };
+  const currNames: Record<string, string> = { TRY: 'türk lirası', USD: 'amerikan doları', EUR: 'euro', GBP: 'ingiliz sterlini' };
   const intPart = Math.floor(num);
   const decPart = Math.round((num - intPart) * 100);
 
   const convertHundreds = (n: number): string => {
-    let result = '';
-    if (n >= 100) { result += (n >= 200 ? ones[Math.floor(n / 100)] : '') + 'Yüz'; n %= 100; }
-    if (n >= 10) { result += tens[Math.floor(n / 10)]; n %= 10; }
-    if (n > 0) result += ones[n];
-    return result;
+    const parts: string[] = [];
+    if (n >= 100) {
+      const hundreds = Math.floor(n / 100);
+      parts.push(hundreds >= 2 ? `${ones[hundreds]} yüz` : 'yüz');
+      n %= 100;
+    }
+    if (n >= 10) { parts.push(tens[Math.floor(n / 10)]); n %= 10; }
+    if (n > 0) parts.push(ones[n]);
+    return parts.join(' ');
   };
 
-  if (intPart === 0) return `Sıfır ${currNames[currency] || 'TL'}`;
+  const cap = (value: string) => value ? value.charAt(0).toLocaleUpperCase('tr-TR') + value.slice(1) : '';
 
-  let text = '';
+  if (intPart === 0) {
+    const zero = `sıfır ${currNames[currency] || 'tl'}${decPart > 0 ? ` ${convertHundreds(decPart)} kuruş` : ''}`;
+    return cap(zero);
+  }
+
+  const chunks: string[] = [];
   let remaining = intPart;
   let scaleIndex = 0;
-  while (remaining > 0) {
+  while (remaining > 0 && scaleIndex < scales.length) {
     const chunk = remaining % 1000;
     if (chunk > 0) {
       const chunkText = (scaleIndex === 1 && chunk === 1) ? '' : convertHundreds(chunk);
-      text = chunkText + scales[scaleIndex] + text;
+      chunks.unshift([chunkText, scales[scaleIndex]].filter(Boolean).join(' '));
     }
     remaining = Math.floor(remaining / 1000);
     scaleIndex++;
   }
 
-  text += ` ${currNames[currency] || 'TL'}`;
-  if (decPart > 0) text += ` ${convertHundreds(decPart)} Kuruş`;
-  return text;
+  let text = `${chunks.join(' ')} ${currNames[currency] || 'tl'}`;
+  if (decPart > 0) text += ` ${convertHundreds(decPart)} kuruş`;
+  return cap(text);
 };
 
 export const generateProposalNo = (brandId: string): string => {
