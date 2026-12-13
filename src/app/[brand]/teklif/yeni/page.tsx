@@ -1827,12 +1827,12 @@ export default function YeniTeklifPage() {
   };
 
   const previewTotalsInner = !globalHidePrices ? (
-              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '14px 16px 12px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+              <table style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
-                    <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
-                    <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewSubTotal, sym)}</td>
+                    <td style={{ padding: isMutproLook ? '1px 14px 1px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
+                    <td style={{ padding: isMutproLook ? '1px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewSubTotal, sym)}</td>
                   </tr>
                   {discountAmount > 0 && (
                     <tr style={{ color: '#dc2626' }}>
@@ -1848,8 +1848,8 @@ export default function YeniTeklifPage() {
                   )}
                   {showVAT && (
                     <tr>
-                      <td style={{ padding: '3px 16px 3px 0', color: '#4b5563' }}>{isMutproLook ? 'KDV (%20)' : 'KDV (%20):'}</td>
-                      <td style={{ padding: '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
+                      <td style={{ padding: isMutproLook ? '1px 14px 1px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'KDV (%20)' : 'KDV (%20):'}</td>
+                      <td style={{ padding: isMutproLook ? '1px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
                     </tr>
                   )}
                   {shippingCost > 0 && (
@@ -1865,16 +1865,18 @@ export default function YeniTeklifPage() {
                     </tr>
                   )}
                   <tr aria-hidden>
-                    <td colSpan={2} style={isMutproLook ? { padding: 0, height: '10px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
+                    <td colSpan={2} style={isMutproLook ? { padding: 0, height: '6px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
                   </tr>
                   <tr style={{ color: isMutproLook ? mutNavy : undefined }}>
-                    <td style={{ padding: isMutproLook ? '8px 16px 0 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800 }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
-                    <td style={{ padding: isMutproLook ? '8px 0 0' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
+                    <td style={{ padding: isMutproLook ? '4px 14px 0 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800, whiteSpace: 'nowrap' }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
+                    <td style={{ padding: isMutproLook ? '4px 0 0' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
                   </tr>
+                  {!isMutproLook && (
                   <tr>
                     <td colSpan={2} style={{ padding: '2px 0 0', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280' }}>{numberToText(viewFinal, currency)}</td>
                   </tr>
-                  {totalEquivalents.length > 0 && (
+                  )}
+                  {!isMutproLook && totalEquivalents.length > 0 && (
                     <tr>
                       <td colSpan={2} style={{ padding: '6px 0 0', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
                         {totalEquivalents.map((c, i) => (
@@ -1904,6 +1906,21 @@ export default function YeniTeklifPage() {
                   )}
                 </tbody>
               </table>
+              {isMutproLook && (
+                <>
+                  <div style={{ marginTop: '2px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.3 }}>{numberToText(viewFinal, currency)}</div>
+                  {totalEquivalents.length > 0 && (
+                    <div style={{ marginTop: '2px', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                      {totalEquivalents.map((c, i) => (
+                        <span key={c.code}>
+                          {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
+                          {formatCurrency(c.amount, getCurrencySymbol(c.code))}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
               </div>
   ) : null;
 
