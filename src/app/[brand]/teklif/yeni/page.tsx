@@ -117,22 +117,6 @@ export default function YeniTeklifPage() {
   const allowSiteCatalog = brandId === 'mutpro';
   const mutNavy = '#040023';
   const mutOrange = '#f97316';
-  const brandMark = (color: string, soft = false) => ({
-    display: 'inline-block' as const,
-    fontSize: '10px',
-    fontWeight: 700,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase' as const,
-    color: soft ? '#c2410c' : color,
-    backgroundColor: soft ? '#fff7ed' : `${color}14`,
-    border: `1px solid ${soft ? '#fdba74' : color}`,
-    borderRadius: '4px',
-    padding: '2px 7px 1px',
-    marginBottom: '4px',
-    lineHeight: 1.35,
-    WebkitPrintColorAdjust: 'exact' as const,
-    printColorAdjust: 'exact' as const,
-  });
   const mutCream = '#faf7f4';
   const mutHair = '#eee6de';
   const mutRowLine = '#f0c4a0';
@@ -1827,12 +1811,12 @@ export default function YeniTeklifPage() {
   };
 
   const previewTotalsInner = !globalHidePrices ? (
-              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
               <table style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
-                    <td style={{ padding: isMutproLook ? '1px 14px 1px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
-                    <td style={{ padding: isMutproLook ? '1px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewSubTotal, sym)}</td>
+                    <td style={{ padding: isMutproLook ? '4px 14px 4px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
+                    <td style={{ padding: isMutproLook ? '4px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewSubTotal, sym)}</td>
                   </tr>
                   {discountAmount > 0 && (
                     <tr style={{ color: '#dc2626' }}>
@@ -1848,8 +1832,8 @@ export default function YeniTeklifPage() {
                   )}
                   {showVAT && (
                     <tr>
-                      <td style={{ padding: isMutproLook ? '1px 14px 1px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'KDV (%20)' : 'KDV (%20):'}</td>
-                      <td style={{ padding: isMutproLook ? '1px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
+                      <td style={{ padding: isMutproLook ? '4px 14px 4px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'KDV (%20)' : 'KDV (%20):'}</td>
+                      <td style={{ padding: isMutproLook ? '4px 0' : '3px 0', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: isMutproLook ? 600 : undefined, color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(viewKdv, sym)}</td>
                     </tr>
                   )}
                   {shippingCost > 0 && (
@@ -1865,11 +1849,11 @@ export default function YeniTeklifPage() {
                     </tr>
                   )}
                   <tr aria-hidden>
-                    <td colSpan={2} style={isMutproLook ? { padding: 0, height: '6px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
+                    <td colSpan={2} style={isMutproLook ? { padding: 0, height: '8px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
                   </tr>
                   <tr style={{ color: isMutproLook ? mutNavy : undefined }}>
-                    <td style={{ padding: isMutproLook ? '4px 14px 0 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800, whiteSpace: 'nowrap' }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
-                    <td style={{ padding: isMutproLook ? '4px 0 0' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
+                    <td style={{ padding: isMutproLook ? '8px 14px 2px 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800, whiteSpace: 'nowrap' }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
+                    <td style={{ padding: isMutproLook ? '8px 0 2px' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
                   </tr>
                   {!isMutproLook && (
                   <tr>
@@ -1908,9 +1892,9 @@ export default function YeniTeklifPage() {
               </table>
               {isMutproLook && (
                 <>
-                  <div style={{ marginTop: '2px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.3 }}>{numberToText(viewFinal, currency)}</div>
+                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35 }}>{numberToText(viewFinal, currency)}</div>
                   {totalEquivalents.length > 0 && (
-                    <div style={{ marginTop: '2px', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                    <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
                       {totalEquivalents.map((c, i) => (
                         <span key={c.code}>
                           {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
@@ -2165,7 +2149,7 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className={isMutproLook ? '' : 'py-5 px-3'} style={mutCellPad}>
-                        {item.manufacturer && <div style={brandMark(isMutproLook ? mutOrange : brand.accentColor, isMutproLook)}>{item.manufacturer}</div>}
+                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                         <div className="font-semibold text-sm" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                         {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                         {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2213,7 +2197,7 @@ export default function YeniTeklifPage() {
                           </div>
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
-                          {item.manufacturer && <div style={brandMark(mutOrange, true)}>{item.manufacturer}</div>}
+                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
                           {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2250,7 +2234,7 @@ export default function YeniTeklifPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       {isMutproLook && <div style={{ fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: mutNavy, marginBottom: '4px' }}>{String(pIdx).padStart(2, '0')}</div>}
-                      {item.manufacturer && <div style={brandMark(brand.accentColor)}>{item.manufacturer}</div>}
+                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                       {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                       {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2268,7 +2252,7 @@ export default function YeniTeklifPage() {
           <div style={{ marginTop: 20, paddingTop: 4 }}>
           {!globalHidePrices && (
             <div className="pdf-row print-keep" style={{ display: 'flex', justifyContent: 'flex-end', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-              <table style={{ width: '24rem', maxWidth: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: isMutproLook ? 'auto' : '24rem', marginLeft: isMutproLook ? 'auto' : undefined, maxWidth: '100%', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
                     <td style={{ padding: 0 }}>
