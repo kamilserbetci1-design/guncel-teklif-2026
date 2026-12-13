@@ -123,12 +123,12 @@ export default function YeniTeklifPage() {
   const mutCellPad = isMutproLook ? { padding: '14px 12px' } : undefined;
   const thStyle = isMutproLook
     ? {
-        backgroundColor: mutOrange,
-        color: '#ffffff',
+        backgroundColor: mutCream,
+        color: mutNavy,
         verticalAlign: 'middle' as const,
-        borderBottom: 'none',
+        borderBottom: `1px solid ${mutHair}`,
         letterSpacing: '0.08em',
-        fontWeight: 800,
+        fontWeight: 700,
         padding: '14px 12px',
       }
     : {
@@ -2031,7 +2031,7 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           {isMutproLook ? (
             <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '6px', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Müşteri</div>
                 {customerName && stripHtml(customerName) !== '-' ? (
                   <div className="text-sm font-bold" style={{ color: mutNavy }} dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} />
@@ -2042,7 +2042,7 @@ export default function YeniTeklifPage() {
                 {customerCity?.trim() && customerCity.trim() !== '-' && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
                 {customerAddress?.trim() && customerAddress.trim() !== '-' && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
               </div>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '6px', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Proje</div>
                 <div className="text-sm font-bold" style={{ color: mutNavy }}>{projectName || '-'}</div>
                 {previewProjectTerms}
@@ -2105,7 +2105,7 @@ export default function YeniTeklifPage() {
                       <table key={item.id} className="pdf-row w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
                         {rowCols}
                         <tbody>
-                          <tr style={{ borderBottom: isMutproLook ? `1px solid ${mutRowLine}` : `2px solid ${brand.tableBorderHex}`, backgroundColor: isMutproLook ? mutCream : brand.tableHeaderBgHex + '22' }}>
+                          <tr style={{ borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`, backgroundColor: isMutproLook ? mutCream : brand.tableHeaderBgHex + '22' }}>
                             <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm uppercase tracking-wide" style={isMutproLook ? { color: mutNavy, letterSpacing: '0.08em' } : { color: '#374151' }}>{item.name}</td>
                           </tr>
                         </tbody>
@@ -2121,13 +2121,13 @@ export default function YeniTeklifPage() {
                     <table key={item.id} className={`pdf-row w-full text-sm ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
                       {rowCols}
                       <tbody>
-                    <tr style={{ borderBottom: isMutproLook ? `1px solid ${mutRowLine}` : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff') }}>
+                    <tr style={{ borderBottom: isMutproLook ? `1px solid ${mutHair}` : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff') }}>
                       <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-medium text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px' } : {}) }}>
                         {isMutproLook ? String(pIdx).padStart(2, '0') : pIdx}
                       </td>
                       {!isCompactMode && (
                         <td className={isMutproLook ? '' : 'py-4 px-3'} style={mutCellPad}>
-                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: isMutproLook ? `1px solid ${mutRowLine}` : '1px solid #e5e7eb', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: isMutproLook ? `1px solid ${mutHair}` : '1px solid #e5e7eb', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: `${thumb}px`, height: `${thumb}px`, objectFit: 'contain', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
@@ -2286,18 +2286,18 @@ export default function YeniTeklifPage() {
           <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <tbody>
               <tr>
-                <td style={{ width: '58%', verticalAlign: 'top', borderTop: '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
-                  <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>
+                <td style={{ width: '58%', verticalAlign: 'top', borderTop: isMutproLook ? `1px solid ${mutHair}` : '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                  {isMutproLook ? <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div> : <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>}
                   <div className="leading-relaxed rich-content">
                     <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
                     {automaticConditionList}
                   </div>
                 </td>
-                <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
+                <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: isMutproLook ? `1px solid ${mutHair}` : '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
                   {preparedBy && (
-                    <div style={{ marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
-                      <p className="text-[10px] text-gray-400 uppercase">Teklifi Hazırlayan</p>
-                      <p className="text-xs font-bold text-gray-800">{preparedBy}</p>
+                    <div style={isMutproLook ? { marginBottom: '12px' } : { marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
+                      {isMutproLook ? <p style={{ margin: '0 0 8px', fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange }}>Teklifi Hazırlayan</p> : <p className="text-[10px] text-gray-400 uppercase">Teklifi Hazırlayan</p>}
+                      <p className="text-xs font-bold" style={{ color: isMutproLook ? mutNavy : '#1f2937' }}>{preparedBy}</p>
                     </div>
                   )}
                   {!isBlankBrand ? (
