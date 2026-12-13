@@ -1852,7 +1852,7 @@ export default function YeniTeklifPage() {
                     <td colSpan={2} style={isMutproLook ? { padding: 0, height: '8px', borderBottom: '1px solid #e7dfd6', fontSize: 0, lineHeight: 0, color: 'transparent' } : { height: '16px', padding: 0, borderBottom: '2px solid #1f2937', lineHeight: '16px', fontSize: '12px', color: 'transparent' }}>{isMutproLook ? '' : '.'}</td>
                   </tr>
                   <tr style={{ color: isMutproLook ? mutNavy : undefined }}>
-                    <td style={{ padding: isMutproLook ? '8px 14px 2px 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800, whiteSpace: 'nowrap' }}>{isMutproLook ? 'Genel toplam' : 'GENEL TOPLAM:'}</td>
+                    <td style={{ padding: isMutproLook ? '8px 14px 2px 0' : '12px 16px 3px 0', fontSize: isMutproLook ? '15px' : '18px', fontWeight: isMutproLook ? 700 : 800, whiteSpace: 'nowrap' }}>{isMutproLook ? 'Genel Toplam' : 'GENEL TOPLAM:'}</td>
                     <td style={{ padding: isMutproLook ? '8px 0 2px' : '12px 0 3px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '18px', fontWeight: isMutproLook ? 700 : 800 }}>{formatCurrency(viewFinal, sym)}</td>
                   </tr>
                   {!isMutproLook && (
@@ -1892,7 +1892,7 @@ export default function YeniTeklifPage() {
               </table>
               {isMutproLook && (
                 <>
-                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35 }}>{numberToText(viewFinal, currency)}</div>
+                  <div style={{ marginTop: '6px', alignSelf: 'stretch', width: 0, minWidth: '100%', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
                   {totalEquivalents.length > 0 && (
                     <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280', whiteSpace: 'nowrap' }}>
                       {totalEquivalents.map((c, i) => (
