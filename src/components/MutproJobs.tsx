@@ -388,18 +388,24 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
           </fieldset>
         </form>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <div className="grid gap-4 lg:grid-cols-3">
-          <MovementList title="Alınan ödemeler" rows={received} empty="Henüz alınan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
-          <MovementList title="Yapılan ödemeler" rows={spentRows} empty="Henüz yapılan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
-          <MovementList title="Masraflar" rows={expenseRows} empty="Henüz masraf yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
+        <div className="space-y-4">
+          <MovementList title="Alınan ödemeler" tone="bg-teal-50 text-teal-900" rows={received} empty="Henüz alınan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
+          <MovementList title="Yapılan ödemeler" tone="bg-orange-50 text-orange-900" rows={spentRows} empty="Henüz yapılan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
+          <MovementList title="Masraflar" tone="bg-rose-50 text-rose-900" rows={expenseRows} empty="Henüz masraf yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
         </div>
       </section>
     </div>
   );
 }
 
-function MovementList({ title, rows, empty, money, busy, activeId, onEdit, onCopy, onRemove }: {
+function ledgerDate(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : value;
+}
+
+function MovementList({ title, tone, rows, empty, money, busy, activeId, onEdit, onCopy, onRemove }: {
   title: string;
+  tone: string;
   rows: JobLedgerEntry[];
   empty: string;
   money: (amount: number) => string;
@@ -410,24 +416,26 @@ function MovementList({ title, rows, empty, money, busy, activeId, onEdit, onCop
   onRemove: (id: string) => void;
 }) {
   return (
-    <div>
-      <h3 className="font-semibold">{title}</h3>
-      {rows.length === 0 ? <p className="mt-2 text-sm text-gray-600">{empty}</p> : (
-        <ul className="mt-2 divide-y text-sm">
+    <div className="overflow-hidden rounded-xl border border-[#eee6de]">
+      <div className={`flex items-center justify-between px-4 py-2.5 ${tone}`}>
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <span className="text-xs">{rows.length ? `${rows.length} kayıt` : 'Kayıt yok'}</span>
+      </div>
+      {rows.length === 0 ? <p className="px-4 py-3 text-sm text-gray-500">{empty}</p> : (
+        <ul className="text-sm">
           {rows.map((entry) => (
-            <li key={entry.id} className={`flex items-start justify-between gap-3 py-2 ${activeId === entry.id ? 'bg-[#faf7f4]' : ''}`}>
-              <span>
-                <span className="font-medium">{entry.party}</span>
-                <span className="mt-0.5 block text-xs text-gray-500">{entry.date} · {methodLabel(entry.method)}{entry.note ? ` · ${entry.note}` : ''}</span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="font-medium">{money(entry.amount)}</span>
-                <span className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} className="text-[#040023] disabled:opacity-50" onClick={() => onEdit(entry)}>Düzenle</button>
-                  <button type="button" disabled={busy} className="text-[#040023] disabled:opacity-50" onClick={() => onCopy(entry)}>Kopyala</button>
-                  <button type="button" disabled={busy} className="text-red-700 disabled:opacity-50" onClick={() => onRemove(entry.id)}>Sil</button>
-                </span>
-              </span>
+            <li key={entry.id} className={`grid grid-cols-1 gap-2 border-t border-[#eee6de] px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_auto] sm:items-center ${activeId === entry.id ? 'bg-[#faf7f4]' : 'bg-white'}`}>
+              <div className="min-w-0">
+                <p className="truncate font-medium text-gray-900">{entry.party}</p>
+                <p className="mt-0.5 text-xs text-gray-500">{ledgerDate(entry.date)} · {methodLabel(entry.method)}</p>
+              </div>
+              <p className="truncate text-gray-600">{entry.note || '—'}</p>
+              <p className="font-semibold tabular-nums text-gray-900 sm:text-right">{money(entry.amount)}</p>
+              <div className="flex gap-3 whitespace-nowrap text-xs sm:justify-end">
+                <button type="button" disabled={busy} className="font-medium text-[#040023] disabled:opacity-50" onClick={() => onEdit(entry)}>Düzenle</button>
+                <button type="button" disabled={busy} className="font-medium text-[#040023] disabled:opacity-50" onClick={() => onCopy(entry)}>Kopyala</button>
+                <button type="button" disabled={busy} className="font-medium text-red-700 disabled:opacity-50" onClick={() => onRemove(entry.id)}>Sil</button>
+              </div>
             </li>
           ))}
         </ul>
