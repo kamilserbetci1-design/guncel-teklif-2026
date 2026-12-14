@@ -13,6 +13,14 @@ import { JobLedgerEntry, Proposal, STATUS_LABELS } from '@/lib/types';
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const button = 'rounded-lg bg-[#040023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
 
+function chargedTotal(job: Proposal) {
+  return Number(job.total) || 0;
+}
+
+function vatNote(job: Proposal) {
+  return job.include_vat === false ? 'KDV hariç' : 'KDV dahil';
+}
+
 function proposalLabel(job: Proposal) {
   return [job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ');
 }
@@ -106,7 +114,8 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
                   style={{ borderLeftWidth: 3, borderLeftColor: '#f97316' }}>
                   <span className="text-[10px] font-bold tracking-[0.14em] text-[#f97316]">{job.proposal_no || 'TEKLİF'}</span>
                   <span className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-[#040023]">{project}</span>
-                  <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(Number(job.total) || 0, getCurrencySymbol(job.currency || 'TRY'))}</span>
+                  <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(chargedTotal(job), getCurrencySymbol(job.currency || 'TRY'))}</span>
+                  <span className="mt-1 text-[10px] font-semibold tracking-wide text-[#f97316]">{vatNote(job)}</span>
                   <span className="mt-3 border-t border-[#eee6de] pt-2 text-xs leading-snug text-gray-600">{customer}</span>
                   <span className="mt-0.5 text-[11px] text-gray-400">{job.proposal_date || '—'}</span>
                 </button>
@@ -150,7 +159,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
   const spentRows = ledger.filter((entry) => entry.direction === 'out');
   const collected = received.reduce((sum, entry) => sum + entry.amount, 0);
   const spent = spentRows.reduce((sum, entry) => sum + entry.amount, 0);
-  const total = Number(proposal.total) || 0;
+  const total = chargedTotal(proposal);
   const money = (amount: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
 
   async function saveLedger(next: JobLedgerEntry[]) {
@@ -212,7 +221,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     { label: 'Kalan kâr', hint: 'Teklif toplamı − yapılan ödeme', value: money(profit), className: 'border-[#040023] bg-[#040023] text-white' },
   ];
   const context = [
-    ['Teklif toplamı', money(total)],
+    [`Teklif toplamı (${vatNote(proposal)})`, money(total)],
     ['Kalan alacak', money(total - collected)],
     ['Kasada kalan', money(cashLeft)],
   ];

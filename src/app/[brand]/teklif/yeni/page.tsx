@@ -335,6 +335,7 @@ export default function YeniTeklifPage() {
         setDiscountValue(Number(editingProposal.discount_value) || 0);
       }
       setGlobalHidePrices(!!editingProposal.global_hide_prices);
+      setShowVAT(editingProposal.include_vat ?? true);
       setConditions(removePresetValidityCondition(typeof editingProposal.conditions === 'string' ? editingProposal.conditions : ''));
       setPayments(readProposalPayments(editingProposal));
       if (editingProposal.custom_header_name) setCustomHeaderName(editingProposal.custom_header_name);
