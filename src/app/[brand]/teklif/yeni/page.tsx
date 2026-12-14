@@ -2057,7 +2057,7 @@ export default function YeniTeklifPage() {
 
           {/* Customer + Project */}
           {isMutproLook ? (
-            <div className="mb-8" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box', marginBottom: '12px' }}>
               <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Müşteri</div>
                 {customerName && stripHtml(customerName) !== '-' ? (
