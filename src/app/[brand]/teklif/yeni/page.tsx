@@ -1913,9 +1913,9 @@ export default function YeniTeklifPage() {
     URL.revokeObjectURL(url);
   };
 
-  const previewTotalsInner = !globalHidePrices ? (
-              <div style={isMutproLook ? { backgroundColor: mutCream, border: `1px solid ${mutHair}`, borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
-              <table style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
+  const previewTotalsTable = (
+              <>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
                     <td style={{ padding: isMutproLook ? '4px 14px 4px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
@@ -2008,8 +2008,10 @@ export default function YeniTeklifPage() {
                   )}
                 </div>
               )}
-              </div>
-  ) : null;
+              </>
+  );
+
+  const previewTotalsInner = !globalHidePrices ? previewTotalsTable : null;
 
   const previewStamp = showStamp ? (
                 <img
@@ -2349,9 +2351,9 @@ export default function YeniTeklifPage() {
           )}
 
           <div style={{ marginTop: 20, paddingTop: 4 }}>
-          {!globalHidePrices && (
+          {!isMutproLook && !globalHidePrices && (
             <div className="pdf-row print-keep" style={{ display: 'flex', justifyContent: 'flex-end', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
-              <table style={{ width: isMutproLook ? 'auto' : '24rem', marginLeft: isMutproLook ? 'auto' : undefined, maxWidth: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '24rem', marginLeft: 'auto', maxWidth: '100%', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
                     <td style={{ padding: 0 }}>
@@ -2398,21 +2400,57 @@ export default function YeniTeklifPage() {
             </div>
           )}
 
+          {isMutproLook ? (
+            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #e4dbd3', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+              <colgroup>
+                <col style={{ width: globalHidePrices ? '64%' : '38%' }} />
+                {!globalHidePrices && <col style={{ width: '36%' }} />}
+                <col style={{ width: globalHidePrices ? '36%' : '26%' }} />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <td style={{ verticalAlign: 'top', padding: '16px 18px', borderRight: '1px solid #e4dbd3', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
+                    <div className="leading-relaxed rich-content">
+                      <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
+                      {automaticConditionList}
+                    </div>
+                  </td>
+                  {!globalHidePrices && (
+                    <td style={{ verticalAlign: 'top', padding: '14px 16px', borderRight: '1px solid #e4dbd3' }}>
+                      {previewTotalsInner}
+                    </td>
+                  )}
+                  <td style={{ verticalAlign: 'top', textAlign: 'right', padding: '16px 16px', fontSize: '10px', color: '#6b7280' }}>
+                    {preparedBy && (
+                      <div style={{ marginBottom: '12px' }}>
+                        <p style={{ margin: '0 0 8px', fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange }}>Teklifi Hazırlayan</p>
+                        <p className="text-xs font-bold" style={{ color: mutNavy }}>{preparedBy}</p>
+                      </div>
+                    )}
+                    <p className="font-bold text-sm" style={{ color: mutNavy }}>{brand.fullName}</p>
+                    <p className="text-[10px]">{brand.slogan}</p>
+                    {brand.qrUrl && <div style={{ marginTop: '8px' }}><img src={brand.qrUrl} alt="QR" width={48} height={48} style={{ width: '48px', height: '48px', display: 'inline-block' }} crossOrigin="anonymous" /></div>}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          ) : (
           <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <tbody>
               <tr>
-                <td style={{ width: '58%', verticalAlign: 'top', borderTop: isMutproLook ? `1px solid ${mutHair}` : '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
-                  {isMutproLook ? <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div> : <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>}
+                <td style={{ width: '58%', verticalAlign: 'top', borderTop: '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                  <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>
                   <div className="leading-relaxed rich-content">
                     <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
                     {automaticConditionList}
                   </div>
                 </td>
-                <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: isMutproLook ? `1px solid ${mutHair}` : '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
+                <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
                   {preparedBy && (
-                    <div style={isMutproLook ? { marginBottom: '12px' } : { marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
-                      {isMutproLook ? <p style={{ margin: '0 0 8px', fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange }}>Teklifi Hazırlayan</p> : <p className="text-[10px] text-gray-400 uppercase">Teklifi Hazırlayan</p>}
-                      <p className="text-xs font-bold" style={{ color: isMutproLook ? mutNavy : '#1f2937' }}>{preparedBy}</p>
+                    <div style={{ marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
+                      <p className="text-[10px] text-gray-400 uppercase">Teklifi Hazırlayan</p>
+                      <p className="text-xs font-bold" style={{ color: '#1f2937' }}>{preparedBy}</p>
                     </div>
                   )}
                   {!isBlankBrand ? (
@@ -2428,6 +2466,7 @@ export default function YeniTeklifPage() {
               </tr>
             </tbody>
           </table>
+          )}
 
           {brand.brandLogos.length > 0 && (
             <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
