@@ -151,14 +151,16 @@ function methodLabel(method: string) {
 function JobFinance({ proposal }: { proposal: Proposal }) {
   const updateProposal = useAppStore((state) => state.updateProposal);
   const currency = proposal.currency || 'TRY';
-  const [direction, setDirection] = useState<'in' | 'out'>('in');
+  const [direction, setDirection] = useState<'in' | 'out' | 'expense'>('in');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ledger = proposal.project_terms?.job_ledger || [];
   const received = ledger.filter((entry) => entry.direction === 'in');
   const spentRows = ledger.filter((entry) => entry.direction === 'out');
+  const expenseRows = ledger.filter((entry) => entry.direction === 'expense');
   const collected = received.reduce((sum, entry) => sum + entry.amount, 0);
   const spent = spentRows.reduce((sum, entry) => sum + entry.amount, 0);
+  const expenses = expenseRows.reduce((sum, entry) => sum + entry.amount, 0);
   const total = chargedTotal(proposal);
   const money = (amount: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
 
@@ -177,7 +179,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     const method = String(fields.get('method') || '');
     const note = String(fields.get('note') || '').trim();
     if (!party || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount > 0) || !method) {
-      setError('Taraf, tarih, tutar ve yöntemi doldur.');
+      setError(direction === 'expense' ? 'Masraf, tarih, tutar ve yöntemi doldur.' : 'Taraf, tarih, tutar ve yöntemi doldur.');
       return;
     }
     setBusy(true);
@@ -201,7 +203,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
   }
 
   async function removeMovement(id: string) {
-    if (!window.confirm('Bu ödeme kaydı silinsin mi?')) return;
+    if (!window.confirm('Bu kayıt silinsin mi?')) return;
     setBusy(true);
     setError('');
     try {
@@ -213,12 +215,13 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     }
   }
 
-  const profit = total - spent;
-  const cashLeft = collected - spent;
+  const profit = total - spent - expenses;
+  const cashLeft = collected - spent - expenses;
   const analyses = [
     { label: 'Alınan ödeme', hint: 'Bu işe giren para', value: money(collected), className: 'border-teal-200 bg-teal-50' },
-    { label: 'Yapılan ödeme', hint: 'Bu işten çıkan para', value: money(spent), className: 'border-orange-200 bg-orange-50' },
-    { label: 'Kalan kâr', hint: 'Teklif toplamı − yapılan ödeme', value: money(profit), className: 'border-[#040023] bg-[#040023] text-white' },
+    { label: 'Yapılan ödeme', hint: 'Tedarikçi ve iş ödemesi', value: money(spent), className: 'border-orange-200 bg-orange-50' },
+    { label: 'Masraf', hint: 'Komisyon ve diğer gider', value: money(expenses), className: 'border-rose-200 bg-rose-50' },
+    { label: 'Kalan kâr', hint: 'Teklif toplamı − ödeme − masraf', value: money(profit), className: 'border-[#040023] bg-[#040023] text-white' },
   ];
   const context = [
     [`Teklif toplamı (${vatNote(proposal)})`, money(total)],
@@ -230,7 +233,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     <div className="space-y-5">
       <section className="space-y-3">
         <h2 className="text-sm font-bold tracking-[0.08em] text-[#040023]">İŞ ANALİZİ</h2>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {analyses.map((item) => (
             <div key={item.label} className={`rounded-xl border p-5 ${item.className}`}>
               <p className={`text-sm font-medium ${item.label === 'Kalan kâr' ? 'text-white/80' : 'text-gray-700'}`}>{item.label}</p>
@@ -252,10 +255,11 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setDirection('in')} className={`rounded-lg px-4 py-2 text-sm font-medium ${direction === 'in' ? 'bg-teal-700 text-white' : 'border border-gray-300 text-gray-700'}`}>Ödeme al</button>
           <button type="button" onClick={() => setDirection('out')} className={`rounded-lg px-4 py-2 text-sm font-medium ${direction === 'out' ? 'bg-orange-600 text-white' : 'border border-gray-300 text-gray-700'}`}>Ödeme yap</button>
+          <button type="button" onClick={() => setDirection('expense')} className={`rounded-lg px-4 py-2 text-sm font-medium ${direction === 'expense' ? 'bg-rose-700 text-white' : 'border border-gray-300 text-gray-700'}`}>Masraf ekle</button>
         </div>
         <form onSubmit={addMovement}>
           <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="text-sm">{direction === 'in' ? 'Kimden' : 'Kime'}<input className={field} name="party" maxLength={200} required /></label>
+            <label className="text-sm">{direction === 'in' ? 'Kimden' : direction === 'expense' ? 'Masraf' : 'Kime'}<input className={field} name="party" maxLength={200} placeholder={direction === 'expense' ? 'Kredi kartı komisyonu' : undefined} required /></label>
             <label className="text-sm">Tarih<input className={field} type="date" name="date" required /></label>
             <label className="text-sm">Tutar ({currency})<input className={field} type="number" min="0.01" step="0.01" name="amount" required /></label>
             <label className="text-sm">Yöntem
@@ -265,13 +269,14 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
               </select>
             </label>
             <label className="text-sm sm:col-span-2 xl:col-span-3">Açıklama<input className={field} name="note" maxLength={500} /></label>
-            <button className={`${button} self-end`} type="submit">{direction === 'in' ? 'Ödemeyi al' : 'Ödemeyi kaydet'}</button>
+            <button className={`${button} self-end`} type="submit">{direction === 'in' ? 'Ödemeyi al' : direction === 'expense' ? 'Masrafı kaydet' : 'Ödemeyi kaydet'}</button>
           </fieldset>
         </form>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-3">
           <MovementList title="Alınan ödemeler" rows={received} empty="Henüz alınan ödeme yok." money={money} busy={busy} onRemove={removeMovement} />
           <MovementList title="Yapılan ödemeler" rows={spentRows} empty="Henüz yapılan ödeme yok." money={money} busy={busy} onRemove={removeMovement} />
+          <MovementList title="Masraflar" rows={expenseRows} empty="Henüz masraf yok." money={money} busy={busy} onRemove={removeMovement} />
         </div>
       </section>
     </div>

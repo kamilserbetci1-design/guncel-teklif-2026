@@ -58,7 +58,7 @@ function readJobLedger(value: unknown): JobLedgerEntry[] {
     const raw = row as Record<string, unknown>;
     const amount = Number(raw.amount);
     const date = typeof raw.date === 'string' ? raw.date : '';
-    if (raw.direction !== 'in' && raw.direction !== 'out') continue;
+    if (raw.direction !== 'in' && raw.direction !== 'out' && raw.direction !== 'expense') continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount > 0)) continue;
     if (typeof raw.party !== 'string' || !raw.party.trim()) continue;
     out.push({

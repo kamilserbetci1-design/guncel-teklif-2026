@@ -84,7 +84,7 @@ export type ProposalServiceCoverage = 'included' | 'excluded';
 
 export interface JobLedgerEntry {
   id: string;
-  direction: 'in' | 'out';
+  direction: 'in' | 'out' | 'expense';
   date: string;
   amount: number;
   method: string;
