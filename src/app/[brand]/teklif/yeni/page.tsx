@@ -2083,7 +2083,7 @@ export default function YeniTeklifPage() {
                       <img src={brand.logo} alt={brand.name} width={213} height={90} style={{ height: '90px', width: '213px', maxWidth: '213px', maxHeight: '90px', objectFit: 'contain', objectPosition: 'left top', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
                     <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'top', padding: 0, textAlign: 'right' }}>
+                    <td style={{ verticalAlign: 'top', padding: '22px 0 0', textAlign: 'right' }}>
                       <div style={{ margin: '0 -0.06em 0 0', fontSize: '15px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1 }}>{proposalTitle}</div>
                       <div style={{ marginTop: '3px', fontSize: '16px', fontWeight: 700, color: mutNavy, lineHeight: 1 }}>{proposalNo}</div>
                     </td>
