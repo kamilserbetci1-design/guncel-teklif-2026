@@ -152,6 +152,8 @@ export interface PackageItem {
 
 export type OrderStatus =
   | 'siparis_alindi'
+  | 'tedarikciye_siparis'
+  | 'odeme_yapildi'
   | 'hazirlaniyor'
   | 'urunler_hazir'
   | 'eksik_urun'
@@ -162,6 +164,8 @@ export type OrderStatus =
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   siparis_alindi: 'Sipariş Alındı',
+  tedarikciye_siparis: 'Tedarikçiye Sipariş Geçildi',
+  odeme_yapildi: 'Ödeme Yapıldı',
   hazirlaniyor: 'Hazırlanıyor',
   urunler_hazir: 'Ürünler Hazır',
   eksik_urun: 'Eksik Ürün Var',
@@ -173,6 +177,8 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 
 export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
   siparis_alindi: 'bg-purple-100 text-purple-700',
+  tedarikciye_siparis: 'bg-orange-100 text-orange-700',
+  odeme_yapildi: 'bg-teal-100 text-teal-700',
   hazirlaniyor: 'bg-yellow-100 text-yellow-700',
   urunler_hazir: 'bg-blue-100 text-blue-700',
   eksik_urun: 'bg-red-100 text-red-700',
@@ -184,6 +190,8 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
 
 export const ORDER_STATUS_ROW_COLORS: Record<OrderStatus, string> = {
   siparis_alindi: '',
+  tedarikciye_siparis: 'bg-orange-50',
+  odeme_yapildi: 'bg-teal-50',
   hazirlaniyor: 'bg-yellow-50',
   urunler_hazir: 'bg-blue-50',
   eksik_urun: 'bg-red-50',

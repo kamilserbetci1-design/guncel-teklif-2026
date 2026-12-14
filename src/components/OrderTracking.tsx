@@ -13,16 +13,18 @@ import {
 import {
   Plus, Search, Trash2, ChevronDown, ChevronUp, X, Package,
   Clock, AlertTriangle, CheckCircle, Truck, XCircle, Filter,
-  ClipboardList, Calendar, FileText,
+  ClipboardList, Calendar, FileText, Send, Banknote,
 } from 'lucide-react';
 
 const ALL_STATUSES: OrderStatus[] = [
-  'siparis_alindi', 'hazirlaniyor', 'urunler_hazir', 'eksik_urun',
+  'siparis_alindi', 'tedarikciye_siparis', 'odeme_yapildi', 'hazirlaniyor', 'urunler_hazir', 'eksik_urun',
   'tamamlandi', 'teslimata_hazir', 'teslim_edildi', 'iptal',
 ];
 
 const STATUS_ICONS: Record<OrderStatus, typeof Package> = {
   siparis_alindi: ClipboardList,
+  tedarikciye_siparis: Send,
+  odeme_yapildi: Banknote,
   hazirlaniyor: Clock,
   urunler_hazir: Package,
   eksik_urun: AlertTriangle,
@@ -88,6 +90,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   // Filter state
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [pickedItems, setPickedItems] = useState<Record<string, string[]>>({});
+  const [bulkStatus, setBulkStatus] = useState<OrderStatus>('tedarikciye_siparis');
   const [missingFilter, setMissingFilter] = useState(false);
   const [deliveryDateFilter, setDeliveryDateFilter] = useState('');
 
@@ -345,18 +349,37 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   };
 
   // Quick item status update
-  const quickItemStatusUpdate = async (orderId: string, itemId: string, newStatus: OrderStatus) => {
+  const applyItemStatuses = async (orderId: string, nextStatus: (item: OrderItem) => OrderStatus | undefined) => {
     const order = brandOrders.find((o) => o.id === orderId);
     if (!order) return;
-    const updatedItems = order.items.map((i) =>
-      i.id === itemId ? { ...i, status: newStatus } : i
-    );
+    const updatedItems = order.items.map((item) => {
+      const status = nextStatus(item);
+      return status ? { ...item, status } : item;
+    });
     const hasExik = updatedItems.some((i) => i.status === 'eksik_urun');
     const allReady = updatedItems.every((i) => ['urunler_hazir', 'teslim_edildi', 'tamamlandi'].includes(i.status));
     let autoStatus = order.status;
     if (hasExik) autoStatus = 'eksik_urun';
     else if (allReady) autoStatus = 'urunler_hazir';
     await updateOrder(orderId, { items: updatedItems, status: autoStatus });
+  };
+
+  const quickItemStatusUpdate = async (orderId: string, itemId: string, newStatus: OrderStatus) => {
+    await applyItemStatuses(orderId, (item) => (item.id === itemId ? newStatus : undefined));
+  };
+
+  const togglePickedItem = (orderId: string, itemId: string) => {
+    setPickedItems((current) => {
+      const picked = current[orderId] || [];
+      return { ...current, [orderId]: picked.includes(itemId) ? picked.filter((id) => id !== itemId) : [...picked, itemId] };
+    });
+  };
+
+  const applyBulkStatus = async (order: Order) => {
+    const picked = new Set(pickedItems[order.id] || []);
+    if (!picked.size) return;
+    await applyItemStatuses(order.id, (item) => (picked.has(item.id) ? bulkStatus : undefined));
+    setPickedItems((current) => ({ ...current, [order.id]: [] }));
   };
 
   // Format currency
@@ -374,6 +397,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
 
     const statusColors: Record<string, { bg: string; text: string; label: string }> = {
       siparis_alindi: { bg: '#f3e8ff', text: '#7c3aed', label: 'Sipariş Alındı' },
+      tedarikciye_siparis: { bg: '#ffedd5', text: '#c2410c', label: 'Tedarikçiye Sipariş Geçildi' },
+      odeme_yapildi: { bg: '#ccfbf1', text: '#0f766e', label: 'Ödeme Yapıldı' },
       hazirlaniyor: { bg: '#fef9c3', text: '#a16207', label: 'Hazırlanıyor' },
       urunler_hazir: { bg: '#dbeafe', text: '#1d4ed8', label: 'Ürünler Hazır' },
       eksik_urun: { bg: '#fee2e2', text: '#dc2626', label: 'Eksik Ürün' },
@@ -1078,10 +1103,25 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                     </div>
 
                     {/* Items table */}
+                    {(pickedItems[order.id]?.length || 0) > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                        <span className="text-sm font-medium text-gray-700">{pickedItems[order.id].length} satır seçili</span>
+                        <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as OrderStatus)} className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm">
+                          {ALL_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
+                        </select>
+                        <button type="button" onClick={() => { void applyBulkStatus(order); }} className="rounded-lg bg-[#040023] px-3 py-1.5 text-sm font-medium text-white">Seçilenlere uygula</button>
+                      </div>
+                    )}
                     <div className="border border-gray-200 rounded-lg overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50 text-gray-600">
                           <tr>
+                            <th className="w-10 px-3 py-2">
+                              <input type="checkbox" aria-label="Tüm satırları seç" checked={order.items.length > 0 && order.items.every((item) => pickedItems[order.id]?.includes(item.id))} onChange={() => {
+                                const allPicked = order.items.every((item) => pickedItems[order.id]?.includes(item.id));
+                                setPickedItems((current) => ({ ...current, [order.id]: allPicked ? [] : order.items.map((item) => item.id) }));
+                              }} />
+                            </th>
                             <th className="text-left px-3 py-2 font-medium">Ürün</th>
                             <th className="text-center px-2 py-2 font-medium w-16">Adet</th>
                             <th className="text-center px-2 py-2 font-medium w-16">Birim</th>
@@ -1094,6 +1134,9 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                         <tbody>
                           {order.items.map((item) => (
                             <tr key={item.id} className={`border-t border-gray-100 ${ORDER_STATUS_ROW_COLORS[item.status]}`}>
+                              <td className="px-3 py-2">
+                                <input type="checkbox" aria-label={`${item.name} seç`} checked={pickedItems[order.id]?.includes(item.id) || false} onChange={() => togglePickedItem(order.id, item.id)} />
+                              </td>
                               <td className="px-3 py-2">
                                 <div className="font-medium">{item.name}</div>
                                 {item.sku && <div className="text-xs text-gray-400">{item.sku}</div>}
