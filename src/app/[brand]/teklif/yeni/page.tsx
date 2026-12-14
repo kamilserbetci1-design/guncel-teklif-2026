@@ -2090,7 +2090,7 @@ export default function YeniTeklifPage() {
                   </tr>
                 </tbody>
               </table>
-              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px' }}>
+              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '6px' }}>
                 <colgroup>
                   <col />
                   <col style={{ width: '24px' }} />
@@ -2390,7 +2390,7 @@ export default function YeniTeklifPage() {
               </colgroup>
               <tbody>
                 <tr>
-                  <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? 'linear-gradient(#f0e6dc, #f0e6dc)' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
+                  <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? `linear-gradient(${mutOrange}66, ${mutOrange}66)` : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, marginBottom: '8px' }}>ŞARTLAR VE KOŞULLAR</div>
                     <div style={{ textAlign: 'left' }}>
                       {[...conditions.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean), ...automaticConditions].map((line, index) => (
