@@ -157,7 +157,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     const preparing = brandOrders.filter((o) => o.status === 'hazirlaniyor').length;
     const missing = brandOrders.filter((o) => o.status === 'eksik_urun' || o.items.some((i) => i.status === 'eksik_urun')).length;
     const delivered = brandOrders.filter((o) => o.status === 'teslim_edildi').length;
-    const pending = brandOrders.filter((o) => !['teslim_edildi', 'iptal', 'tamamlandi'].includes(o.status)).length;
+    const pending = brandOrders.filter((o) => ['siparis_alindi', 'tedarikciye_siparis', 'odeme_yapildi'].includes(o.status)).length;
     const todayDelivery = brandOrders.filter((o) => o.delivery_date && isToday(o.delivery_date) && o.status !== 'teslim_edildi' && o.status !== 'iptal').length;
     const weekDelivery = brandOrders.filter((o) => o.delivery_date && isThisWeek(o.delivery_date) && o.status !== 'teslim_edildi' && o.status !== 'iptal').length;
     return { total, preparing, missing, delivered, pending, todayDelivery, weekDelivery };

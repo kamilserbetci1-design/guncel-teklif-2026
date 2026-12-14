@@ -8,7 +8,7 @@ import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
 import { formatCurrency, getCurrencySymbol } from '@/lib/helpers';
 import { useAppStore } from '@/lib/store';
-import { JobLedgerEntry, Proposal, STATUS_LABELS } from '@/lib/types';
+import { JobLedgerEntry, ORDER_STATUS_COLORS, ORDER_STATUS_LABELS, Order, OrderStatus, Proposal, STATUS_LABELS } from '@/lib/types';
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const button = 'rounded-lg bg-[#040023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
@@ -42,6 +42,40 @@ function chargedTotal(job: Proposal) {
 function vatNote(job: Proposal) {
   const vat = job.include_vat === false ? 'KDV hariç' : 'KDV dahil';
   return quoteFigures(job).discount > 0 ? `${vat} · iskonto düşüldü` : vat;
+}
+
+const JOB_PROGRESS: OrderStatus[] = [
+  'siparis_alindi',
+  'tedarikciye_siparis',
+  'odeme_yapildi',
+  'hazirlaniyor',
+  'urunler_hazir',
+  'teslimata_hazir',
+  'teslim_edildi',
+  'tamamlandi',
+];
+
+function jobStateLabel(status: OrderStatus) {
+  if (status === 'teslim_edildi') return 'Gönderildi';
+  if (status === 'tamamlandi') return 'İş bitti';
+  return ORDER_STATUS_LABELS[status];
+}
+
+function jobOrders(job: Proposal, orders: Order[]) {
+  return orders.filter((order) => order.brand_id === 'mutpro' &&
+    (order.proposal_id ? order.proposal_id === job.id : order.proposal_no === job.proposal_no));
+}
+
+function jobState(job: Proposal, orders: Order[]) {
+  const linked = jobOrders(job, orders).filter((order) => order.status !== 'iptal');
+  if (linked.length === 0) return { label: 'Sipariş yok', className: 'bg-gray-100 text-gray-600' };
+  if (linked.some((order) => order.status === 'eksik_urun')) {
+    return { label: 'Eksik ürün', className: ORDER_STATUS_COLORS.eksik_urun };
+  }
+  const status = linked.reduce((least, order) => (
+    JOB_PROGRESS.indexOf(order.status) < JOB_PROGRESS.indexOf(least) ? order.status : least
+  ), linked[0].status);
+  return { label: jobStateLabel(status), className: ORDER_STATUS_COLORS[status] || 'bg-gray-100 text-gray-600' };
 }
 
 function proposalLabel(job: Proposal) {
@@ -131,12 +165,14 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
               const open = job.id === proposal?.id;
               const project = stripHtml(job.project_name || '') || 'Proje adı yok';
               const customer = stripHtml(job.customer_name) || '—';
+              const state = jobState(job, orders);
               return (
                 <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
-                  className={`flex h-60 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
+                  className={`flex h-64 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
                   style={{ borderLeftWidth: 3, borderLeftColor: '#f97316' }}>
                   <span className="text-[10px] font-bold tracking-[0.14em] text-[#f97316]">{job.proposal_no || 'TEKLİF'}</span>
-                  <span className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-[#040023]">{project}</span>
+                  <span className={`mt-2 inline-flex w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${state.className}`}>{state.label}</span>
+                  <span className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-[#040023]">{project}</span>
                   <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(chargedTotal(job), getCurrencySymbol(job.currency || 'TRY'))}</span>
                   <span className="mt-1 text-[10px] font-semibold tracking-wide text-[#f97316]">{vatNote(job)}</span>
                   <span className="mt-3 border-t border-[#eee6de] pt-2 text-xs leading-snug text-gray-600">{customer}</span>
