@@ -79,6 +79,7 @@ export default function YeniTeklifPage() {
   const editId = searchParams.get('id');
   const editingProposal = editId ? proposals.find(p => p.id === editId) : null;
   const printRef = useRef<HTMLDivElement>(null);
+  const loadedEmptyQuote = useRef(false);
   const attachmentPagesRef = useRef<HTMLDivElement>(null);
 
   // Editable exchange rate (TCMB'den gelir, kullanıcı değiştirebilir)
@@ -282,6 +283,7 @@ export default function YeniTeklifPage() {
 
   // Load existing proposal for editing
   useEffect(() => {
+    loadedEmptyQuote.current = false;
     setIsLoaded(false);
     setAttachments([]);
     setAttachmentError('');
@@ -289,7 +291,15 @@ export default function YeniTeklifPage() {
   }, [editId]);
 
   useEffect(() => {
-    if (!editingProposal || isLoaded) return;
+    if (!editingProposal) return;
+    const incomingCount = Array.isArray(editingProposal.items) ? editingProposal.items.filter(Boolean).length : 0;
+    if (isLoaded) {
+      if (loadedEmptyQuote.current && items.length === 0 && incomingCount > 0) {
+        loadedEmptyQuote.current = false;
+        setIsLoaded(false);
+      }
+      return;
+    }
     let cancelled = false;
     (async () => {
       setProposalNo(editingProposal.proposal_no || '');
@@ -363,6 +373,7 @@ export default function YeniTeklifPage() {
       if (locked.eur > 0) setEurRate(locked.eur);
       if (locked.usd > 0) setUsdRate(locked.usd);
       if (locked.gbp > 0) setGbpRate(locked.gbp);
+      loadedEmptyQuote.current = rawItems.filter(Boolean).length === 0;
       setIsLoaded(true);
       if (
         editingProposal.id &&
@@ -377,7 +388,7 @@ export default function YeniTeklifPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [editingProposal, isLoaded, updateProposal]);
+  }, [editingProposal, isLoaded, items.length, updateProposal]);
 
   useEffect(() => {
     if (brandId !== 'markasiz' || editingProposal) return;
