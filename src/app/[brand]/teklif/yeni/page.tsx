@@ -1553,11 +1553,7 @@ export default function YeniTeklifPage() {
       const html2canvas = (await import('html2canvas')).default;
       const { jsPDF } = await import('jspdf');
       window.scrollTo(0, 0);
-      const captureWidth = Math.min(source.offsetWidth, 800);
-      source.style.width = `${captureWidth}px`;
-      source.style.maxWidth = `${captureWidth}px`;
-      source.style.minWidth = `${captureWidth}px`;
-      const width = captureWidth;
+      const width = source.offsetWidth;
       const marginX = 7;
       const marginTop = 7;
       const innerW = 196;
@@ -1645,7 +1641,7 @@ export default function YeniTeklifPage() {
         });
       }
       const canvas = await html2canvas(source, {
-        scale: 2,
+        scale: 3,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
@@ -1775,18 +1771,18 @@ export default function YeniTeklifPage() {
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
         if (page) pdf.addPage();
         const pageMm = (h / canvas.width) * innerW;
-        pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.98), 'JPEG', marginX, marginTop, innerW, pageMm);
+        pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', marginX, marginTop, innerW, pageMm);
         offset += h;
         page += 1;
       }
 
       const attachmentPages = attachmentPagesRef.current?.querySelectorAll<HTMLElement>('.quote-attachment-page') ?? [];
       for (const section of Array.from(attachmentPages)) {
-        const appendix = await html2canvas(section, { scale: 2, backgroundColor: '#ffffff', logging: false });
+        const appendix = await html2canvas(section, { scale: 3, backgroundColor: '#ffffff', logging: false });
         const scale = Math.min(innerW / appendix.width, 279 / appendix.height);
         const appendixWidth = appendix.width * scale;
         pdf.addPage();
-        pdf.addImage(appendix.toDataURL('image/jpeg', 0.98), 'JPEG', (210 - appendixWidth) / 2, marginTop, appendixWidth, appendix.height * scale);
+        pdf.addImage(appendix.toDataURL('image/png'), 'PNG', (210 - appendixWidth) / 2, marginTop, appendixWidth, appendix.height * scale);
       }
 
       pdf.save(`${proposalNo}_${projectName || 'Teklif'}.pdf`);
@@ -2075,8 +2071,8 @@ export default function YeniTeklifPage() {
                     <td style={{ width: '58%', verticalAlign: 'middle', padding: 0 }}>
                       <img src={brand.logo} alt={brand.name} width={170} height={72} style={{ height: '72px', width: '170px', maxWidth: '170px', maxHeight: '72px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
-                    <td style={{ width: '42%', verticalAlign: 'middle', padding: 0, textAlign: 'right' }}>
-                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.16em', color: mutNavy }}>{proposalTitle}</div>
+                    <td style={{ width: '42%', verticalAlign: 'middle', padding: '0 2px 0 12px', textAlign: 'right' }}>
+                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.08em', color: mutNavy }}>{proposalTitle}</div>
                       <div style={{ marginTop: '6px', fontSize: '15px', fontWeight: 700, letterSpacing: '0.02em', color: mutNavy }}>{proposalNo}</div>
                     </td>
                   </tr>
@@ -2150,14 +2146,14 @@ export default function YeniTeklifPage() {
 
           {/* Customer + Project */}
           <div className="grid grid-cols-2 gap-6 mb-4">
-            <div className="bg-gray-50 rounded-lg p-4">
+            <div className={`rounded-lg p-4 ${isMutproLook ? '' : 'bg-gray-50'}`} style={isMutproLook ? { backgroundColor: mutCream } : undefined}>
               <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Müşteri Bilgileri</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
               {customerPhone && <div className="text-xs text-gray-600">{customerPhone}</div>}
               {customerCity && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
               {customerAddress && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
             </div>
-            <div className="bg-gray-50 rounded-lg p-4">
+            <div className={`rounded-lg p-4 ${isMutproLook ? '' : 'bg-gray-50'}`} style={isMutproLook ? { backgroundColor: mutCream } : undefined}>
               <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Proje</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
               {previewProjectTerms}
