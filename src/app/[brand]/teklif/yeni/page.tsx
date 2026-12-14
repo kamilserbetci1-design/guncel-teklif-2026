@@ -2033,7 +2033,7 @@ export default function YeniTeklifPage() {
         <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
-            <div className="mb-6 pb-4" style={{ borderBottom: `1px solid ${mutHair}` }}>
+            <div style={{ border: '1px solid #e4dbd3', borderRadius: '10px 10px 0 0', padding: '14px 16px 12px', marginBottom: '10px' }}>
               <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
@@ -2074,7 +2074,7 @@ export default function YeniTeklifPage() {
               </table>
             </div>
           ) : (
-          <div className="mb-6 pb-4" style={{ borderBottom: `2px solid ${brand.accentColor}` }}>
+          <div style={{ border: `1px solid ${brand.accentColor}`, borderRadius: '10px 10px 0 0', padding: '14px 16px 12px', marginBottom: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div style={{ maxWidth: '55%' }}>
                 {isBlankBrand ? (
@@ -2131,7 +2131,7 @@ export default function YeniTeklifPage() {
               </div>
             </div>
           ) : (
-          <div className="grid grid-cols-2 gap-6 mb-8">
+          <div className="grid grid-cols-2 gap-6 mb-4">
             <div className="bg-gray-50 rounded-lg p-4">
               <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Müşteri Bilgileri</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
