@@ -412,6 +412,21 @@ export const useAppStore = create<AppState>()(
               });
             });
           }
+          const probe = await supabase.from('proposals').select('project_terms').limit(1);
+          if (!probe.error) {
+            data.forEach((row: { id: string }) => {
+              const local = localById.get(row.id);
+              const remoteTerms = readProposalProjectTerms((row as { project_terms?: unknown }).project_terms);
+              const localTerms = local?.project_terms;
+              if (remoteTerms) return;
+              if (!localTerms?.job_tracked && !(localTerms?.job_ledger?.length)) return;
+              const project_terms = projectTermsForSave(localTerms, local?.payments);
+              if (!project_terms) return;
+              supabaseSaveProposal('update', { project_terms, updated_at: new Date().toISOString() }, row.id).catch((e: unknown) => {
+                console.error('Supabase job terms sync error:', e);
+              });
+            });
+          }
         }
         } catch (e) { console.error('Supabase fetchProposals network error:', e); }
       },

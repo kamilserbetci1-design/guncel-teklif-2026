@@ -78,6 +78,13 @@ function jobState(job: Proposal, orders: Order[]) {
   return { label: jobStateLabel(status), className: ORDER_STATUS_COLORS[status] || 'bg-gray-100 text-gray-600' };
 }
 
+function jobSnapshot(job: Proposal, orders: Order[]) {
+  const items = jobOrders(job, orders).filter((order) => order.status !== 'iptal').flatMap((order) => order.items || []);
+  const ready = items.filter((item) => ['urunler_hazir', 'teslimata_hazir', 'teslim_edildi', 'tamamlandi'].includes(item.status)).length;
+  const collected = (job.project_terms?.job_ledger || []).filter((entry) => entry.direction === 'in').reduce((sum, entry) => sum + entry.amount, 0);
+  return { lines: items.length, ready, collected, remaining: chargedTotal(job) - collected };
+}
+
 function proposalLabel(job: Proposal) {
   return [job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ');
 }
@@ -166,15 +173,19 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
               const project = stripHtml(job.project_name || '') || 'Proje adı yok';
               const customer = stripHtml(job.customer_name) || '—';
               const state = jobState(job, orders);
+              const snap = jobSnapshot(job, orders);
+              const symbol = getCurrencySymbol(job.currency || 'TRY');
               return (
                 <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
-                  className={`flex h-64 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
+                  className={`flex min-h-64 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
                   style={{ borderLeftWidth: 3, borderLeftColor: '#f97316' }}>
                   <span className="text-[10px] font-bold tracking-[0.14em] text-[#f97316]">{job.proposal_no || 'TEKLİF'}</span>
-                  <span className={`mt-2 inline-flex w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${state.className}`}>{state.label}</span>
+                  <span className={`mt-2 inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ring-black/10 ${state.className}`}>{state.label}</span>
                   <span className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-[#040023]">{project}</span>
-                  <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(chargedTotal(job), getCurrencySymbol(job.currency || 'TRY'))}</span>
+                  <span className="mt-2 text-[11px] font-medium text-gray-600">{snap.lines ? `${snap.ready}/${snap.lines} ürün hazır` : 'Sipariş satırı yok'}</span>
+                  <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(chargedTotal(job), symbol)}</span>
                   <span className="mt-1 text-[10px] font-semibold tracking-wide text-[#f97316]">{vatNote(job)}</span>
+                  <span className="mt-1 text-[11px] text-gray-600">Alınan {formatCurrency(snap.collected, symbol)} · Kalan {formatCurrency(snap.remaining, symbol)}</span>
                   <span className="mt-3 border-t border-[#eee6de] pt-2 text-xs leading-snug text-gray-600">{customer}</span>
                   <span className="mt-0.5 text-[11px] text-gray-400">{job.proposal_date || '—'}</span>
                 </button>
