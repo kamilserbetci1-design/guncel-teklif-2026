@@ -125,7 +125,7 @@ export default function YeniTeklifPage() {
         backgroundColor: isMutproLook ? 'transparent' : brand.tableHeaderBgHex,
         color: isMutproLook ? '#111827' : brand.tableHeaderTextHex,
         verticalAlign: 'middle' as const,
-        borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`,
+        borderBottom: isMutproLook ? `1px solid ${mutOrange}66` : `2px solid ${brand.tableBorderHex}`,
         ...(isMutproLook ? { padding: '8px 12px 16px' } : {}),
       };
   const listThumb = Math.round(80 * 1.1 * 1.1);
@@ -2227,7 +2227,7 @@ export default function YeniTeklifPage() {
                       </td>
                       {!isCompactMode && (
                         <td className="py-4 px-3" style={{ verticalAlign: 'middle' }}>
-                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, margin: '0 auto', border: '1px solid #e5e7eb', borderRadius: '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, margin: '0 auto', border: `1px solid ${isMutproLook ? `${mutOrange}66` : '#e5e7eb'}`, borderRadius: '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
