@@ -123,7 +123,7 @@ export default function YeniTeklifPage() {
   const mutRowLine = '#f0c4a0';
   const thStyle = {
         backgroundColor: isMutproLook ? 'transparent' : brand.tableHeaderBgHex,
-        color: isMutproLook ? mutOrange : brand.tableHeaderTextHex,
+        color: isMutproLook ? '#111827' : brand.tableHeaderTextHex,
         verticalAlign: 'middle' as const,
         borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`,
         ...(isMutproLook ? { padding: '8px 12px' } : {}),
