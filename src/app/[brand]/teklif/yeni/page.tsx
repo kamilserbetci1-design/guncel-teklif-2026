@@ -123,17 +123,18 @@ export default function YeniTeklifPage() {
   const mutRowLine = '#f0c4a0';
   const thStyle = isMutproLook
     ? {
-        backgroundColor: mutCream,
+        backgroundColor: 'transparent',
         color: mutNavy,
         verticalAlign: 'middle' as const,
-        borderBottom: `1px solid ${mutHair}`,
-        letterSpacing: '0.06em',
+        borderBottom: 'none',
+        letterSpacing: '0.08em',
         fontWeight: 700,
+        fontSize: '12px',
         textAlign: 'center' as const,
         padding: '0 12px',
-        height: '40px',
+        height: '36px',
         whiteSpace: 'nowrap' as const,
-        lineHeight: '40px',
+        lineHeight: '36px',
       }
     : {
         backgroundColor: brand.tableHeaderBgHex,
@@ -141,7 +142,7 @@ export default function YeniTeklifPage() {
         verticalAlign: 'middle' as const,
         borderBottom: `2px solid ${brand.tableBorderHex}`,
       };
-  const listThumb = Math.round(80 * 1.1);
+  const listThumb = isMutproLook ? 112 : Math.round(80 * 1.1);
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
   const brandCustomers = customers.filter((c) => c.brand_id === brandId);
 
@@ -1560,12 +1561,22 @@ export default function YeniTeklifPage() {
     const pushed: HTMLElement[] = [];
     const spacers: HTMLElement[] = [];
     const y = window.scrollY;
+    const savedWidth = source.style.width;
+    const savedMaxWidth = source.style.maxWidth;
+    const savedMinWidth = source.style.minWidth;
     try {
       const html2canvas = (await import('html2canvas')).default;
       const { jsPDF } = await import('jspdf');
       window.scrollTo(0, 0);
-      const width = source.offsetWidth;
-      const pageCssHeight = width * (279 / 194);
+      const captureWidth = Math.min(source.offsetWidth, 800);
+      source.style.width = `${captureWidth}px`;
+      source.style.maxWidth = `${captureWidth}px`;
+      source.style.minWidth = `${captureWidth}px`;
+      const width = captureWidth;
+      const marginX = 7;
+      const marginTop = 7;
+      const innerW = 196;
+      const pageCssHeight = width * ((297 - marginTop * 2) / innerW);
       source.querySelectorAll<HTMLImageElement>('img[data-pdf-photo]').forEach((img) => {
         const box = Number(img.getAttribute('data-pdf-photo')) || 0;
         const nw = img.naturalWidth;
@@ -1743,8 +1754,8 @@ export default function YeniTeklifPage() {
             cell.style.verticalAlign = 'middle';
             cell.style.whiteSpace = 'nowrap';
             cell.style.textAlign = cell.getAttribute('data-pdf-align') || 'center';
-            if (cell.style.height === '40px') {
-              cell.style.lineHeight = '40px';
+            if (cell.style.height === '40px' || cell.style.height === '36px') {
+              cell.style.lineHeight = cell.style.height;
               cell.style.paddingTop = '0';
               cell.style.paddingBottom = '0';
             }
@@ -1764,9 +1775,6 @@ export default function YeniTeklifPage() {
         },
       });
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-      const marginX = 8;
-      const marginTop = 8;
-      const innerW = 194;
       const sliceH = Math.floor(pageCssHeight * (canvas.width / width));
       const pageCanvas = document.createElement('canvas');
       const ctx = pageCanvas.getContext('2d');
@@ -1815,6 +1823,9 @@ export default function YeniTeklifPage() {
         delete node.dataset.pdfPush;
       });
       spacers.forEach((node) => node.remove());
+      source.style.width = savedWidth;
+      source.style.maxWidth = savedMaxWidth;
+      source.style.minWidth = savedMinWidth;
       window.scrollTo(0, y);
     }
   };
@@ -2190,16 +2201,16 @@ export default function YeniTeklifPage() {
           {items.length > 0 && viewMode === 'liste' && (
             <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: isMutproLook ? 'separate' : 'collapse', borderSpacing: isMutproLook ? '0 10px' : undefined, boxSizing: 'border-box' }}>
               <colgroup>
-                <col style={{ width: '40px' }} />
+                <col style={{ width: isMutproLook ? '48px' : '40px' }} />
                 {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
                 <col />
                 <col style={{ width: '56px' }} />
-                {!globalHidePrices && <col style={{ width: '128px' }} />}
-                {!globalHidePrices && <col style={{ width: '128px' }} />}
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '142px' : '128px' }} />}
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '148px' : '128px' }} />}
               </colgroup>
               <thead>
                 <tr>
-                  <th style={{ ...thStyle, textAlign: 'center', ...(isMutproLook ? { boxShadow: `inset 3px 0 0 ${mutOrange}` } : {}) }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>#</th>
+                  <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>#</th>
                   {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
@@ -2230,7 +2241,7 @@ export default function YeniTeklifPage() {
                     backgroundColor: '#fff',
                     borderTop: frameLine,
                     borderBottom: frameLine,
-                    borderLeft: side === 'start' ? frameLine : 'none',
+                    borderLeft: side === 'start' ? `3px solid ${mutOrange}` : 'none',
                     borderRight: side === 'end' ? frameLine : 'none',
                     borderTopLeftRadius: side === 'start' ? 8 : 0,
                     borderBottomLeftRadius: side === 'start' ? 8 : 0,
@@ -2240,7 +2251,7 @@ export default function YeniTeklifPage() {
                   const priceShown = !globalHidePrices;
                   return (
                     <tr key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ borderBottom: isMutproLook ? undefined : rowLine, backgroundColor: isMutproLook ? 'transparent' : (useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff')), breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <td className="py-5 px-3 text-center font-medium text-sm" style={{ verticalAlign: 'middle', ...frameEdge('start'), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontVariantNumeric: 'tabular-nums' } : {}) }}>
+                      <td className="py-5 px-3 text-center font-medium text-sm" style={{ verticalAlign: 'middle', ...frameEdge('start'), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>
                         {pIdx}
                       </td>
                       {!isCompactMode && (
@@ -2251,14 +2262,14 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle', ...frameEdge('mid') }}>
-                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
-                        <div className="font-semibold text-sm" style={isMutproLook ? { color: mutNavy } : undefined}>{item.name}</div>
-                        {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
-                        {hasNotes && <div className="quote-notes rich-content" style={{ marginTop: '8px', paddingTop: '6px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                        {item.manufacturer && <div style={{ fontSize: isMutproLook ? '13px' : '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                        <div className="font-semibold text-sm" style={isMutproLook ? { color: mutNavy, fontSize: '16px', lineHeight: 1.35 } : undefined}>{item.name}</div>
+                        {item.sku && <div className="text-gray-400 mt-0.5" style={{ fontSize: isMutproLook ? '12px' : '10px' }}>Ürün Kodu: {item.sku}</div>}
+                        {hasNotes && <div className="quote-notes rich-content" style={{ marginTop: '8px', paddingTop: '6px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
-                      <td className="py-5 px-3 text-center font-semibold text-sm" style={{ verticalAlign: 'middle', ...frameEdge(priceShown ? 'mid' : 'end'), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
-                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('mid'), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
-                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('end'), ...(isMutproLook ? { color: mutNavy, fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
+                      <td className="py-5 px-3 text-center font-semibold text-sm" style={{ verticalAlign: 'middle', ...frameEdge(priceShown ? 'mid' : 'end'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
+                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('mid'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
+                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('end'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={{ verticalAlign: 'middle', ...frameEdge('mid') }}>-</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={{ verticalAlign: 'middle', ...frameEdge('end') }}>-</td>}
                     </tr>
@@ -2403,8 +2414,8 @@ export default function YeniTeklifPage() {
           {isMutproLook ? (
             <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #e4dbd3', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <colgroup>
-                <col style={{ width: globalHidePrices ? '100%' : '56%' }} />
-                {!globalHidePrices && <col style={{ width: '44%' }} />}
+                <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
+                {!globalHidePrices && <col style={{ width: '50%' }} />}
               </colgroup>
               <tbody>
                 <tr>
