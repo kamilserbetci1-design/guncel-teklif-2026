@@ -44,6 +44,7 @@ export function readProposalProjectTerms(value: unknown): ProposalProjectTerms |
     const coverage = raw[key];
     if (coverage === 'included' || coverage === 'excluded') terms[key] = coverage;
   }
+  if (raw.job_tracked === true) terms.job_tracked = true;
   return terms;
 }
 

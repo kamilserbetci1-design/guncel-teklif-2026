@@ -88,6 +88,7 @@ export interface ProposalProjectTerms {
   installation?: ProposalServiceCoverage;
   shipping?: ProposalServiceCoverage;
   setup?: ProposalServiceCoverage;
+  job_tracked?: boolean;
 }
 
 export interface Proposal {

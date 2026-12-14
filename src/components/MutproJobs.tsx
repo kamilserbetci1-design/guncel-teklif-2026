@@ -6,6 +6,7 @@ import { OrderTracking } from '@/components/OrderTracking';
 import { stripHtml } from '@/components/RichEditor';
 import { foldedIncludes } from '@/lib/product-search';
 import { paymentTotal, readProposalPayments } from '@/lib/proposal-payments';
+import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
 import { useAppStore } from '@/lib/store';
 import { PAYMENT_TYPES, Proposal, STATUS_LABELS } from '@/lib/types';
@@ -41,6 +42,7 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
       orders.some((order) => order.brand_id === 'mutpro' &&
         (order.proposal_id ? order.proposal_id === proposal.id : order.proposal_no === proposal.proposal_no))));
   const proposal = jobs.find((job) => job.id === selectedId) || proposals.find((job) => job.brand_id === 'mutpro' && job.id === selectedId);
+  const pinned = proposals.filter((job) => job.brand_id === 'mutpro' && job.project_terms?.job_tracked);
   const results = useMemo(() => {
     const term = searched.trim();
     if (!term) return [];
@@ -57,7 +59,11 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
   async function bringQuote(job: Proposal) {
     setBringingId(job.id);
     try {
-      if (job.status !== 'approved') await updateProposal(job.id, { status: 'approved' });
+      const terms = { ...(readProposalProjectTerms(job.project_terms) || {}), job_tracked: true };
+      await updateProposal(job.id, {
+        ...(job.status === 'approved' ? {} : { status: 'approved' as const }),
+        project_terms: terms,
+      });
       setSelectedId(job.id);
       setTab('orders');
     } finally {
@@ -97,6 +103,19 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
         )}
         {proposal && <p className="mt-3 text-sm text-gray-700">Açık iş: <span className="font-medium">{proposalLabel(proposal)}</span></p>}
       </div>
+      {pinned.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {pinned.map((job) => {
+            const open = job.id === proposal?.id;
+            return (
+              <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
+                className={`rounded-lg px-4 py-2 text-left text-sm font-medium ${open ? 'bg-[#040023] text-white' : 'border border-gray-300 bg-white text-gray-900 hover:border-[#040023]'}`}>
+                {proposalLabel(job)}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {proposal && (
         <>
           <nav aria-label="İş ayrıntıları" className="flex gap-2 border-b">
