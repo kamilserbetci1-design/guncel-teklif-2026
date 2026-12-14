@@ -1558,6 +1558,7 @@ export default function YeniTeklifPage() {
     rememberPreparedBy(preparedBy);
     const source = printRef.current;
     const pushed: HTMLElement[] = [];
+    const spacers: HTMLElement[] = [];
     const y = window.scrollY;
     try {
       const html2canvas = (await import('html2canvas')).default;
@@ -1578,24 +1579,59 @@ export default function YeniTeklifPage() {
         const blocks = Array.from(source.querySelectorAll<HTMLElement>('.pdf-row, .print-keep')).filter(
           (node) => !node.parentElement?.closest('.pdf-row, .print-keep')
         );
+        const gap = 40;
         blocks.forEach((node) => {
           const rootTop = source.getBoundingClientRect().top;
-          const rect = node.getBoundingClientRect();
-          const top = rect.top - rootTop;
-          const height = rect.height;
-          if (height <= 0 || height >= pageCssHeight - 24) return;
+          const parts = node.tagName === 'TR'
+            ? Array.from(node.children).filter((el): el is HTMLElement => el instanceof HTMLElement)
+            : [node];
+          const rects = parts.map((el) => el.getBoundingClientRect());
+          const top = Math.min(...rects.map((rect) => rect.top)) - rootTop;
+          const bottom = Math.max(...rects.map((rect) => rect.bottom)) - rootTop;
+          const height = bottom - top;
+          if (height <= 0 || height >= pageCssHeight - gap) return;
           const pageStart = Math.floor(top / pageCssHeight) * pageCssHeight;
           const pageEnd = pageStart + pageCssHeight;
-          if (top + height > pageEnd - 24 && top > pageStart + 4) {
-            const shift = pageEnd - top + 24;
-            const current = parseFloat(node.style.marginTop || '0') || 0;
-            const already = Number(node.dataset.pdfPush || 0);
-            node.dataset.pdfPush = String(already + shift);
-            node.style.marginTop = `${current + shift}px`;
-            if (!pushed.includes(node)) pushed.push(node);
+          if (top + height <= pageEnd - gap || top <= pageStart + 4) return;
+          const shift = pageEnd - top + gap;
+          if (node.tagName === 'TR' && node.parentElement) {
+            const existing = node.previousElementSibling instanceof HTMLTableRowElement && node.previousElementSibling.classList.contains('pdf-page-gap')
+              ? node.previousElementSibling
+              : null;
+            const table = node.closest('table') as HTMLElement | null;
+            const extraSpacing = !existing && table?.style.borderCollapse === 'separate' ? 10 : 0;
+            const add = Math.max(1, Math.ceil(shift - extraSpacing));
+            let row = existing;
+            if (!row) {
+              row = document.createElement('tr');
+              row.className = 'pdf-page-gap';
+              const cell = document.createElement('td');
+              const span = Array.from(node.children).reduce((sum, child) => sum + ((child as HTMLTableCellElement).colSpan || 1), 0);
+              cell.colSpan = Math.max(1, span);
+              cell.style.padding = '0';
+              cell.style.border = 'none';
+              cell.style.background = 'transparent';
+              cell.style.lineHeight = '0';
+              cell.style.fontSize = '0';
+              row.appendChild(cell);
+              node.parentElement.insertBefore(row, node);
+              spacers.push(row);
+            }
+            const cell = row.querySelector('td');
+            const already = Number(row.dataset.pdfPush || 0);
+            const next = already + add;
+            row.dataset.pdfPush = String(next);
+            if (cell) cell.style.height = `${next}px`;
+            return;
           }
+          const current = parseFloat(node.style.marginTop || '0') || 0;
+          const already = Number(node.dataset.pdfPush || 0);
+          node.dataset.pdfPush = String(already + shift);
+          node.style.marginTop = `${current + shift}px`;
+          if (!pushed.includes(node)) pushed.push(node);
         });
       };
+      pushClearOfPageEnd();
       pushClearOfPageEnd();
       pushClearOfPageEnd();
       const headRow = source.querySelector('table.pdf-list-head tr');
@@ -1778,6 +1814,7 @@ export default function YeniTeklifPage() {
         node.style.marginTop = next > 0.5 ? `${next}px` : '';
         delete node.dataset.pdfPush;
       });
+      spacers.forEach((node) => node.remove());
       window.scrollTo(0, y);
     }
   };
