@@ -2134,7 +2134,7 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { borderLeft: `3px solid ${mutOrange}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                     <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
                       {rowCols}
                       <tbody>
@@ -2144,7 +2144,7 @@ export default function YeniTeklifPage() {
                       </td>
                       {!isCompactMode && (
                         <td className={isMutproLook ? '' : 'py-4 px-3'} style={mutCellPad}>
-                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: isMutproLook ? '1px solid #e4d3c4' : '1px solid #e5e7eb', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: isMutproLook ? 'none' : '1px solid #e5e7eb', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: `${thumb}px`, height: `${thumb}px`, objectFit: 'contain', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
