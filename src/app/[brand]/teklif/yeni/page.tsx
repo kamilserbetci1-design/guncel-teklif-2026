@@ -2080,12 +2080,12 @@ export default function YeniTeklifPage() {
                 <tbody>
                   <tr>
                     <td style={{ verticalAlign: 'top', padding: 0 }}>
-                      <img src={brand.logo} alt={brand.name} width={213} height={90} style={{ height: '90px', width: '213px', maxWidth: '213px', maxHeight: '90px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <img src={brand.logo} alt={brand.name} width={213} height={90} style={{ height: '90px', width: '213px', maxWidth: '213px', maxHeight: '90px', objectFit: 'contain', objectPosition: 'left top', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
                     <td style={{ padding: 0 }} />
                     <td style={{ verticalAlign: 'top', padding: 0, textAlign: 'right' }}>
-                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1.15, display: 'inline-block', marginRight: '-0.06em' }}>{proposalTitle}</div>
-                      <div style={{ marginTop: '4px', fontSize: '14px', fontWeight: 700, color: mutNavy }}>{proposalNo}</div>
+                      <div style={{ margin: '0 -0.06em 0 0', fontSize: '15px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1 }}>{proposalTitle}</div>
+                      <div style={{ marginTop: '3px', fontSize: '16px', fontWeight: 700, color: mutNavy, lineHeight: 1 }}>{proposalNo}</div>
                     </td>
                   </tr>
                 </tbody>
