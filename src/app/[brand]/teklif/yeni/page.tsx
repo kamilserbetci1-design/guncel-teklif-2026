@@ -2414,6 +2414,11 @@ export default function YeniTeklifPage() {
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
                       {automaticConditionList}
                     </div>
+                    <div style={{ marginTop: '18px', textAlign: 'left' }}>
+                      <p className="font-bold text-sm" style={{ margin: 0, color: mutNavy }}>{brand.fullName}</p>
+                      <p className="text-[10px]" style={{ margin: '2px 0 0', color: '#6b7280' }}>{brand.slogan}</p>
+                      {brand.qrUrl && <img src={brand.qrUrl} alt="QR" width={48} height={48} style={{ width: '48px', height: '48px', display: 'block', marginTop: '8px' }} crossOrigin="anonymous" />}
+                    </div>
                   </td>
                   {!globalHidePrices && (
                     <td style={{ verticalAlign: 'top', padding: '14px 18px' }}>
