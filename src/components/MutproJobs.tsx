@@ -177,7 +177,7 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
               const symbol = getCurrencySymbol(job.currency || 'TRY');
               return (
                 <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
-                  className={`flex min-h-64 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
+                  className={`flex min-h-64 w-60 flex-col rounded-lg border bg-[#f6eee4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
                   style={{ borderLeftWidth: 3, borderLeftColor: '#f97316' }}>
                   <span className="text-[10px] font-bold tracking-[0.14em] text-[#f97316]">{job.proposal_no || 'TEKLİF'}</span>
                   <span className={`mt-2 inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ring-black/10 ${state.className}`}>{state.label}</span>
@@ -428,7 +428,7 @@ function MovementList({ title, tone, rows, empty, money, busy, activeId, onEdit,
       {rows.length === 0 ? <p className="px-4 py-3 text-sm text-gray-500">{empty}</p> : (
         <ul className="text-sm">
           {rows.map((entry) => (
-            <li key={entry.id} className={`grid grid-cols-1 gap-2 border-t border-[#eee6de] px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_auto] sm:items-center ${activeId === entry.id ? 'bg-[#faf7f4]' : 'bg-white'}`}>
+            <li key={entry.id} className={`grid grid-cols-1 gap-2 border-t border-[#eee6de] px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_auto] sm:items-center ${activeId === entry.id ? 'bg-[#f6eee4]' : 'bg-white'}`}>
               <div className="min-w-0">
                 <p className="truncate font-medium text-gray-900">{entry.party}</p>
                 <p className="mt-0.5 text-xs text-gray-500">{ledgerDate(entry.date)} · {methodLabel(entry.method)}</p>

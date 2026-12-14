@@ -75,6 +75,11 @@
 .quote-notes span,
 .quote-notes li { font-size: 9px !important; line-height: 1.4; }
 .quote-notes { color: #6b7280; }
+.mut-notes,
+.mut-notes font,
+.mut-notes span,
+.mut-notes li { font-size: 11px !important; line-height: 1.45; }
+.mut-notes { color: #6b7280; }
 .rich-ce font[size="1"],
 .rich-ce font[size="2"] { font-size: 11px; }
 
