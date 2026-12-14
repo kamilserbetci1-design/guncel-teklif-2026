@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useRef, useState } from 'react';
 import { OrderTracking } from '@/components/OrderTracking';
 import { stripHtml } from '@/components/RichEditor';
 import { foldedIncludes } from '@/lib/product-search';
@@ -148,10 +148,17 @@ function methodLabel(method: string) {
   return JOB_PAYMENT_METHODS[method as keyof typeof JOB_PAYMENT_METHODS] || method || 'Yöntem yok';
 }
 
+type LedgerDraft = { party: string; date: string; amount: string; method: string; note: string };
+const emptyDraft: LedgerDraft = { party: '', date: '', amount: '', method: '', note: '' };
+
 function JobFinance({ proposal }: { proposal: Proposal }) {
   const updateProposal = useAppStore((state) => state.updateProposal);
   const currency = proposal.currency || 'TRY';
+  const formRef = useRef<HTMLFormElement>(null);
   const [direction, setDirection] = useState<'in' | 'out' | 'expense'>('in');
+  const [draft, setDraft] = useState<LedgerDraft>(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ledger = proposal.project_terms?.job_ledger || [];
@@ -169,34 +176,55 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     await updateProposal(proposal.id, { project_terms: terms });
   }
 
+  function clearDraft() {
+    setDraft(emptyDraft);
+    setEditingId(null);
+    setCopying(false);
+  }
+
+  function loadEntry(entry: JobLedgerEntry, mode: 'edit' | 'copy') {
+    setDirection(entry.direction);
+    setEditingId(mode === 'edit' ? entry.id : null);
+    setCopying(mode === 'copy');
+    setDraft({
+      party: entry.party,
+      date: entry.date,
+      amount: String(entry.amount),
+      method: entry.method,
+      note: entry.note,
+    });
+    setError('');
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   async function addMovement(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const amount = Number(fields.get('amount'));
-    const party = String(fields.get('party') || '').trim();
-    const date = String(fields.get('date') || '');
-    const method = String(fields.get('method') || '');
-    const note = String(fields.get('note') || '').trim();
+    const amount = Number(draft.amount);
+    const party = draft.party.trim();
+    const date = draft.date;
+    const method = draft.method;
+    const note = draft.note.trim();
     if (!party || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount > 0) || !method) {
       setError(direction === 'expense' ? 'Masraf, tarih, tutar ve yöntemi doldur.' : 'Taraf, tarih, tutar ve yöntemi doldur.');
       return;
     }
+    const exists = editingId != null && ledger.some((row) => row.id === editingId);
+    const nextEntry: JobLedgerEntry = {
+      id: exists && editingId ? editingId : crypto.randomUUID(),
+      direction,
+      date,
+      amount: Math.round(amount * 100) / 100,
+      method,
+      party,
+      note,
+    };
     setBusy(true);
     setError('');
     try {
-      await saveLedger([...ledger, {
-        id: crypto.randomUUID(),
-        direction,
-        date,
-        amount: Math.round(amount * 100) / 100,
-        method,
-        party,
-        note,
-      }]);
-      form.reset();
+      await saveLedger(exists ? ledger.map((row) => (row.id === nextEntry.id ? nextEntry : row)) : [...ledger, nextEntry]);
+      clearDraft();
     } catch {
-      setError('Ödeme kaydedilemedi.');
+      setError(exists ? 'Kayıt güncellenemedi.' : 'Kayıt kaydedilemedi.');
     } finally {
       setBusy(false);
     }
@@ -208,8 +236,9 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     setError('');
     try {
       await saveLedger(ledger.filter((entry) => entry.id !== id));
+      if (editingId === id) clearDraft();
     } catch {
-      setError('Ödeme silinemedi.');
+      setError('Kayıt silinemedi.');
     } finally {
       setBusy(false);
     }
@@ -257,38 +286,55 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
           <button type="button" onClick={() => setDirection('out')} className={`rounded-lg px-4 py-2 text-sm font-medium ${direction === 'out' ? 'bg-orange-600 text-white' : 'border border-gray-300 text-gray-700'}`}>Ödeme yap</button>
           <button type="button" onClick={() => setDirection('expense')} className={`rounded-lg px-4 py-2 text-sm font-medium ${direction === 'expense' ? 'bg-rose-700 text-white' : 'border border-gray-300 text-gray-700'}`}>Masraf ekle</button>
         </div>
-        <form onSubmit={addMovement}>
+        {(editingId || copying) && (
+          <p className="text-sm font-medium text-[#040023]">{editingId ? 'Bu kaydı düzenliyorsun.' : 'Kopya hazır. Tutarı veya tarihi değiştirip kaydet.'}</p>
+        )}
+        <form ref={formRef} onSubmit={addMovement}>
           <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="text-sm">{direction === 'in' ? 'Kimden' : direction === 'expense' ? 'Masraf' : 'Kime'}<input className={field} name="party" maxLength={200} placeholder={direction === 'expense' ? 'Kredi kartı komisyonu' : undefined} required /></label>
-            <label className="text-sm">Tarih<input className={field} type="date" name="date" required /></label>
-            <label className="text-sm">Tutar ({currency})<input className={field} type="number" min="0.01" step="0.01" name="amount" required /></label>
+            <label className="text-sm">{direction === 'in' ? 'Kimden' : direction === 'expense' ? 'Masraf' : 'Kime'}
+              <input className={field} name="party" maxLength={200} placeholder={direction === 'expense' ? 'Kredi kartı komisyonu' : undefined} value={draft.party} onChange={(event) => setDraft((current) => ({ ...current, party: event.target.value }))} required />
+            </label>
+            <label className="text-sm">Tarih
+              <input className={field} type="date" name="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} required />
+            </label>
+            <label className="text-sm">Tutar ({currency})
+              <input className={field} type="number" min="0.01" step="0.01" name="amount" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} required />
+            </label>
             <label className="text-sm">Yöntem
-              <select className={field} name="method" required defaultValue="">
+              <select className={field} name="method" required value={draft.method} onChange={(event) => setDraft((current) => ({ ...current, method: event.target.value }))}>
                 <option value="" disabled>Yöntem seçin</option>
                 {Object.entries(JOB_PAYMENT_METHODS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
-            <label className="text-sm sm:col-span-2 xl:col-span-3">Açıklama<input className={field} name="note" maxLength={500} /></label>
-            <button className={`${button} self-end`} type="submit">{direction === 'in' ? 'Ödemeyi al' : direction === 'expense' ? 'Masrafı kaydet' : 'Ödemeyi kaydet'}</button>
+            <label className="text-sm sm:col-span-2 xl:col-span-3">Açıklama
+              <input className={field} name="note" maxLength={500} value={draft.note} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} />
+            </label>
+            <div className="flex items-end gap-2">
+              <button className={`${button} self-end`} type="submit">{editingId ? 'Güncelle' : copying ? 'Kopyayı kaydet' : direction === 'in' ? 'Ödemeyi al' : direction === 'expense' ? 'Masrafı kaydet' : 'Ödemeyi kaydet'}</button>
+              {(editingId || copying) && <button type="button" className="self-end rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700" onClick={clearDraft}>Vazgeç</button>}
+            </div>
           </fieldset>
         </form>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="grid gap-4 lg:grid-cols-3">
-          <MovementList title="Alınan ödemeler" rows={received} empty="Henüz alınan ödeme yok." money={money} busy={busy} onRemove={removeMovement} />
-          <MovementList title="Yapılan ödemeler" rows={spentRows} empty="Henüz yapılan ödeme yok." money={money} busy={busy} onRemove={removeMovement} />
-          <MovementList title="Masraflar" rows={expenseRows} empty="Henüz masraf yok." money={money} busy={busy} onRemove={removeMovement} />
+          <MovementList title="Alınan ödemeler" rows={received} empty="Henüz alınan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
+          <MovementList title="Yapılan ödemeler" rows={spentRows} empty="Henüz yapılan ödeme yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
+          <MovementList title="Masraflar" rows={expenseRows} empty="Henüz masraf yok." money={money} busy={busy} activeId={editingId} onEdit={(entry) => loadEntry(entry, 'edit')} onCopy={(entry) => loadEntry(entry, 'copy')} onRemove={removeMovement} />
         </div>
       </section>
     </div>
   );
 }
 
-function MovementList({ title, rows, empty, money, busy, onRemove }: {
+function MovementList({ title, rows, empty, money, busy, activeId, onEdit, onCopy, onRemove }: {
   title: string;
   rows: JobLedgerEntry[];
   empty: string;
   money: (amount: number) => string;
   busy: boolean;
+  activeId: string | null;
+  onEdit: (entry: JobLedgerEntry) => void;
+  onCopy: (entry: JobLedgerEntry) => void;
   onRemove: (id: string) => void;
 }) {
   return (
@@ -297,14 +343,18 @@ function MovementList({ title, rows, empty, money, busy, onRemove }: {
       {rows.length === 0 ? <p className="mt-2 text-sm text-gray-600">{empty}</p> : (
         <ul className="mt-2 divide-y text-sm">
           {rows.map((entry) => (
-            <li key={entry.id} className="flex items-start justify-between gap-3 py-2">
+            <li key={entry.id} className={`flex items-start justify-between gap-3 py-2 ${activeId === entry.id ? 'bg-[#faf7f4]' : ''}`}>
               <span>
                 <span className="font-medium">{entry.party}</span>
                 <span className="mt-0.5 block text-xs text-gray-500">{entry.date} · {methodLabel(entry.method)}{entry.note ? ` · ${entry.note}` : ''}</span>
               </span>
-              <span className="flex items-center gap-3">
+              <span className="flex shrink-0 flex-col items-end gap-1">
                 <span className="font-medium">{money(entry.amount)}</span>
-                <button type="button" disabled={busy} className="text-red-700 disabled:opacity-50" onClick={() => onRemove(entry.id)}>Sil</button>
+                <span className="flex gap-2 text-xs">
+                  <button type="button" disabled={busy} className="text-[#040023] disabled:opacity-50" onClick={() => onEdit(entry)}>Düzenle</button>
+                  <button type="button" disabled={busy} className="text-[#040023] disabled:opacity-50" onClick={() => onCopy(entry)}>Kopyala</button>
+                  <button type="button" disabled={busy} className="text-red-700 disabled:opacity-50" onClick={() => onRemove(entry.id)}>Sil</button>
+                </span>
               </span>
             </li>
           ))}
