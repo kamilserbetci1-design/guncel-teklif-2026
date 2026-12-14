@@ -1701,6 +1701,7 @@ export default function YeniTeklifPage() {
             cell.style.boxSizing = 'border-box';
             cell.style.width = `${w}px`;
             cell.style.maxWidth = `${w}px`;
+            if (!cell.style.verticalAlign) cell.style.verticalAlign = 'middle';
           });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
@@ -2143,21 +2144,21 @@ export default function YeniTeklifPage() {
             {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, zIndex: 2, pointerEvents: 'none' }} />}
             <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
               <colgroup>
-                <col style={{ width: isMutproLook ? '52px' : '40px' }} />
+                <col style={{ width: isMutproLook ? '48px' : '40px' }} />
                 {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
                 <col />
-                <col style={{ width: isMutproLook ? '88px' : '56px' }} />
-                {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
-                {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
+                <col style={{ width: isMutproLook ? '60px' : '56px' }} />
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '120px' : '128px' }} />}
+                {!globalHidePrices && <col style={{ width: isMutproLook ? '148px' : '128px' }} />}
               </colgroup>
               <thead>
                 <tr>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>#</th>
                   {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
-                  <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
+                  <th style={{ ...thStyle, textAlign: 'center', ...(isMutproLook ? { paddingLeft: 4, paddingRight: 4 } : {}) }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
                   {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center', letterSpacing: isMutproLook ? '0.04em' : undefined }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center', letterSpacing: isMutproLook ? '0.04em' : undefined }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center', letterSpacing: isMutproLook ? '0.04em' : undefined, ...(isMutproLook ? { paddingRight: 32 } : {}) }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
                 </tr>
               </thead>
             </table>
@@ -2165,12 +2166,12 @@ export default function YeniTeklifPage() {
                 {(() => { let pIdx = 0; return items.map((item, idx) => {
                   const rowCols = (
                     <colgroup>
-                      <col style={{ width: isMutproLook ? '52px' : '40px' }} />
+                      <col style={{ width: isMutproLook ? '48px' : '40px' }} />
                       {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
                       <col />
-                      <col style={{ width: isMutproLook ? '88px' : '56px' }} />
-                      {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
-                      {!globalHidePrices && <col style={{ width: isMutproLook ? '156px' : '128px' }} />}
+                      <col style={{ width: isMutproLook ? '60px' : '56px' }} />
+                      {!globalHidePrices && <col style={{ width: isMutproLook ? '120px' : '128px' }} />}
+                      {!globalHidePrices && <col style={{ width: isMutproLook ? '148px' : '128px' }} />}
                     </colgroup>
                   );
                   if (item.type === 'section') {
@@ -2198,25 +2199,27 @@ export default function YeniTeklifPage() {
                       {rowCols}
                       <tbody>
                     <tr style={{ borderBottom: isMutproLook ? 'none' : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: isMutproLook || useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff') }}>
-                      <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-medium text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px' } : {}) }}>
+                      <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-medium text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px', verticalAlign: 'top', padding: `${14 + Math.round((thumb - 12) / 2)}px 4px 14px` } : {}) }}>
                         {isMutproLook ? String(pIdx).padStart(2, '0') : pIdx}
                       </td>
                       {!isCompactMode && (
-                        <td className={isMutproLook ? '' : 'py-4 px-3'} style={mutCellPad}>
+                        <td className={isMutproLook ? '' : 'py-4 px-3'} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { verticalAlign: 'top' } : {}) }}>
                           <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: '1px solid #e0d8d0', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: `${thumb}px`, height: `${thumb}px`, objectFit: 'contain', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
                       )}
-                      <td className={isMutproLook ? '' : 'py-5 px-3'} style={mutCellPad}>
+                      <td className={isMutproLook ? '' : 'py-5 px-3'} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { verticalAlign: 'top' } : {}) }}>
+                        <div style={isMutproLook ? { minHeight: thumb, display: 'flex', flexDirection: 'column', justifyContent: 'center' } : undefined}>
                         {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                         <div className={isMutproLook ? '' : 'font-semibold text-sm'} style={isMutproLook ? { fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.3 } : undefined}>{item.name}</div>
                         {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
+                        </div>
                         {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
-                      <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-semibold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 600, fontSize: '14px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
-                      {!isHidden && <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-right font-bold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontSize: '14px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
-                      {!isHidden && <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-right font-bold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { color: mutNavy, fontWeight: 800, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
+                      <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-center font-semibold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { padding: `${14 + Math.round((thumb - 14) / 2)}px 4px 14px`, verticalAlign: 'top', color: mutNavy, fontWeight: 600, fontSize: '14px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
+                      {!isHidden && <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-right font-bold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { padding: `${14 + Math.round((thumb - 14) / 2)}px 12px 14px`, verticalAlign: 'top', color: mutNavy, fontWeight: 700, fontSize: '14px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
+                      {!isHidden && <td className={`${isMutproLook ? '' : 'py-5 px-3'} text-right font-bold text-sm`} style={{ ...(mutCellPad || {}), ...(isMutproLook ? { padding: `${14 + Math.round((thumb - 16) / 2)}px 32px 14px 12px`, verticalAlign: 'top', color: mutNavy, fontWeight: 800, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={mutCellPad}>-</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={mutCellPad}>-</td>}
                     </tr>
