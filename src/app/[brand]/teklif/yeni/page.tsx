@@ -2403,13 +2403,12 @@ export default function YeniTeklifPage() {
           {isMutproLook ? (
             <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #e4dbd3', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <colgroup>
-                <col style={{ width: globalHidePrices ? '64%' : '38%' }} />
-                {!globalHidePrices && <col style={{ width: '36%' }} />}
-                <col style={{ width: globalHidePrices ? '36%' : '26%' }} />
+                <col style={{ width: globalHidePrices ? '100%' : '56%' }} />
+                {!globalHidePrices && <col style={{ width: '44%' }} />}
               </colgroup>
               <tbody>
                 <tr>
-                  <td style={{ verticalAlign: 'top', padding: '16px 18px', borderRight: '1px solid #e4dbd3', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                  <td style={{ verticalAlign: 'top', padding: '16px 18px', borderRight: globalHidePrices ? undefined : '1px solid #e4dbd3', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
                     <div className="leading-relaxed rich-content">
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
@@ -2417,21 +2416,10 @@ export default function YeniTeklifPage() {
                     </div>
                   </td>
                   {!globalHidePrices && (
-                    <td style={{ verticalAlign: 'top', padding: '14px 16px', borderRight: '1px solid #e4dbd3' }}>
+                    <td style={{ verticalAlign: 'top', padding: '14px 18px' }}>
                       {previewTotalsInner}
                     </td>
                   )}
-                  <td style={{ verticalAlign: 'top', textAlign: 'right', padding: '16px 16px', fontSize: '10px', color: '#6b7280' }}>
-                    {preparedBy && (
-                      <div style={{ marginBottom: '12px' }}>
-                        <p style={{ margin: '0 0 8px', fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange }}>Teklifi Hazırlayan</p>
-                        <p className="text-xs font-bold" style={{ color: mutNavy }}>{preparedBy}</p>
-                      </div>
-                    )}
-                    <p className="font-bold text-sm" style={{ color: mutNavy }}>{brand.fullName}</p>
-                    <p className="text-[10px]">{brand.slogan}</p>
-                    {brand.qrUrl && <div style={{ marginTop: '8px' }}><img src={brand.qrUrl} alt="QR" width={48} height={48} style={{ width: '48px', height: '48px', display: 'inline-block' }} crossOrigin="anonymous" /></div>}
-                  </td>
                 </tr>
               </tbody>
             </table>
