@@ -2099,13 +2099,8 @@ export default function YeniTeklifPage() {
                       </div>
                     </td>
                     <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'top', padding: 0 }}>
-                      <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
-                        <colgroup>
-                          <col style={{ width: '30%' }} />
-                          <col style={{ width: '32%' }} />
-                          <col style={{ width: '38%' }} />
-                        </colgroup>
+                    <td style={{ verticalAlign: 'top', padding: 0, textAlign: 'right' }}>
+                      <table style={{ display: 'inline-table', width: 'auto', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <tbody>
                           <tr>
                             {[
@@ -2113,9 +2108,9 @@ export default function YeniTeklifPage() {
                               ['Geçerlilik', isoToTrDate(validityDate)],
                               ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
                             ].map(([label, value], index, list) => (
-                              <td key={label} style={{ padding: index === list.length - 1 ? 0 : '0 12px 0 0', textAlign: index === list.length - 1 ? 'right' : 'left', verticalAlign: 'top' }}>
-                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', whiteSpace: 'nowrap', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
-                                <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{value}</div>
+                              <td key={label} style={{ padding: index === list.length - 1 ? 0 : '0 28px 0 0', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
+                                <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2 }}>{value}</div>
                               </td>
                             ))}
                           </tr>
