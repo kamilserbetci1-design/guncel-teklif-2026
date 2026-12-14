@@ -1647,6 +1647,17 @@ export default function YeniTeklifPage() {
               }
             }
           });
+          const liveStripes = Array.from(source.querySelectorAll<HTMLElement>('[data-row-stripe]'));
+          doc.querySelectorAll<HTMLElement>('[data-row-stripe]').forEach((stripe, i) => {
+            const h = liveStripes[i]?.parentElement?.offsetHeight || stripe.parentElement?.offsetHeight || 0;
+            if (!h) return;
+            stripe.style.top = '0px';
+            stripe.style.bottom = 'auto';
+            stripe.style.left = '0px';
+            stripe.style.width = '3px';
+            stripe.style.height = `${h}px`;
+            stripe.style.backgroundColor = '#f97316';
+          });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
             const colW = col ? parseFloat(col.style.width || '0') : 0;
@@ -2134,7 +2145,8 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { position: 'relative', borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, pointerEvents: 'none' }} />}
                     <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
                       {rowCols}
                       <tbody>
