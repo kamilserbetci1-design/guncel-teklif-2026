@@ -126,7 +126,7 @@ export default function YeniTeklifPage() {
         color: isMutproLook ? '#111827' : brand.tableHeaderTextHex,
         verticalAlign: 'middle' as const,
         borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`,
-        ...(isMutproLook ? { padding: '8px 12px' } : {}),
+        ...(isMutproLook ? { padding: '8px 12px 16px' } : {}),
       };
   const listThumb = Math.round(80 * 1.1 * 1.1);
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
@@ -1672,10 +1672,10 @@ export default function YeniTeklifPage() {
             node.style.breakInside = 'auto';
             node.style.pageBreakInside = 'auto';
             if (node.src.includes('mutpro-mavi-logo')) {
-              node.style.height = '72px';
-              node.style.width = '170px';
-              node.style.maxHeight = '72px';
-              node.style.maxWidth = '170px';
+              node.style.height = '90px';
+              node.style.width = '213px';
+              node.style.maxHeight = '90px';
+              node.style.maxWidth = '213px';
             }
             if (node.src.includes('myikas.com')) {
               node.style.height = '52px';
@@ -2077,11 +2077,11 @@ export default function YeniTeklifPage() {
                 </colgroup>
                 <tbody>
                   <tr>
-                    <td style={{ verticalAlign: 'middle', padding: 0 }}>
-                      <img src={brand.logo} alt={brand.name} width={170} height={72} style={{ height: '72px', width: '170px', maxWidth: '170px', maxHeight: '72px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    <td style={{ verticalAlign: 'top', padding: 0 }}>
+                      <img src={brand.logo} alt={brand.name} width={213} height={90} style={{ height: '90px', width: '213px', maxWidth: '213px', maxHeight: '90px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
                     <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'middle', padding: 0, textAlign: 'right' }}>
+                    <td style={{ verticalAlign: 'top', padding: 0, textAlign: 'right' }}>
                       <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1.15, display: 'inline-block', marginRight: '-0.06em' }}>{proposalTitle}</div>
                       <div style={{ marginTop: '4px', fontSize: '14px', fontWeight: 700, color: mutNavy }}>{proposalNo}</div>
                     </td>
@@ -2232,9 +2232,9 @@ export default function YeniTeklifPage() {
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle' }}>
                         {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                        {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px]'} text-gray-400`} style={{ marginBottom: '2px' }}>Ürün Kodu: {item.sku}</div>}
                         <div className={`font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={isMutproLook ? { fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
-                        {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px]'} text-gray-400 mt-0.5`}>Ürün Kodu: {item.sku}</div>}
-                        {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: '8px', paddingTop: '6px', borderTop: '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                        {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
                       <td className={`py-5 px-3 text-center font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{item.quantity}</td>
                       {!isHidden && <td className={`py-5 px-3 text-right font-bold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
