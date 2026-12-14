@@ -126,7 +126,7 @@ export default function YeniTeklifPage() {
         backgroundColor: mutCream,
         color: mutNavy,
         verticalAlign: 'middle' as const,
-        borderBottom: `2px solid ${mutOrange}`,
+        borderBottom: `1px solid ${mutHair}`,
         letterSpacing: '0.05em',
         fontWeight: 700,
         padding: '16px 16px',
@@ -1978,7 +1978,7 @@ export default function YeniTeklifPage() {
         <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
-            <div className="mb-6 pb-4" style={{ borderBottom: `1px solid ${mutOrange}` }}>
+            <div className="mb-6 pb-4" style={{ borderBottom: `1px solid ${mutHair}` }}>
               <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
@@ -2421,6 +2421,12 @@ export default function YeniTeklifPage() {
           </div>
         </div>
         <div className="flex gap-2 w-full sm:w-auto flex-wrap [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
+          {brandId === 'mutpro' && editingProposal?.brand_id === 'mutpro' && (
+            <button onClick={() => router.push(`/mutpro/is-takip?teklif=${encodeURIComponent(editingProposal.id)}`)}
+              className="bg-[#040023] px-4 py-2 rounded-lg text-sm font-bold text-white flex items-center gap-2">
+              <ClipboardList className="w-4 h-4" /> İş Takip
+            </button>
+          )}
           <button onClick={createLabel} className="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-purple-700"><Truck className="w-4 h-4" /> Etiket Oluştur</button>
           <button onClick={createSevkIrsaliyesi} className="bg-rose-700 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-rose-800" title="Teklifteki ürünlerden sevk irsaliyesi oluştur"><ClipboardList className="w-4 h-4" /> Sevk İrsaliyesi</button>
           <button onClick={() => setIsPrintMode(true)} className="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-gray-900"><Eye className="w-4 h-4" /> Önizle</button>
