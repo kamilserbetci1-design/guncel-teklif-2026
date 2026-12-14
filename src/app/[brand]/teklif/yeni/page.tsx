@@ -124,7 +124,7 @@ export default function YeniTeklifPage() {
   const mutRowLine = '#f0c4a0';
   const thStyle = isMutproLook
     ? {
-        backgroundColor: '#ffffff',
+        backgroundColor: mutPaper,
         color: mutNavy,
         verticalAlign: 'middle' as const,
         borderBottom: 'none',
@@ -143,7 +143,7 @@ export default function YeniTeklifPage() {
         borderBottom: `2px solid ${brand.tableBorderHex}`,
       };
   const headEdge = (side: 'start' | 'mid' | 'end') => isMutproLook ? {
-    backgroundColor: '#ffffff',
+    backgroundColor: mutPaper,
     borderTop: '1px solid #e4dbd3',
     borderBottom: '1px solid #e4dbd3',
     borderLeft: side === 'start' ? `3px solid ${mutOrange}` : 'none',
@@ -1664,7 +1664,7 @@ export default function YeniTeklifPage() {
         scale: 2,
         useCORS: true,
         logging: false,
-        backgroundColor: isMutproLook ? mutPaper : '#ffffff',
+        backgroundColor: '#ffffff',
         scrollX: 0,
         scrollY: 0,
         windowWidth: Math.max(document.documentElement.clientWidth, width),
@@ -1789,7 +1789,7 @@ export default function YeniTeklifPage() {
       while (offset < canvas.height - 1) {
         const h = Math.min(sliceH, canvas.height - offset);
         pageCanvas.height = h;
-        ctx.fillStyle = isMutproLook ? mutPaper : '#ffffff';
+        ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
         if (page) pdf.addPage();
@@ -1926,7 +1926,7 @@ export default function YeniTeklifPage() {
   };
 
   const previewTotalsInner = !globalHidePrices ? (
-              <div style={isMutproLook ? { backgroundColor: '#ffffff', border: '1px solid #e4dbd3', borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+              <div style={isMutproLook ? { backgroundColor: mutPaper, border: '1px solid #e4dbd3', borderRadius: '8px', padding: '12px 16px 10px', width: 'max-content', maxWidth: '100%', marginLeft: 'auto', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
               <table style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
@@ -2079,10 +2079,10 @@ export default function YeniTeklifPage() {
         </div>
 
         <div className="overflow-x-auto -mx-1 sm:mx-0 print:overflow-visible">
-        <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]" style={isMutproLook ? { backgroundColor: mutPaper } : undefined}>
+        <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
-            <div style={{ border: '1px solid #e4dbd3', borderRadius: '10px 10px 0 0', padding: '14px 16px 12px', marginBottom: '10px', backgroundColor: '#ffffff' }}>
+            <div style={{ border: '1px solid #e4dbd3', borderRadius: '10px 10px 0 0', padding: '14px 16px 12px', marginBottom: '10px', backgroundColor: mutPaper }}>
               <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
@@ -2162,7 +2162,7 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           {isMutproLook ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box', marginBottom: '6px' }}>
-              <div style={{ padding: '16px 20px', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutPaper, borderRadius: '8px', border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Müşteri</div>
                 {customerName && stripHtml(customerName) !== '-' ? (
                   <div className="text-sm font-bold" style={{ color: mutNavy }} dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} />
@@ -2173,7 +2173,7 @@ export default function YeniTeklifPage() {
                 {customerCity?.trim() && customerCity.trim() !== '-' && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
                 {customerAddress?.trim() && customerAddress.trim() !== '-' && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
               </div>
-              <div style={{ padding: '16px 20px', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
+              <div style={{ padding: '16px 20px', backgroundColor: mutPaper, borderRadius: '8px', border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
                 <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Proje</div>
                 <div className="text-sm font-bold" style={{ color: mutNavy }}>{projectName || '-'}</div>
                 {previewProjectTerms}
@@ -2223,7 +2223,7 @@ export default function YeniTeklifPage() {
                     const colCount = (!isCompactMode ? 1 : 0) + (!globalHidePrices ? 2 : 0) + 3;
                     return (
                       <tr key={item.id} className="pdf-row" style={{ borderBottom: isMutproLook ? undefined : `2px solid ${brand.tableBorderHex}`, backgroundColor: isMutproLook ? 'transparent' : brand.tableHeaderBgHex + '22' }}>
-                        <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm uppercase tracking-wide" style={isMutproLook ? { color: mutNavy, letterSpacing: '0.08em', backgroundColor: '#ffffff', border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, borderRadius: '8px' } : { color: '#374151' }}>{item.name}</td>
+                        <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm uppercase tracking-wide" style={isMutproLook ? { color: mutNavy, letterSpacing: '0.08em', backgroundColor: mutPaper, border: '1px solid #e4dbd3', borderLeft: `3px solid ${mutOrange}`, borderRadius: '8px' } : { color: '#374151' }}>{item.name}</td>
                       </tr>
                     );
                   }
@@ -2237,7 +2237,7 @@ export default function YeniTeklifPage() {
                   const rowLine = isMutproLook ? `1px solid ${mutHair}` : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`);
                   const frameLine = '1px solid #e4dbd3';
                   const frameEdge = (side: 'start' | 'mid' | 'end') => isMutproLook ? {
-                    backgroundColor: '#fff',
+                    backgroundColor: mutPaper,
                     borderTop: frameLine,
                     borderBottom: frameLine,
                     borderLeft: side === 'start' ? `3px solid ${mutOrange}` : 'none',
@@ -2307,7 +2307,7 @@ export default function YeniTeklifPage() {
                             <div style={{ position: 'absolute', left: 0, bottom: 0, backgroundColor: mutNavy, color: '#fff', fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums', padding: '3px 7px', borderRadius: '4px' }}>{no}</div>
                           </div>
                         </td>
-                        <td style={{ verticalAlign: 'middle', backgroundColor: '#ffffff', padding: '14px 16px' }}>
+                        <td style={{ verticalAlign: 'middle', backgroundColor: mutPaper, padding: '14px 16px' }}>
                           {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
