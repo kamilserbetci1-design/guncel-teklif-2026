@@ -1979,15 +1979,15 @@ export default function YeniTeklifPage() {
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ width: '50%', verticalAlign: 'top', padding: '14px 24px 0 0' }}>
-                      <div style={{ fontSize: '11px', lineHeight: 1.6, color: '#6b7280' }}>
+                    <td style={{ width: '50%', verticalAlign: 'top', padding: '18px 24px 0 0' }}>
+                      <div style={{ fontSize: '14px', lineHeight: 1.6, color: '#6b7280' }}>
                         {brand.address.map((line, i) => <div key={i}>{line}</div>)}
                         {(brand.phone || brand.email) && <div>{[brand.phone, brand.email].filter(Boolean).join(' • ')}</div>}
                         {brand.website && <div style={{ fontWeight: 600, color: mutNavy }}>{brand.website}</div>}
                       </div>
                     </td>
-                    <td style={{ width: '50%', verticalAlign: 'top', padding: '14px 0 0' }}>
-                      <table style={{ marginLeft: 'auto', borderCollapse: 'collapse', fontSize: '11px', lineHeight: 1.6 }}>
+                    <td style={{ width: '50%', verticalAlign: 'top', padding: '18px 0 0' }}>
+                      <table style={{ marginLeft: 'auto', borderCollapse: 'collapse', fontSize: '14px', lineHeight: 1.6 }}>
                         <tbody>
                           {[
                             ['Teklif No', proposalNo],
@@ -1996,7 +1996,7 @@ export default function YeniTeklifPage() {
                             ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
                           ].map(([label, value]) => (
                             <tr key={label}>
-                              <td style={{ padding: '0 14px 0 0', textAlign: 'right', color: '#9ca3af', fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</td>
+                              <td style={{ padding: '0 18px 0 0', textAlign: 'right', color: '#9ca3af', fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</td>
                               <td style={{ padding: 0, textAlign: 'right', color: mutNavy, fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</td>
                             </tr>
                           ))}
