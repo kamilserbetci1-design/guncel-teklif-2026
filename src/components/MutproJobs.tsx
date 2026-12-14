@@ -13,12 +13,35 @@ import { JobLedgerEntry, Proposal, STATUS_LABELS } from '@/lib/types';
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const button = 'rounded-lg bg-[#040023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
 
+function quoteFigures(job: Proposal) {
+  const lines = (job.items || []).filter((item) => item && item.type !== 'section');
+  const sub = lines.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
+  const percent = job.discount_type === 'percent' ? Math.min(Math.max(Number(job.discount_percent) || 0, 0), 100) : 0;
+  const discount = percent > 0
+    ? sub * percent / 100
+    : Math.min(Math.max(sub, 0), Math.max(Number(job.discount_value) || 0, 0));
+  const net = Math.max(0, sub - discount);
+  const fromLines = job.include_vat === false ? net : net * 1.2;
+  const stored = Number(job.total) || 0;
+  const beforeDiscount = job.include_vat === false ? sub : sub * 1.2;
+  const close = (left: number, right: number) => Math.abs(left - right) < 1;
+  let charge = stored;
+  if (!(stored > 0)) charge = fromLines;
+  else if (discount > 0 && close(stored, beforeDiscount) && !close(stored, fromLines)) charge = fromLines;
+  else if (stored + 1 < fromLines) charge = fromLines;
+  return {
+    discount: Math.round(discount * 100) / 100,
+    charge: Math.round(charge * 100) / 100,
+  };
+}
+
 function chargedTotal(job: Proposal) {
-  return Number(job.total) || 0;
+  return quoteFigures(job).charge;
 }
 
 function vatNote(job: Proposal) {
-  return job.include_vat === false ? 'KDV hariç' : 'KDV dahil';
+  const vat = job.include_vat === false ? 'KDV hariç' : 'KDV dahil';
+  return quoteFigures(job).discount > 0 ? `${vat} · iskonto düşüldü` : vat;
 }
 
 function proposalLabel(job: Proposal) {
@@ -168,7 +191,8 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
   const collected = received.reduce((sum, entry) => sum + entry.amount, 0);
   const spent = spentRows.reduce((sum, entry) => sum + entry.amount, 0);
   const expenses = expenseRows.reduce((sum, entry) => sum + entry.amount, 0);
-  const total = chargedTotal(proposal);
+  const figures = quoteFigures(proposal);
+  const total = figures.charge;
   const money = (amount: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
 
   async function saveLedger(next: JobLedgerEntry[]) {
@@ -254,6 +278,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
   ];
   const context = [
     [`Teklif toplamı (${vatNote(proposal)})`, money(total)],
+    ...(figures.discount > 0 ? [['Genel iskonto', `−${money(figures.discount)}`] as [string, string]] : []),
     ['Kalan alacak', money(total - collected)],
     ['Kasada kalan', money(cashLeft)],
   ];
@@ -271,7 +296,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
             </div>
           ))}
         </div>
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {context.map(([label, value]) => (
             <div key={label} className="rounded-xl border bg-white px-4 py-3">
               <dt className="text-xs text-gray-500">{label}</dt>
