@@ -2383,7 +2383,7 @@ export default function YeniTeklifPage() {
           )}
 
           {isMutproLook ? (
-            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: `4px solid ${mutOrange}`, borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <colgroup>
                 <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
                 {!globalHidePrices && <col style={{ width: '50%' }} />}
