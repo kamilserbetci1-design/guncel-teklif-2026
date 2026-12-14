@@ -86,3 +86,11 @@
 /* Kargo etiketi içerik listesi — sütunlar arası madde bölünmesin */
 .rich-content li { break-inside: avoid; -webkit-column-break-inside: avoid; }
 .rich-content ul { margin-top: 0; margin-bottom: 0; }
+.mut-terms.rich-content,
+.mut-terms.rich-content ul,
+.mut-terms.rich-content ol,
+.mut-terms.rich-content li { text-align: left; }
+.mut-terms.rich-content ul,
+.mut-terms.rich-content ol { list-style-position: inside; padding-left: 0; margin-left: 0; }
+.mut-totals > tbody > tr > td:first-child:not([colspan]) { padding-right: 36px !important; }
+.mut-totals > tbody > tr > td:last-child { text-align: right; padding-right: 0 !important; }

@@ -1911,7 +1911,7 @@ export default function YeniTeklifPage() {
 
   const previewTotalsTable = (
               <>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
+              <table className={isMutproLook ? 'mut-totals' : undefined} style={{ width: isMutproLook ? 'auto' : '100%', marginLeft: isMutproLook ? 'auto' : undefined, borderCollapse: 'collapse', fontSize: isMutproLook ? '13px' : '14px', fontVariantNumeric: 'tabular-nums' }}>
                 <tbody>
                   <tr>
                     <td style={{ padding: isMutproLook ? '4px 14px 4px 0' : '3px 16px 3px 0', color: '#4b5563', whiteSpace: 'nowrap' }}>{isMutproLook ? 'Ara Toplam (KDV Hariç)' : 'Ara Toplam (KDV Hariç):'}</td>
@@ -1991,9 +1991,9 @@ export default function YeniTeklifPage() {
               </table>
               {isMutproLook && (
                 <div>
-                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
+                  <div style={{ marginTop: '14px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
                   {totalEquivalents.length > 0 && (
-                    <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280' }}>
+                    <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '11px', color: '#6b7280' }}>
                       {totalEquivalents.map((c, i) => (
                         <span key={c.code}>
                           {i > 0 && <span style={{ color: '#d1d5db' }}> | </span>}
@@ -2390,7 +2390,7 @@ export default function YeniTeklifPage() {
                 <tr>
                   <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? 'linear-gradient(#f0e6dc, #f0e6dc)' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
-                    <div className="leading-relaxed rich-content">
+                    <div className="leading-relaxed rich-content mut-terms">
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
                       {automaticConditionList}
                     </div>
