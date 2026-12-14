@@ -1,0 +1,235 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { OrderTracking } from '@/components/OrderTracking';
+import { stripHtml } from '@/components/RichEditor';
+import { paymentTotal, readProposalPayments } from '@/lib/proposal-payments';
+import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
+import { useAppStore } from '@/lib/store';
+import { PAYMENT_TYPES, Proposal } from '@/lib/types';
+
+const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
+const button = 'rounded-lg bg-[#040023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
+
+type Expense = {
+  id: string;
+  recipient: string;
+  method: keyof typeof JOB_PAYMENT_METHODS;
+  payment_date: string;
+  amount: number;
+  currency: string;
+  note: string;
+};
+
+export function MutproJobs({ initialProposalId }: { initialProposalId?: string }) {
+  const proposals = useAppStore((state) => state.proposals);
+  const orders = useAppStore((state) => state.orders);
+  const [selectedId, setSelectedId] = useState(initialProposalId || '');
+  const [tab, setTab] = useState<'orders' | 'finance'>('orders');
+  const jobs = proposals.filter((proposal) => proposal.brand_id === 'mutpro' &&
+    (proposal.status === 'approved' || proposal.id === initialProposalId ||
+      orders.some((order) => order.brand_id === 'mutpro' &&
+        (order.proposal_id ? order.proposal_id === proposal.id : order.proposal_no === proposal.proposal_no))));
+  const proposal = jobs.find((job) => job.id === selectedId);
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-2xl font-bold text-gray-900">İş Takip</h1>
+        <p className="mt-1 text-sm text-gray-600">Teklife bağlı siparişleri, tahsilatları ve ödemeleri takip edin.</p>
+      </header>
+      <div className="rounded-xl border bg-white p-4">
+        <label className="mb-2 block text-sm font-medium" htmlFor="job-proposal">Teklif / İş</label>
+        <select id="job-proposal" className={field} value={proposal?.id || ''} onChange={(event) => {
+          setSelectedId(event.target.value);
+          setTab('orders');
+        }}>
+          <option value="">{jobs.length ? 'Teklif seçin' : 'Onaylı veya siparişe bağlı teklif bulunamadı'}</option>
+          {jobs.map((job) => (
+            <option key={job.id} value={job.id}>
+              {[job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ')}
+            </option>
+          ))}
+        </select>
+      </div>
+      {proposal && (
+        <>
+          <nav aria-label="İş ayrıntıları" className="flex gap-2 border-b">
+            {(['orders', 'finance'] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}
+                className={`border-b-2 px-4 py-3 text-sm font-medium ${tab === value ? 'border-orange-500 text-gray-900' : 'border-transparent text-gray-600'}`}>
+                {value === 'orders' ? 'Sipariş Takip' : 'Ödemeler / Mali Durum'}
+              </button>
+            ))}
+          </nav>
+          <div hidden={tab !== 'orders'}>
+            <OrderTracking key={proposal.id} proposal={proposal} />
+          </div>
+          {tab === 'finance' && <JobFinance key={proposal.id} proposal={proposal} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function JobFinance({ proposal }: { proposal: Proposal }) {
+  const currency = proposal.currency || 'TRY';
+  const endpoint = `/api/mutpro/job-payments?proposal=${encodeURIComponent(proposal.id)}`;
+  const [expenses, setExpenses] = useState<Expense[]>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [requestId, setRequestId] = useState<string>();
+  const receipts = readProposalPayments(proposal).filter((payment) => payment.amount > 0);
+  const collected = paymentTotal(receipts);
+  const total = Number(proposal.total) || 0;
+  const spent = expenses?.filter((expense) => expense.currency === currency)
+    .reduce((sum, expense) => sum + Number(expense.amount), 0);
+  const otherCurrency = expenses?.some((expense) => expense.currency !== currency);
+  const money = (amount: number, code = currency) => new Intl.NumberFormat('tr-TR', {
+    style: 'currency', currency: code,
+  }).format(amount);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint, { signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        setExpenses(data);
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setError(reason.message);
+      });
+    return () => controller.abort();
+  }, [endpoint, reload]);
+
+  async function changeExpense(url: string, options: RequestInit) {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error);
+      }
+      setExpenses(undefined);
+      setReload((value) => value + 1);
+      return true;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'İşlem tamamlanamadı.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addExpense(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const id = requestId || crypto.randomUUID();
+    setRequestId(id);
+    const saved = await changeExpense(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...Object.fromEntries(fields), id, currency, amount: Number(fields.get('amount')) }),
+    });
+    if (saved) {
+      setRequestId(undefined);
+      form.reset();
+    }
+  }
+
+  const summaries = [
+    ['Teklif toplamı', money(total)],
+    ['Tahsil edilen', money(collected)],
+    ['Kalan alacak', money(total - collected)],
+    ['Yapılan ödeme', spent === undefined ? '—' : money(spent)],
+    ['Kasada kalan', spent === undefined || otherCurrency ? '—' : money(collected - spent)],
+    ['Teklif toplamı eksi ödenen gider', spent === undefined || otherCurrency ? '—' : money(total - spent)],
+  ];
+
+  return (
+    <div className="space-y-5">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {summaries.map(([label, value]) => (
+          <div key={label} className="rounded-xl border bg-white p-4">
+            <dt className="text-sm text-gray-600">{label}</dt>
+            <dd className="mt-1 text-xl font-bold text-gray-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {otherCurrency && <p className="text-sm text-amber-800">Farklı para birimindeki ödemeler aşağıda kendi para biriminde gösterilir.</p>}
+      <section className="rounded-xl border bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Müşteri tahsilatları</h2>
+          <Link className="text-sm font-medium text-blue-700" href={`/mutpro/teklif/yeni?id=${encodeURIComponent(proposal.id)}`}>
+            Teklifte tahsilatları düzenle
+          </Link>
+        </div>
+        {receipts.length ? (
+          <ul className="mt-3 divide-y text-sm">
+            {receipts.map((payment) => (
+              <li key={payment.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>{payment.date || 'Tarih girilmemiş'} · {payment.type ? PAYMENT_TYPES[payment.type] : 'Yöntem girilmemiş'}</span>
+                <span className="font-medium">{money(payment.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-sm text-gray-600">Teklifte kayıtlı tahsilat yok.</p>}
+      </section>
+
+      <section className="space-y-4 rounded-xl border bg-white p-4">
+        <h2 className="font-semibold">Tedarikçi ve diğer gider ödemeleri</h2>
+        <form onSubmit={addExpense}>
+          <fieldset disabled={busy || !expenses} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="text-sm">Alıcı<input className={field} name="recipient" maxLength={200} required /></label>
+            <label className="text-sm">Ödeme tarihi<input className={field} type="date" name="payment_date" required /></label>
+            <label className="text-sm">Tutar ({currency})<input className={field} type="number" min="0.01" step="0.01" name="amount" required /></label>
+            <label className="text-sm">Ödeme yöntemi
+              <select className={field} name="method" required defaultValue="">
+                <option value="" disabled>Yöntem seçin</option>
+                {Object.entries(JOB_PAYMENT_METHODS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            <label className="text-sm sm:col-span-2 xl:col-span-3">Açıklama<input className={field} name="note" maxLength={500} /></label>
+            <button className={`${button} self-end`} type="submit">Ödeme ekle</button>
+          </fieldset>
+        </form>
+        {error && <div role="alert" className="text-sm text-red-700">{error} {!expenses && (
+          <button className="underline" onClick={() => { setError(''); setReload((value) => value + 1); }}>Tekrar dene</button>
+        )}</div>}
+        {!expenses && !error && <p className="text-sm text-gray-600">Ödemeler yükleniyor…</p>}
+        {expenses?.length === 0 && <p className="text-sm text-gray-600">Bu iş için gider ödemesi kaydedilmemiş.</p>}
+        {Boolean(expenses?.length) && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b text-gray-600"><tr>
+                {['Tarih', 'Alıcı', 'Yöntem', 'Açıklama', 'Tutar', 'İşlem'].map((label) => <th key={label} className="px-2 py-2">{label}</th>)}
+              </tr></thead>
+              <tbody className="divide-y">
+                {expenses?.map((expense) => (
+                  <tr key={expense.id}>
+                    <td className="p-2">{expense.payment_date}</td>
+                    <td className="p-2">{expense.recipient}</td>
+                    <td className="p-2">{JOB_PAYMENT_METHODS[expense.method]}</td>
+                    <td className="p-2">{expense.note}</td>
+                    <td className="whitespace-nowrap p-2 font-medium">{money(Number(expense.amount), expense.currency)}</td>
+                    <td className="p-2"><button type="button" disabled={busy} className="text-red-700 disabled:opacity-50"
+                      onClick={() => {
+                        if (window.confirm('Bu ödeme kaydı silinsin mi?')) {
+                          void changeExpense(`${endpoint}&id=${encodeURIComponent(expense.id)}`, { method: 'DELETE' });
+                        }
+                      }}>Sil</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

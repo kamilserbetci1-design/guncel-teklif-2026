@@ -63,6 +63,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
           { href: `/${brandId}/cari`, label: 'Cari Takip', icon: Wallet },
           { href: `/${brandId}/stok`, label: 'Stok Yönetimi', icon: Boxes },
           { href: `/${brandId}/tezgah-hesapla`, label: 'Tezgah Hesapla', icon: Calculator },
+          { href: `/${brandId}/is-takip`, label: 'İş Takip', icon: ClipboardList },
         ]
       : []),
   ];

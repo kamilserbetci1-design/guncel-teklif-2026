@@ -211,7 +211,7 @@ export interface Order {
   id: string;
   brand_id: string;
   order_no: string;
-  proposal_id?: string;
+  proposal_id?: string | null;
   proposal_no?: string;
   customer_name: string;
   customer_phone?: string;
