@@ -2111,12 +2111,12 @@ export default function YeniTeklifPage() {
                         <tbody>
                           <tr>
                             {[
-                              ['Tarih', proposalDate],
-                              ['Geçerlilik', isoToTrDate(validityDate)],
-                              ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
+                              ['TARİH', proposalDate],
+                              ['GEÇERLİLİK', isoToTrDate(validityDate)],
+                              ...(preparedBy ? [['HAZIRLAYAN', preparedBy] as [string, string]] : []),
                             ].map(([label, value], index, list) => (
                               <td key={label} style={{ padding: index === list.length - 1 ? 0 : '0 28px 0 0', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
+                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
                                 <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2 }}>{value}</div>
                               </td>
                             ))}
@@ -2168,14 +2168,14 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           <div className="grid grid-cols-2 gap-6 mb-4">
             <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold uppercase mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>Müşteri Bilgileri</h3>
+              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>MÜŞTERİ BİLGİLERİ</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
               {customerPhone && <div className="text-xs text-gray-600">{customerPhone}</div>}
               {customerCity && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
               {customerAddress && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
             </div>
             <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold uppercase mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>Proje</h3>
+              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>PROJE</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
               {previewProjectTerms}
             </div>
@@ -2194,12 +2194,12 @@ export default function YeniTeklifPage() {
               </colgroup>
               <thead>
                 <tr>
-                  <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 text-center`}>#</th>
-                  {!isCompactMode && <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 text-center`}>Görsel</th>}
-                  <th data-pdf-align={isMutproLook ? 'left' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'left' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 ${isMutproLook ? 'text-left' : 'text-center'}`}>Ürün Adı / Açıklama (Opsiyonel)</th>
-                  <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 text-center`}>Adet</th>
-                  {!globalHidePrices && <th data-pdf-align={isMutproLook ? 'right' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 ${isMutproLook ? 'text-right' : 'text-center'}`}>Birim Fiyat</th>}
-                  {!globalHidePrices && <th data-pdf-align={isMutproLook ? 'right' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold uppercase px-3 ${isMutproLook ? 'text-right' : 'text-center'}`}>Toplam Fiyat</th>}
+                  <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 text-center`}>#</th>
+                  {!isCompactMode && <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 text-center`}>GÖRSEL</th>}
+                  <th data-pdf-align={isMutproLook ? 'left' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'left' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 ${isMutproLook ? 'text-left' : 'text-center'}`}>ÜRÜN ADI / AÇIKLAMA (OPSİYONEL)</th>
+                  <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 text-center`}>ADET</th>
+                  {!globalHidePrices && <th data-pdf-align={isMutproLook ? 'right' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 ${isMutproLook ? 'text-right' : 'text-center'}`}>BİRİM FİYAT</th>}
+                  {!globalHidePrices && <th data-pdf-align={isMutproLook ? 'right' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 ${isMutproLook ? 'text-right' : 'text-center'}`}>TOPLAM FİYAT</th>}
                 </tr>
               </thead>
               <tbody>
@@ -2208,7 +2208,7 @@ export default function YeniTeklifPage() {
                     const colCount = (!isCompactMode ? 1 : 0) + (!globalHidePrices ? 2 : 0) + 3;
                     return (
                       <tr key={item.id} className="pdf-row" style={{ borderBottom: `2px solid ${isMutproLook ? '#fed7aa' : brand.tableBorderHex}`, backgroundColor: (isMutproLook ? mutOrange : brand.tableHeaderBgHex) + '22' }}>
-                        <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm uppercase tracking-wide" style={{ color: '#374151' }}>{item.name}</td>
+                        <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm tracking-wide" style={{ color: '#374151' }}>{item.name.toLocaleUpperCase('tr-TR')}</td>
                       </tr>
                     );
                   }
@@ -2233,10 +2233,10 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle' }}>
-                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                         {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px]'} text-gray-400`} style={{ marginBottom: '2px' }}>Ürün Kodu: {item.sku}</div>}
                         <div className={`font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={isMutproLook ? { fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
-                        {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                        {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
                       <td className={`py-5 px-3 text-center font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{item.quantity}</td>
                       {!isHidden && <td className={`py-5 px-3 text-right font-bold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
@@ -2256,7 +2256,7 @@ export default function YeniTeklifPage() {
               {(() => { let pIdx = 0; return items.map((item) => {
                 if (item.type === 'section') {
                   return (
-                    <div key={item.id} style={{ padding: '12px 16px', backgroundColor: mutCream, borderRadius: '6px', color: mutNavy, fontWeight: 700, fontSize: '12px', letterSpacing: '0.08em', textAlign: 'center', textTransform: 'uppercase', pageBreakInside: 'avoid' }}>{item.name}</div>
+                    <div key={item.id} style={{ padding: '12px 16px', backgroundColor: mutCream, borderRadius: '6px', color: mutNavy, fontWeight: 700, fontSize: '12px', letterSpacing: '0.08em', textAlign: 'center', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
                   );
                 }
                 pIdx += 1;
@@ -2280,10 +2280,10 @@ export default function YeniTeklifPage() {
                           </div>
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
-                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
-                          {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                          {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                           <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: `1px solid ${mutHair}`, fontSize: '14px', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>
                             {item.quantity} Adet{!isHidden ? ` × ${formatCurrency(quoteUnitNet(item), sym)}` : ''}
                             {!isHidden && <span style={{ float: 'right', fontSize: '18px', fontWeight: 800, color: mutNavy }}>{formatCurrency(quoteLineNet(item), sym)}</span>}
@@ -2303,7 +2303,7 @@ export default function YeniTeklifPage() {
               {(() => { let pIdx = 0; return items.map((item) => {
                 if (item.type === 'section') {
                   return (
-                    <div key={item.id} className="py-3 px-4 text-center font-bold text-sm uppercase tracking-wide text-gray-700 border-b-2" style={{ borderColor: brand.tableBorderHex, backgroundColor: brand.tableHeaderBgHex + '22', pageBreakInside: 'avoid' }}>{item.name}</div>
+                    <div key={item.id} className="py-3 px-4 text-center font-bold text-sm tracking-wide text-gray-700 border-b-2" style={{ borderColor: brand.tableBorderHex, backgroundColor: brand.tableHeaderBgHex + '22', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
                   );
                 }
                 pIdx += 1;
@@ -2317,10 +2317,10 @@ export default function YeniTeklifPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       {isMutproLook && <div style={{ fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: mutNavy, marginBottom: '4px' }}>{String(pIdx).padStart(2, '0')}</div>}
-                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
+                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                       {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
-                      {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                      {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       <div className="mt-3 flex items-baseline gap-2">
                         <span className="text-sm text-gray-500">{item.quantity} Adet x {!isHidden ? formatCurrency(quoteUnitNet(item), sym) : '-'}</span>
                         {!isHidden && <span className="text-lg font-extrabold ml-auto" style={{ color: isMutproLook ? mutNavy : undefined }}>{formatCurrency(quoteLineNet(item), sym)}</span>}
@@ -2349,7 +2349,7 @@ export default function YeniTeklifPage() {
 
           {showIban && (
             <div className="mt-5 border border-gray-200 rounded-lg p-4">
-              <h4 className="font-bold text-gray-900 uppercase mb-3 text-xs">Ödeme Bilgileri</h4>
+              <h4 className="font-bold text-gray-900 mb-3 text-xs">ÖDEME BİLGİLERİ</h4>
               <div className="space-y-3 text-xs">
                 {(selectedIban === 0 || selectedIban === 1) && (
                   <div className="border-l-4 border-blue-500 pl-3">
@@ -2391,7 +2391,7 @@ export default function YeniTeklifPage() {
               <tbody>
                 <tr>
                   <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? 'linear-gradient(#f0e6dc, #f0e6dc)' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
-                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
+                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, marginBottom: '8px' }}>ŞARTLAR VE KOŞULLAR</div>
                     <div style={{ textAlign: 'left' }}>
                       {[...conditions.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean), ...automaticConditions].map((line, index) => (
                         <div key={`${index}-${line}`} style={{ textAlign: 'left', lineHeight: 1.45 }}>• {line}</div>
@@ -2416,7 +2416,7 @@ export default function YeniTeklifPage() {
             <tbody>
               <tr>
                 <td style={{ width: '58%', verticalAlign: 'top', borderTop: '1px solid #e5e7eb', padding: '16px 24px 0 0', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
-                  <h4 className="font-bold text-gray-900 uppercase mb-1 text-xs">Şartlar ve Koşullar</h4>
+                  <h4 className="font-bold text-gray-900 mb-1 text-xs">ŞARTLAR VE KOŞULLAR</h4>
                   <div className="leading-relaxed rich-content">
                     <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
                     {automaticConditionList}
@@ -2425,7 +2425,7 @@ export default function YeniTeklifPage() {
                 <td style={{ width: '42%', verticalAlign: 'top', textAlign: 'right', borderTop: '1px solid #e5e7eb', padding: '16px 0 0', fontSize: '10px', color: '#6b7280' }}>
                   {preparedBy && (
                     <div style={{ marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
-                      <p className="text-[10px] text-gray-400 uppercase">Teklifi Hazırlayan</p>
+                      <p className="text-[10px] text-gray-400">TEKLİFİ HAZIRLAYAN</p>
                       <p className="text-xs font-bold" style={{ color: '#1f2937' }}>{preparedBy}</p>
                     </div>
                   )}
