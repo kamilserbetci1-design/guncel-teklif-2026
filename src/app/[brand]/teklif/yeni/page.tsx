@@ -1702,6 +1702,12 @@ export default function YeniTeklifPage() {
             cell.style.maxWidth = `${w}px`;
             if (!cell.style.verticalAlign) cell.style.verticalAlign = 'middle';
           });
+          doc.querySelectorAll<HTMLElement>('table.pdf-list-head th').forEach((cell) => {
+            cell.style.verticalAlign = 'middle';
+            cell.style.whiteSpace = 'nowrap';
+            cell.style.textAlign = cell.getAttribute('data-pdf-align') || 'center';
+            cell.style.lineHeight = '1.2';
+          });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
             const colW = col ? parseFloat(col.style.width || '0') : 0;
@@ -2156,7 +2162,7 @@ export default function YeniTeklifPage() {
                   {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
+                  {!globalHidePrices && <th data-pdf-align={isMutproLook ? 'right' : 'center'} style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
                   {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
                 </tr>
               </thead>
