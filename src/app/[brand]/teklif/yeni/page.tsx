@@ -118,7 +118,7 @@ export default function YeniTeklifPage() {
   const allowSiteCatalog = brandId === 'mutpro';
   const mutNavy = '#040023';
   const mutOrange = '#f97316';
-  const mutCream = '#f6eee4';
+  const mutCream = '#fbf6f1';
   const mutHair = '#eee6de';
   const mutRowLine = '#f0c4a0';
   const thStyle = {
@@ -2376,7 +2376,7 @@ export default function YeniTeklifPage() {
           )}
 
           {isMutproLook ? (
-            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #e4dbd3', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <colgroup>
                 <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
                 {!globalHidePrices && <col style={{ width: '50%' }} />}
@@ -2384,7 +2384,7 @@ export default function YeniTeklifPage() {
               <tbody>
                 <tr>
                   <td style={{ position: 'relative', verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
-                    {!globalHidePrices && <div style={{ position: 'absolute', top: '16%', height: '68%', right: 0, width: '1px', backgroundColor: '#e4dbd3' }} />}
+                    {!globalHidePrices && <div style={{ position: 'absolute', top: '16%', height: '68%', right: 0, width: '1px', backgroundColor: '#f0e6dc' }} />}
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
                     <div className="leading-relaxed rich-content">
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
@@ -2437,7 +2437,7 @@ export default function YeniTeklifPage() {
           </table>
           )}
 
-          {brand.brandLogos.length > 0 && (
+          {!isMutproLook && brand.brandLogos.length > 0 && (
             <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <tbody>
                 {Array.from({ length: Math.ceil(brand.brandLogos.length / 5) }, (_, row) => (
