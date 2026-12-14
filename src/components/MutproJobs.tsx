@@ -8,6 +8,7 @@ import { foldedIncludes } from '@/lib/product-search';
 import { paymentTotal, readProposalPayments } from '@/lib/proposal-payments';
 import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
+import { formatCurrency, getCurrencySymbol } from '@/lib/helpers';
 import { useAppStore } from '@/lib/store';
 import { PAYMENT_TYPES, Proposal, STATUS_LABELS } from '@/lib/types';
 
@@ -104,17 +105,31 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
         {proposal && <p className="mt-3 text-sm text-gray-700">Açık iş: <span className="font-medium">{proposalLabel(proposal)}</span></p>}
       </div>
       {pinned.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {pinned.map((job) => {
-            const open = job.id === proposal?.id;
-            return (
-              <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
-                className={`rounded-lg px-4 py-2 text-left text-sm font-medium ${open ? 'bg-[#040023] text-white' : 'border border-gray-300 bg-white text-gray-900 hover:border-[#040023]'}`}>
-                {proposalLabel(job)}
-              </button>
-            );
-          })}
-        </div>
+        <section>
+          <h2 className="mb-3 text-sm font-bold tracking-[0.08em] text-[#040023]">ONAYLANAN İŞLER / TAKİP</h2>
+          <div className="flex flex-wrap gap-3">
+            {pinned.map((job) => {
+              const open = job.id === proposal?.id;
+              const facts = [
+                ['Proje', stripHtml(job.project_name || '') || '—'],
+                ['No', job.proposal_no || '—'],
+                ['Müşteri', stripHtml(job.customer_name) || '—'],
+                ['Tutar', formatCurrency(Number(job.total) || 0, getCurrencySymbol(job.currency || 'TRY'))],
+                ['Tarih', job.proposal_date || '—'],
+              ];
+              return (
+                <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
+                  className={`flex h-56 w-56 flex-col justify-center rounded-md border bg-white p-4 text-left ${open ? 'border-[#040023] ring-2 ring-[#040023]' : 'border-gray-300 hover:border-[#040023]'}`}>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-snug text-gray-800">
+                    {facts.map(([label, value]) => (
+                      <li key={label} className="break-words"><span className="text-gray-500">{label}:</span> {value}</li>
+                    ))}
+                  </ul>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
       {proposal && (
         <>
