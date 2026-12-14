@@ -415,11 +415,15 @@ function MovementList({ title, tone, rows, empty, money, busy, activeId, onEdit,
   onCopy: (entry: JobLedgerEntry) => void;
   onRemove: (id: string) => void;
 }) {
+  const total = rows.reduce((sum, entry) => sum + entry.amount, 0);
   return (
     <div className="overflow-hidden rounded-xl border border-[#eee6de]">
-      <div className={`flex items-center justify-between px-4 py-2.5 ${tone}`}>
+      <div className={`flex items-center justify-between gap-4 px-4 py-2.5 ${tone}`}>
         <h3 className="text-sm font-semibold">{title}</h3>
-        <span className="text-xs">{rows.length ? `${rows.length} kayıt` : 'Kayıt yok'}</span>
+        <span className="text-right">
+          <span className="block text-base font-bold tabular-nums">{money(total)}</span>
+          <span className="text-[11px] opacity-70">{rows.length ? `${rows.length} kayıt` : 'Kayıt yok'}</span>
+        </span>
       </div>
       {rows.length === 0 ? <p className="px-4 py-3 text-sm text-gray-500">{empty}</p> : (
         <ul className="text-sm">
