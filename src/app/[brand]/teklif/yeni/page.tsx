@@ -2392,9 +2392,10 @@ export default function YeniTeklifPage() {
                 <tr>
                   <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? 'linear-gradient(#f0e6dc, #f0e6dc)' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
-                    <div className="leading-relaxed rich-content mut-terms">
-                      <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
-                      {automaticConditionList}
+                    <div style={{ textAlign: 'left' }}>
+                      {[...conditions.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean), ...automaticConditions].map((line, index) => (
+                        <div key={`${index}-${line}`} style={{ textAlign: 'left', lineHeight: 1.45 }}>• {line}</div>
+                      ))}
                     </div>
                     <div style={{ marginTop: '18px', textAlign: 'left' }}>
                       <p className="font-bold text-sm" style={{ margin: 0, color: mutNavy }}>{brand.fullName}</p>
