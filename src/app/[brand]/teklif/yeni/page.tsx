@@ -122,10 +122,11 @@ export default function YeniTeklifPage() {
   const mutHair = '#eee6de';
   const mutRowLine = '#f0c4a0';
   const thStyle = {
-        backgroundColor: isMutproLook ? mutOrange : brand.tableHeaderBgHex,
-        color: isMutproLook ? '#ffffff' : brand.tableHeaderTextHex,
+        backgroundColor: isMutproLook ? 'transparent' : brand.tableHeaderBgHex,
+        color: isMutproLook ? mutOrange : brand.tableHeaderTextHex,
         verticalAlign: 'middle' as const,
-        borderBottom: isMutproLook ? 'none' : `2px solid ${brand.tableBorderHex}`,
+        borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`,
+        ...(isMutproLook ? { padding: '8px 12px' } : {}),
       };
   const listThumb = Math.round(80 * 1.1);
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
@@ -2152,14 +2153,14 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           <div className="grid grid-cols-2 gap-6 mb-4">
             <div className={`rounded-lg p-4 ${isMutproLook ? '' : 'bg-gray-50'}`} style={isMutproLook ? { backgroundColor: mutCream } : undefined}>
-              <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Müşteri Bilgileri</h3>
+              <h3 className={`text-xs font-extrabold uppercase mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>Müşteri Bilgileri</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
               {customerPhone && <div className="text-xs text-gray-600">{customerPhone}</div>}
               {customerCity && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
               {customerAddress && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
             </div>
             <div className={`rounded-lg p-4 ${isMutproLook ? '' : 'bg-gray-50'}`} style={isMutproLook ? { backgroundColor: mutCream } : undefined}>
-              <h3 className="text-xs font-bold text-gray-500 uppercase mb-2">Proje</h3>
+              <h3 className={`text-xs font-extrabold uppercase mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>Proje</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
               {previewProjectTerms}
             </div>
