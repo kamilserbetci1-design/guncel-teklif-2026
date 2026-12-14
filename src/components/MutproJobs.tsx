@@ -1,13 +1,14 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { OrderTracking } from '@/components/OrderTracking';
 import { stripHtml } from '@/components/RichEditor';
+import { foldedIncludes } from '@/lib/product-search';
 import { paymentTotal, readProposalPayments } from '@/lib/proposal-payments';
 import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
 import { useAppStore } from '@/lib/store';
-import { PAYMENT_TYPES, Proposal } from '@/lib/types';
+import { PAYMENT_TYPES, Proposal, STATUS_LABELS } from '@/lib/types';
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm';
 const button = 'rounded-lg bg-[#040023] px-4 py-2 text-sm font-medium text-white disabled:opacity-50';
@@ -22,16 +23,47 @@ type Expense = {
   note: string;
 };
 
+function proposalLabel(job: Proposal) {
+  return [job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ');
+}
+
 export function MutproJobs({ initialProposalId }: { initialProposalId?: string }) {
   const proposals = useAppStore((state) => state.proposals);
   const orders = useAppStore((state) => state.orders);
+  const updateProposal = useAppStore((state) => state.updateProposal);
   const [selectedId, setSelectedId] = useState(initialProposalId || '');
   const [tab, setTab] = useState<'orders' | 'finance'>('orders');
+  const [query, setQuery] = useState('');
+  const [searched, setSearched] = useState('');
+  const [bringingId, setBringingId] = useState('');
   const jobs = proposals.filter((proposal) => proposal.brand_id === 'mutpro' &&
-    (proposal.status === 'approved' || proposal.id === initialProposalId ||
+    (proposal.status === 'approved' || proposal.id === selectedId || proposal.id === initialProposalId ||
       orders.some((order) => order.brand_id === 'mutpro' &&
         (order.proposal_id ? order.proposal_id === proposal.id : order.proposal_no === proposal.proposal_no))));
-  const proposal = jobs.find((job) => job.id === selectedId);
+  const proposal = jobs.find((job) => job.id === selectedId) || proposals.find((job) => job.brand_id === 'mutpro' && job.id === selectedId);
+  const results = useMemo(() => {
+    const term = searched.trim();
+    if (!term) return [];
+    return proposals
+      .filter((job) => job.brand_id === 'mutpro' && foldedIncludes(`${job.proposal_no} ${stripHtml(job.customer_name)} ${stripHtml(job.project_name || '')} ${job.proposal_date || ''}`, term))
+      .slice(0, 20);
+  }, [proposals, searched]);
+
+  function searchQuotes(event: FormEvent) {
+    event.preventDefault();
+    setSearched(query.trim());
+  }
+
+  async function bringQuote(job: Proposal) {
+    setBringingId(job.id);
+    try {
+      if (job.status !== 'approved') await updateProposal(job.id, { status: 'approved' });
+      setSelectedId(job.id);
+      setTab('orders');
+    } finally {
+      setBringingId('');
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -40,18 +72,30 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
         <p className="mt-1 text-sm text-gray-600">Teklife bağlı siparişleri, tahsilatları ve ödemeleri takip edin.</p>
       </header>
       <div className="rounded-xl border bg-white p-4">
-        <label className="mb-2 block text-sm font-medium" htmlFor="job-proposal">Teklif / İş</label>
-        <select id="job-proposal" className={field} value={proposal?.id || ''} onChange={(event) => {
-          setSelectedId(event.target.value);
-          setTab('orders');
-        }}>
-          <option value="">{jobs.length ? 'Teklif seçin' : 'Onaylı veya siparişe bağlı teklif bulunamadı'}</option>
-          {jobs.map((job) => (
-            <option key={job.id} value={job.id}>
-              {[job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ')}
-            </option>
-          ))}
-        </select>
+        <form onSubmit={searchQuotes}>
+          <label className="mb-2 block text-sm font-medium" htmlFor="job-search">Teklifi onayla / getir</label>
+          <div className="flex gap-2">
+            <input id="job-search" className={field} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Teklif no, müşteri veya proje" />
+            <button className={`${button} shrink-0`} type="submit">Ara</button>
+          </div>
+        </form>
+        {searched && results.length === 0 && <p className="mt-3 text-sm text-gray-600">Bu aramaya uygun teklif yok.</p>}
+        {results.length > 0 && (
+          <ul className="mt-3 divide-y rounded-lg border">
+            {results.map((job) => (
+              <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span>
+                  <span className="font-medium text-gray-900">{proposalLabel(job)}</span>
+                  <span className="ml-2 text-gray-500">{STATUS_LABELS[job.status]}</span>
+                </span>
+                <button type="button" className={button} disabled={bringingId === job.id} onClick={() => { void bringQuote(job); }}>
+                  {job.status === 'approved' ? 'Getir' : 'Onayla ve getir'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {proposal && <p className="mt-3 text-sm text-gray-700">Açık iş: <span className="font-medium">{proposalLabel(proposal)}</span></p>}
       </div>
       {proposal && (
         <>
