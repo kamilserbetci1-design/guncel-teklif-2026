@@ -1649,8 +1649,8 @@ export default function YeniTeklifPage() {
         backgroundColor: '#ffffff',
         scrollX: 0,
         scrollY: 0,
-        windowWidth: width,
-        windowHeight: height,
+        windowWidth: Math.max(document.documentElement.clientWidth, width),
+        windowHeight: Math.max(document.documentElement.clientHeight, height),
         width,
         height,
         onclone: (doc: Document) => {
@@ -1736,14 +1736,8 @@ export default function YeniTeklifPage() {
             if (!cell.style.verticalAlign) cell.style.verticalAlign = 'middle';
           });
           doc.querySelectorAll<HTMLElement>('table.pdf-list-head th').forEach((cell) => {
-            cell.style.verticalAlign = 'middle';
-            cell.style.whiteSpace = 'nowrap';
-            cell.style.textAlign = cell.getAttribute('data-pdf-align') || 'center';
-            if (cell.style.height === '40px' || cell.style.height === '36px') {
-              cell.style.lineHeight = cell.style.height;
-              cell.style.paddingTop = '0';
-              cell.style.paddingBottom = '0';
-            }
+            const align = cell.getAttribute('data-pdf-align');
+            if (align) cell.style.textAlign = align;
           });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
@@ -1765,8 +1759,7 @@ export default function YeniTeklifPage() {
       const ctx = pageCanvas.getContext('2d');
       if (!ctx) throw new Error('canvas');
       pageCanvas.width = canvas.width;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingEnabled = false;
       let offset = 0;
       let page = 0;
       while (offset < canvas.height - 1) {
@@ -2106,7 +2099,7 @@ export default function YeniTeklifPage() {
                       </div>
                     </td>
                     <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'middle', padding: '14px 12px', backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px' }}>
+                    <td style={{ verticalAlign: 'middle', padding: 0 }}>
                       <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                         <colgroup>
                           <col style={{ width: '30%' }} />
@@ -2120,9 +2113,9 @@ export default function YeniTeklifPage() {
                               ['Geçerlilik', isoToTrDate(validityDate)],
                               ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
                             ].map(([label, value]) => (
-                              <td key={label} style={{ padding: '2px 8px', textAlign: 'left', verticalAlign: 'middle' }}>
-                                <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9ca3af', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{label}</div>
-                                <div style={{ marginTop: '4px', fontSize: '13px', fontWeight: 700, color: mutNavy, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{value}</div>
+                              <td key={label} style={{ padding: '0 12px 0 0', textAlign: 'left', verticalAlign: 'middle' }}>
+                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{label}</div>
+                                <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{value}</div>
                               </td>
                             ))}
                           </tr>
