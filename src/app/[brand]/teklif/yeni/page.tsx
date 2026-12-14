@@ -2026,9 +2026,11 @@ export default function YeniTeklifPage() {
   ) : null;
 
   const automaticConditionList = automaticConditions.length > 0 && (
-    <ul aria-label="Otomatik teklif şartları">
-      {automaticConditions.map((line) => <li key={line}>{line}</li>)}
-    </ul>
+    <div aria-label="Otomatik teklif şartları" style={{ textAlign: 'left' }}>
+      {automaticConditions.map((line) => (
+        <div key={line} style={{ textAlign: 'left', lineHeight: 1.45 }}>• {line}</div>
+      ))}
+    </div>
   );
 
   if (isPrintMode) {
