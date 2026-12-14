@@ -82,6 +82,16 @@ export interface ProposalAttachment {
 
 export type ProposalServiceCoverage = 'included' | 'excluded';
 
+export interface JobLedgerEntry {
+  id: string;
+  direction: 'in' | 'out';
+  date: string;
+  amount: number;
+  method: string;
+  party: string;
+  note: string;
+}
+
 export interface ProposalProjectTerms {
   delivery_time?: string;
   validity_date?: string;
@@ -89,6 +99,7 @@ export interface ProposalProjectTerms {
   shipping?: ProposalServiceCoverage;
   setup?: ProposalServiceCoverage;
   job_tracked?: boolean;
+  job_ledger?: JobLedgerEntry[];
 }
 
 export interface Proposal {

@@ -1,4 +1,4 @@
-import type { ProposalProjectTerms } from './types';
+import type { JobLedgerEntry, ProposalProjectTerms } from './types';
 
 export const PROPOSAL_SERVICES = [
   { key: 'installation', label: 'Montaj' },
@@ -45,7 +45,33 @@ export function readProposalProjectTerms(value: unknown): ProposalProjectTerms |
     if (coverage === 'included' || coverage === 'excluded') terms[key] = coverage;
   }
   if (raw.job_tracked === true) terms.job_tracked = true;
+  const ledger = readJobLedger(raw.job_ledger);
+  if (ledger.length) terms.job_ledger = ledger;
   return terms;
+}
+
+function readJobLedger(value: unknown): JobLedgerEntry[] {
+  if (!Array.isArray(value)) return [];
+  const out: JobLedgerEntry[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const raw = row as Record<string, unknown>;
+    const amount = Number(raw.amount);
+    const date = typeof raw.date === 'string' ? raw.date : '';
+    if (raw.direction !== 'in' && raw.direction !== 'out') continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount > 0)) continue;
+    if (typeof raw.party !== 'string' || !raw.party.trim()) continue;
+    out.push({
+      id: typeof raw.id === 'string' && raw.id ? raw.id : `ledger-${out.length + 1}`,
+      direction: raw.direction,
+      date,
+      amount: Math.round(amount * 100) / 100,
+      method: typeof raw.method === 'string' ? raw.method : '',
+      party: raw.party.trim().slice(0, 200),
+      note: typeof raw.note === 'string' ? raw.note.slice(0, 500) : '',
+    });
+  }
+  return out;
 }
 
 // Old drafts can still contain the former preset. The project card now provides the date.
