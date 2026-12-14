@@ -2203,7 +2203,7 @@ export default function YeniTeklifPage() {
                       </td>
                       {!isCompactMode && (
                         <td className={isMutproLook ? '' : 'py-4 px-3'} style={mutCellPad}>
-                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: isMutproLook ? 'none' : '1px solid #e5e7eb', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, border: '1px solid #e0d8d0', borderRadius: isMutproLook ? '6px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: `${thumb}px`, height: `${thumb}px`, objectFit: 'contain', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
