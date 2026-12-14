@@ -1554,6 +1554,7 @@ export default function YeniTeklifPage() {
       const { jsPDF } = await import('jspdf');
       window.scrollTo(0, 0);
       const width = source.offsetWidth;
+      const height = source.scrollHeight;
       const marginX = 7;
       const marginTop = 7;
       const innerW = 196;
@@ -1647,8 +1648,10 @@ export default function YeniTeklifPage() {
         backgroundColor: '#ffffff',
         scrollX: 0,
         scrollY: 0,
-        windowWidth: Math.max(document.documentElement.clientWidth, width),
+        windowWidth: width,
+        windowHeight: height,
         width,
+        height,
         onclone: (doc: Document) => {
           const el = doc.querySelector('.page-container') as HTMLElement | null;
           if (!el) return;
@@ -1761,6 +1764,8 @@ export default function YeniTeklifPage() {
       const ctx = pageCanvas.getContext('2d');
       if (!ctx) throw new Error('canvas');
       pageCanvas.width = canvas.width;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       let offset = 0;
       let page = 0;
       while (offset < canvas.height - 1) {
@@ -2071,9 +2076,9 @@ export default function YeniTeklifPage() {
                     <td style={{ width: '58%', verticalAlign: 'middle', padding: 0 }}>
                       <img src={brand.logo} alt={brand.name} width={170} height={72} style={{ height: '72px', width: '170px', maxWidth: '170px', maxHeight: '72px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
-                    <td style={{ width: '42%', verticalAlign: 'middle', padding: '0 2px 0 12px', textAlign: 'right' }}>
-                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.08em', color: mutNavy }}>{proposalTitle}</div>
-                      <div style={{ marginTop: '6px', fontSize: '15px', fontWeight: 700, letterSpacing: '0.02em', color: mutNavy }}>{proposalNo}</div>
+                    <td style={{ width: '42%', verticalAlign: 'middle', padding: '0 0 0 16px', textAlign: 'right' }}>
+                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1.15 }}>{proposalTitle}</div>
+                      <div style={{ marginTop: '4px', fontSize: '14px', fontWeight: 700, color: mutNavy }}>{proposalNo}</div>
                     </td>
                   </tr>
                   <tr>
@@ -2084,8 +2089,8 @@ export default function YeniTeklifPage() {
                         {brand.website && <div style={{ marginTop: '2px', fontWeight: 700, color: mutNavy }}>{brand.website}</div>}
                       </div>
                     </td>
-                    <td style={{ verticalAlign: 'middle', padding: '16px 0 0', textAlign: 'right' }}>
-                      <table style={{ marginLeft: 'auto', borderCollapse: 'separate', borderSpacing: 0, backgroundColor: mutCream, borderRadius: '8px', overflow: 'hidden' }}>
+                    <td style={{ verticalAlign: 'middle', padding: '14px 0 0 16px', textAlign: 'right' }}>
+                      <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, backgroundColor: mutCream, borderRadius: '8px', overflow: 'hidden' }}>
                         <tbody>
                           <tr>
                             <td style={{ width: '3px', backgroundColor: mutOrange, padding: 0 }} />
@@ -2094,9 +2099,9 @@ export default function YeniTeklifPage() {
                               ['Geçerlilik', isoToTrDate(validityDate)],
                               ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
                             ].map(([label, value]) => (
-                              <td key={label} style={{ padding: '10px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                              <td key={label} style={{ padding: '10px 12px', textAlign: 'left', verticalAlign: 'middle' }}>
                                 <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9ca3af' }}>{label}</div>
-                                <div style={{ marginTop: '3px', fontSize: '13px', fontWeight: 700, color: mutNavy, whiteSpace: 'nowrap' }}>{value}</div>
+                                <div style={{ marginTop: '3px', fontSize: '13px', fontWeight: 700, color: mutNavy, lineHeight: 1.25 }}>{value}</div>
                               </td>
                             ))}
                           </tr>
