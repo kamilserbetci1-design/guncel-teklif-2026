@@ -220,29 +220,45 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
     }
   }
 
-  const summaries = [
+  const profit = spent === undefined || otherCurrency ? undefined : total - spent;
+  const cashLeft = spent === undefined || otherCurrency ? undefined : collected - spent;
+  const analyses = [
+    { label: 'Alınan ödeme', hint: 'Müşteriden tahsil edilen', value: money(collected), className: 'border-teal-200 bg-teal-50' },
+    { label: 'Yapılan ödeme', hint: 'Tedarikçi ve diğer giderler', value: spent === undefined ? '—' : money(spent), className: 'border-orange-200 bg-orange-50' },
+    { label: 'Kalan kâr', hint: 'Teklif toplamı − yapılan ödeme', value: profit === undefined ? '—' : money(profit), className: 'border-[#040023] bg-[#040023] text-white' },
+  ];
+  const context = [
     ['Teklif toplamı', money(total)],
-    ['Tahsil edilen', money(collected)],
     ['Kalan alacak', money(total - collected)],
-    ['Yapılan ödeme', spent === undefined ? '—' : money(spent)],
-    ['Kasada kalan', spent === undefined || otherCurrency ? '—' : money(collected - spent)],
-    ['Teklif toplamı eksi ödenen gider', spent === undefined || otherCurrency ? '—' : money(total - spent)],
+    ['Kasada kalan', cashLeft === undefined ? '—' : money(cashLeft)],
   ];
 
   return (
     <div className="space-y-5">
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {summaries.map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-white p-4">
-            <dt className="text-sm text-gray-600">{label}</dt>
-            <dd className="mt-1 text-xl font-bold text-gray-900">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {otherCurrency && <p className="text-sm text-amber-800">Farklı para birimindeki ödemeler aşağıda kendi para biriminde gösterilir.</p>}
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold tracking-[0.08em] text-[#040023]">İŞ ANALİZİ</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          {analyses.map((item) => (
+            <div key={item.label} className={`rounded-xl border p-5 ${item.className}`}>
+              <p className={`text-sm font-medium ${item.label === 'Kalan kâr' ? 'text-white/80' : 'text-gray-700'}`}>{item.label}</p>
+              <p className="mt-2 text-2xl font-bold">{item.value}</p>
+              <p className={`mt-1 text-xs ${item.label === 'Kalan kâr' ? 'text-white/70' : 'text-gray-500'}`}>{item.hint}</p>
+            </div>
+          ))}
+        </div>
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {context.map(([label, value]) => (
+            <div key={label} className="rounded-xl border bg-white px-4 py-3">
+              <dt className="text-xs text-gray-500">{label}</dt>
+              <dd className="mt-1 text-base font-semibold text-gray-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {otherCurrency && <p className="text-sm text-amber-800">Farklı para birimindeki ödemeler aşağıda kendi para biriminde gösterilir. Kalan kâr bu yüzden tek sayıda birleşmez.</p>}
       <section className="rounded-xl border bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Müşteri tahsilatları</h2>
+          <h2 className="font-semibold">Alınan ödemeler</h2>
           <Link className="text-sm font-medium text-blue-700" href={`/mutpro/teklif/yeni?id=${encodeURIComponent(proposal.id)}`}>
             Teklifte tahsilatları düzenle
           </Link>
@@ -260,7 +276,7 @@ function JobFinance({ proposal }: { proposal: Proposal }) {
       </section>
 
       <section className="space-y-4 rounded-xl border bg-white p-4">
-        <h2 className="font-semibold">Tedarikçi ve diğer gider ödemeleri</h2>
+        <h2 className="font-semibold">Yapılan ödemeler</h2>
         <form onSubmit={addExpense}>
           <fieldset disabled={busy || !expenses} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="text-sm">Alıcı<input className={field} name="recipient" maxLength={200} required /></label>
