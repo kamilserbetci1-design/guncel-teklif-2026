@@ -2077,7 +2077,7 @@ export default function YeniTeklifPage() {
                     </td>
                     <td style={{ padding: 0 }} />
                     <td style={{ verticalAlign: 'middle', padding: 0, textAlign: 'right' }}>
-                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1.15 }}>{proposalTitle}</div>
+                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1.15, display: 'inline-block', marginRight: '-0.06em' }}>{proposalTitle}</div>
                       <div style={{ marginTop: '4px', fontSize: '14px', fontWeight: 700, color: mutNavy }}>{proposalNo}</div>
                     </td>
                   </tr>
@@ -2091,7 +2091,7 @@ export default function YeniTeklifPage() {
                 </colgroup>
                 <tbody>
                   <tr>
-                    <td style={{ verticalAlign: 'middle', padding: 0 }}>
+                    <td style={{ verticalAlign: 'top', padding: 0 }}>
                       <div style={{ fontSize: '13px', lineHeight: 1.55, color: '#4b5563' }}>
                         {brand.address.map((line, i) => <div key={i}>{line}</div>)}
                         {(brand.phone || brand.email) && <div>{[brand.phone, brand.email].filter(Boolean).join(' • ')}</div>}
@@ -2099,7 +2099,7 @@ export default function YeniTeklifPage() {
                       </div>
                     </td>
                     <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'middle', padding: 0 }}>
+                    <td style={{ verticalAlign: 'top', padding: 0 }}>
                       <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                         <colgroup>
                           <col style={{ width: '30%' }} />
@@ -2112,9 +2112,9 @@ export default function YeniTeklifPage() {
                               ['Tarih', proposalDate],
                               ['Geçerlilik', isoToTrDate(validityDate)],
                               ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
-                            ].map(([label, value]) => (
-                              <td key={label} style={{ padding: '0 12px 0 0', textAlign: 'left', verticalAlign: 'middle' }}>
-                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', whiteSpace: 'nowrap', lineHeight: 1.2 }}>{label}</div>
+                            ].map(([label, value], index, list) => (
+                              <td key={label} style={{ padding: index === list.length - 1 ? 0 : '0 12px 0 0', textAlign: index === list.length - 1 ? 'right' : 'left', verticalAlign: 'top' }}>
+                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', whiteSpace: 'nowrap', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
                                 <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{value}</div>
                               </td>
                             ))}
