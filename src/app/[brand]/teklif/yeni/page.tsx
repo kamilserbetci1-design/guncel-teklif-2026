@@ -118,7 +118,7 @@ export default function YeniTeklifPage() {
   const allowSiteCatalog = brandId === 'mutpro';
   const mutNavy = '#040023';
   const mutOrange = '#f97316';
-  const mutCream = '#fbf6f1';
+  const mutCream = '#fdfaf7';
   const mutHair = '#eee6de';
   const mutRowLine = '#f0c4a0';
   const thStyle = {
@@ -128,7 +128,7 @@ export default function YeniTeklifPage() {
         borderBottom: isMutproLook ? `1px solid ${mutHair}` : `2px solid ${brand.tableBorderHex}`,
         ...(isMutproLook ? { padding: '8px 12px' } : {}),
       };
-  const listThumb = Math.round(80 * 1.1);
+  const listThumb = Math.round(80 * 1.1 * 1.1);
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
   const brandCustomers = customers.filter((c) => c.brand_id === brandId);
 
@@ -2217,7 +2217,7 @@ export default function YeniTeklifPage() {
                   const thumb = listThumb;
                   const noteText = String(item.description || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
                   const hasNotes = noteText.length > 0;
-                  const rowLine = isMutproLook || useRedRowLines ? `1px solid ${isMutproLook ? mutOrange : brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`;
+                  const rowLine = isMutproLook ? `1px solid ${mutOrange}66` : useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`;
                   return (
                     <tr key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ borderBottom: rowLine, backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <td className="py-5 px-3 text-center font-medium text-sm" style={{ verticalAlign: 'middle' }}>
