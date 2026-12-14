@@ -142,7 +142,7 @@ export default function YeniTeklifPage() {
         verticalAlign: 'middle' as const,
         borderBottom: `2px solid ${brand.tableBorderHex}`,
       };
-  const listThumb = isMutproLook ? 112 : Math.round(80 * 1.1);
+  const listThumb = isMutproLook ? 104 : Math.round(80 * 1.1);
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
   const brandCustomers = customers.filter((c) => c.brand_id === brandId);
 
@@ -1682,10 +1682,10 @@ export default function YeniTeklifPage() {
             node.style.breakInside = 'auto';
             node.style.pageBreakInside = 'auto';
             if (node.src.includes('mutpro-mavi-logo')) {
-              node.style.height = '86px';
-              node.style.width = '203px';
-              node.style.maxHeight = '86px';
-              node.style.maxWidth = '203px';
+              node.style.height = '72px';
+              node.style.width = '170px';
+              node.style.maxHeight = '72px';
+              node.style.maxWidth = '170px';
             }
             if (node.src.includes('myikas.com')) {
               node.style.height = '52px';
@@ -2083,39 +2083,42 @@ export default function YeniTeklifPage() {
         <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
-            <div style={{ border: '1px solid #e4dbd3', borderRadius: '10px 10px 0 0', padding: '14px 16px 12px', marginBottom: '10px' }}>
+            <div style={{ marginBottom: '14px' }}>
               <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: '50%', verticalAlign: 'middle', padding: '0 24px 0 0' }}>
-                      <img src={brand.logo} alt={brand.name} width={203} height={86} style={{ height: '86px', width: '203px', maxWidth: '203px', maxHeight: '86px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    <td style={{ width: '58%', verticalAlign: 'middle', padding: 0 }}>
+                      <img src={brand.logo} alt={brand.name} width={170} height={72} style={{ height: '72px', width: '170px', maxWidth: '170px', maxHeight: '72px', objectFit: 'contain', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     </td>
-                    <td style={{ width: '50%', verticalAlign: 'middle', padding: 0, textAlign: 'right' }}>
-                      <h1 style={{ margin: 0, padding: 0, lineHeight: 1, fontSize: '22px', fontWeight: 800, letterSpacing: '0.04em', color: mutNavy }}>{proposalTitle}</h1>
+                    <td style={{ width: '42%', verticalAlign: 'middle', padding: 0, textAlign: 'right' }}>
+                      <div style={{ margin: 0, fontSize: '13px', fontWeight: 800, letterSpacing: '0.16em', color: mutNavy }}>{proposalTitle}</div>
+                      <div style={{ marginTop: '6px', fontSize: '15px', fontWeight: 700, letterSpacing: '0.02em', color: mutNavy }}>{proposalNo}</div>
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ width: '50%', verticalAlign: 'top', padding: '18px 24px 0 0' }}>
-                      <div style={{ fontSize: '14px', lineHeight: 1.6, color: '#6b7280' }}>
+                    <td style={{ verticalAlign: 'middle', padding: '16px 20px 0 0' }}>
+                      <div style={{ fontSize: '13px', lineHeight: 1.55, color: '#4b5563' }}>
                         {brand.address.map((line, i) => <div key={i}>{line}</div>)}
                         {(brand.phone || brand.email) && <div>{[brand.phone, brand.email].filter(Boolean).join(' • ')}</div>}
-                        {brand.website && <div style={{ fontWeight: 600, color: mutNavy }}>{brand.website}</div>}
+                        {brand.website && <div style={{ marginTop: '2px', fontWeight: 700, color: mutNavy }}>{brand.website}</div>}
                       </div>
                     </td>
-                    <td style={{ width: '50%', verticalAlign: 'top', padding: '18px 0 0' }}>
-                      <table style={{ marginLeft: 'auto', borderCollapse: 'collapse', fontSize: '14px', lineHeight: 1.6 }}>
+                    <td style={{ verticalAlign: 'middle', padding: '16px 0 0', textAlign: 'right' }}>
+                      <table style={{ marginLeft: 'auto', borderCollapse: 'separate', borderSpacing: 0, backgroundColor: mutCream, borderRadius: '8px', overflow: 'hidden' }}>
                         <tbody>
-                          {[
-                            ['Teklif No', proposalNo],
-                            ['Tarih', proposalDate],
-                            ['Geçerlilik Tarihi', isoToTrDate(validityDate)],
-                            ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
-                          ].map(([label, value]) => (
-                            <tr key={label}>
-                              <td style={{ padding: '0 18px 0 0', textAlign: 'right', color: '#9ca3af', fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</td>
-                              <td style={{ padding: 0, textAlign: 'right', color: mutNavy, fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</td>
-                            </tr>
-                          ))}
+                          <tr>
+                            <td style={{ width: '3px', backgroundColor: mutOrange, padding: 0 }} />
+                            {[
+                              ['Tarih', proposalDate],
+                              ['Geçerlilik', isoToTrDate(validityDate)],
+                              ...(preparedBy ? [['Hazırlayan', preparedBy] as [string, string]] : []),
+                            ].map(([label, value]) => (
+                              <td key={label} style={{ padding: '10px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                                <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9ca3af' }}>{label}</div>
+                                <div style={{ marginTop: '3px', fontSize: '13px', fontWeight: 700, color: mutNavy, whiteSpace: 'nowrap' }}>{value}</div>
+                              </td>
+                            ))}
+                          </tr>
                         </tbody>
                       </table>
                     </td>
@@ -2162,24 +2165,28 @@ export default function YeniTeklifPage() {
 
           {/* Customer + Project */}
           {isMutproLook ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', width: '100%', boxSizing: 'border-box', marginBottom: '12px' }}>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Müşteri</div>
-                {customerName && stripHtml(customerName) !== '-' ? (
-                  <div className="text-sm font-bold" style={{ color: mutNavy }} dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} />
-                ) : (
-                  <div className="text-sm font-bold" style={{ color: mutNavy }}>-</div>
-                )}
-                {customerPhone?.trim() && customerPhone.trim() !== '-' && <div className="text-xs text-gray-600 mt-1">{customerPhone}</div>}
-                {customerCity?.trim() && customerCity.trim() !== '-' && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
-                {customerAddress?.trim() && customerAddress.trim() !== '-' && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
-              </div>
-              <div style={{ padding: '16px 20px', backgroundColor: mutCream, borderRadius: '8px', border: `1px solid ${mutHair}`, borderLeft: `3px solid ${mutOrange}`, boxSizing: 'border-box' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '8px' }}>Proje</div>
-                <div className="text-sm font-bold" style={{ color: mutNavy }}>{projectName || '-'}</div>
-                {previewProjectTerms}
-              </div>
-            </div>
+            <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', marginBottom: '14px', borderTop: '1px solid #e7e0d8' }}>
+              <tbody>
+                <tr>
+                  <td style={{ width: '50%', verticalAlign: 'top', padding: '12px 16px 0 0' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '4px' }}>Müşteri</div>
+                    {customerName && stripHtml(customerName) !== '-' ? (
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: mutNavy, lineHeight: 1.3 }} dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} />
+                    ) : (
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: mutNavy }}>-</div>
+                    )}
+                    {customerPhone?.trim() && customerPhone.trim() !== '-' && <div style={{ marginTop: '3px', fontSize: '12px', color: '#6b7280' }}>{customerPhone}</div>}
+                    {customerCity?.trim() && customerCity.trim() !== '-' && <div style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'pre-line' }}>{customerCity}</div>}
+                    {customerAddress?.trim() && customerAddress.trim() !== '-' && <div style={{ marginTop: '2px', fontSize: '12px', color: '#6b7280' }}>{customerAddress}</div>}
+                  </td>
+                  <td style={{ width: '50%', verticalAlign: 'top', padding: '12px 0 0 16px' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, textTransform: 'uppercase', marginBottom: '4px' }}>Proje</div>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: mutNavy, lineHeight: 1.3 }}>{projectName || '-'}</div>
+                    {previewProjectTerms}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           ) : (
           <div className="grid grid-cols-2 gap-6 mb-4">
             <div className="bg-gray-50 rounded-lg p-4">
@@ -2199,7 +2206,7 @@ export default function YeniTeklifPage() {
 
           {/* Items — Liste */}
           {items.length > 0 && viewMode === 'liste' && (
-            <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: isMutproLook ? 'separate' : 'collapse', borderSpacing: isMutproLook ? '0 10px' : undefined, boxSizing: 'border-box' }}>
+            <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: isMutproLook ? 'separate' : 'collapse', borderSpacing: isMutproLook ? '0 8px' : undefined, boxSizing: 'border-box' }}>
               <colgroup>
                 <col style={{ width: isMutproLook ? '48px' : '40px' }} />
                 {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
@@ -2239,6 +2246,7 @@ export default function YeniTeklifPage() {
                   const frameLine = '1px solid #e4dbd3';
                   const frameEdge = (side: 'start' | 'mid' | 'end') => isMutproLook ? {
                     backgroundColor: '#fff',
+                    padding: '10px 12px',
                     borderTop: frameLine,
                     borderBottom: frameLine,
                     borderLeft: side === 'start' ? `3px solid ${mutOrange}` : 'none',
@@ -2251,7 +2259,7 @@ export default function YeniTeklifPage() {
                   const priceShown = !globalHidePrices;
                   return (
                     <tr key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ borderBottom: isMutproLook ? undefined : rowLine, backgroundColor: isMutproLook ? 'transparent' : (useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff')), breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <td className="py-5 px-3 text-center font-medium text-sm" style={{ verticalAlign: 'middle', ...frameEdge('start'), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>
+                      <td className="py-5 px-3 text-center font-medium text-sm" style={{ verticalAlign: 'middle', ...frameEdge('start'), ...(isMutproLook ? { color: mutNavy, fontWeight: 700, fontSize: '15px', fontVariantNumeric: 'tabular-nums' } : {}) }}>
                         {pIdx}
                       </td>
                       {!isCompactMode && (
@@ -2263,13 +2271,13 @@ export default function YeniTeklifPage() {
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle', ...frameEdge('mid') }}>
                         {item.manufacturer && <div style={{ fontSize: isMutproLook ? '13px' : '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
-                        <div className="font-semibold text-sm" style={isMutproLook ? { color: mutNavy, fontSize: '16px', lineHeight: 1.35 } : undefined}>{item.name}</div>
+                        <div className="font-semibold text-sm" style={isMutproLook ? { color: mutNavy, fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
                         {item.sku && <div className="text-gray-400 mt-0.5" style={{ fontSize: isMutproLook ? '12px' : '10px' }}>Ürün Kodu: {item.sku}</div>}
                         {hasNotes && <div className="quote-notes rich-content" style={{ marginTop: '8px', paddingTop: '6px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
-                      <td className="py-5 px-3 text-center font-semibold text-sm" style={{ verticalAlign: 'middle', ...frameEdge(priceShown ? 'mid' : 'end'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
-                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('mid'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
-                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('end'), ...(isMutproLook ? { color: mutNavy, fontSize: '16px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
+                      <td className="py-5 px-3 text-center font-semibold text-sm" style={{ verticalAlign: 'middle', ...frameEdge(priceShown ? 'mid' : 'end'), ...(isMutproLook ? { color: mutNavy, fontSize: '15px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{item.quantity}</td>
+                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('mid'), ...(isMutproLook ? { color: mutNavy, fontSize: '15px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
+                      {!isHidden && <td className="py-5 px-3 text-right font-bold text-sm" style={{ verticalAlign: 'middle', ...frameEdge('end'), ...(isMutproLook ? { color: mutNavy, fontSize: '15px', fontVariantNumeric: 'tabular-nums' } : {}) }}>{formatCurrency(quoteLineNet(item), sym)}</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={{ verticalAlign: 'middle', ...frameEdge('mid') }}>-</td>}
                       {isHidden && !globalHidePrices && <td className="py-3 px-2 text-center text-gray-400" style={{ verticalAlign: 'middle', ...frameEdge('end') }}>-</td>}
                     </tr>
