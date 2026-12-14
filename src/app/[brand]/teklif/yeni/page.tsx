@@ -1628,6 +1628,7 @@ export default function YeniTeklifPage() {
       pushClearOfPageEnd();
       pushClearOfPageEnd();
       pushClearOfPageEnd();
+      const captureHeight = source.scrollHeight;
       const headRow = source.querySelector('table.pdf-list-head tr');
       if (headRow) {
         const widths = Array.from(headRow.children).map((cell) => Math.round((cell as HTMLElement).getBoundingClientRect().width));
@@ -1650,9 +1651,9 @@ export default function YeniTeklifPage() {
         scrollX: 0,
         scrollY: 0,
         windowWidth: Math.max(document.documentElement.clientWidth, width),
-        windowHeight: Math.max(document.documentElement.clientHeight, height),
+        windowHeight: Math.max(document.documentElement.clientHeight, captureHeight),
         width,
-        height,
+        height: captureHeight,
         onclone: (doc: Document) => {
           const el = doc.querySelector('.page-container') as HTMLElement | null;
           if (!el) return;
@@ -1662,6 +1663,10 @@ export default function YeniTeklifPage() {
           el.style.width = `${width}px`;
           el.style.minWidth = `${width}px`;
           el.style.maxWidth = `${width}px`;
+          el.style.overflow = 'visible';
+          doc.querySelectorAll<HTMLElement>('table.print-keep').forEach((table) => {
+            table.style.overflow = 'visible';
+          });
           doc.querySelectorAll('img').forEach((img) => {
             const node = img as HTMLImageElement;
             node.style.breakInside = 'auto';
@@ -1985,8 +1990,8 @@ export default function YeniTeklifPage() {
                 </tbody>
               </table>
               {isMutproLook && (
-                <div style={{ width: 0, minWidth: '100%' }}>
-                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
+                <div>
+                  <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '12px', fontStyle: 'italic', color: '#6b7280', lineHeight: 1.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{numberToText(viewFinal, currency)}</div>
                   {totalEquivalents.length > 0 && (
                     <div style={{ marginTop: '5px', textAlign: 'right', fontSize: '11px', color: '#6b7280' }}>
                       {totalEquivalents.map((c, i) => (
@@ -2383,8 +2388,7 @@ export default function YeniTeklifPage() {
               </colgroup>
               <tbody>
                 <tr>
-                  <td style={{ position: 'relative', verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
-                    {!globalHidePrices && <div style={{ position: 'absolute', top: '16%', height: '68%', right: 0, width: '1px', backgroundColor: '#f0e6dc' }} />}
+                  <td style={{ verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundImage: !globalHidePrices ? 'linear-gradient(#f0e6dc, #f0e6dc)' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
                     <div className="leading-relaxed rich-content">
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
