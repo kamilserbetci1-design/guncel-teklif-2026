@@ -123,13 +123,13 @@ export default function YeniTeklifPage() {
   const mutCellPad = isMutproLook ? { padding: '14px 12px' } : undefined;
   const thStyle = isMutproLook
     ? {
-        backgroundColor: mutCream,
+        backgroundColor: 'transparent',
         color: mutNavy,
         verticalAlign: 'middle' as const,
-        borderBottom: `1px solid ${mutHair}`,
-        letterSpacing: '0.05em',
+        borderBottom: 'none',
+        letterSpacing: '0.08em',
         fontWeight: 700,
-        padding: '16px 16px',
+        padding: '12px 12px',
         whiteSpace: 'nowrap' as const,
         lineHeight: 1.2,
       }
@@ -1586,6 +1586,20 @@ export default function YeniTeklifPage() {
       };
       pushClearOfPageEnd();
       pushClearOfPageEnd();
+      const headRow = source.querySelector('table.pdf-list-head tr');
+      if (headRow) {
+        const widths = Array.from(headRow.children).map((cell) => Math.round((cell as HTMLElement).getBoundingClientRect().width));
+        const tableW = Math.round((headRow.closest('table') as HTMLElement).getBoundingClientRect().width);
+        source.querySelectorAll<HTMLTableElement>('table.pdf-list').forEach((table) => {
+          table.setAttribute('data-pdf-table-w', String(tableW));
+          table.querySelectorAll('tr').forEach((row) => {
+            const cells = Array.from(row.children).filter((cell) => (cell as HTMLTableCellElement).colSpan <= 1);
+            cells.forEach((cell, i) => {
+              if (widths[i]) (cell as HTMLElement).setAttribute('data-pdf-w', String(widths[i]));
+            });
+          });
+        });
+      }
       const canvas = await html2canvas(source, {
         scale: 2,
         useCORS: true,
@@ -1657,7 +1671,24 @@ export default function YeniTeklifPage() {
             stripe.style.left = '0px';
             stripe.style.width = '3px';
             stripe.style.height = `${h}px`;
+            stripe.style.zIndex = '2';
             stripe.style.backgroundColor = '#f97316';
+          });
+          doc.querySelectorAll<HTMLTableElement>('table.pdf-list').forEach((table) => {
+            const tableW = table.getAttribute('data-pdf-table-w');
+            table.style.tableLayout = 'fixed';
+            table.style.borderCollapse = 'collapse';
+            if (tableW) {
+              table.style.width = `${tableW}px`;
+              table.style.maxWidth = `${tableW}px`;
+            }
+          });
+          doc.querySelectorAll<HTMLElement>('[data-pdf-w]').forEach((cell) => {
+            const w = cell.getAttribute('data-pdf-w');
+            if (!w) return;
+            cell.style.boxSizing = 'border-box';
+            cell.style.width = `${w}px`;
+            cell.style.maxWidth = `${w}px`;
           });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
@@ -2096,7 +2127,9 @@ export default function YeniTeklifPage() {
           {/* Items — Liste */}
           {items.length > 0 && viewMode === 'liste' && (
             <div>
-            <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
+            <div style={isMutproLook ? { position: 'relative', backgroundColor: mutCream, backgroundImage: `linear-gradient(90deg, ${mutOrange} 0 3px, ${mutCream} 3px)`, borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+            {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, zIndex: 2, pointerEvents: 'none' }} />}
+            <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
               <colgroup>
                 <col style={{ width: isMutproLook ? '52px' : '40px' }} />
                 {!isCompactMode && <col style={{ width: `${listThumb + 24}px` }} />}
@@ -2116,6 +2149,7 @@ export default function YeniTeklifPage() {
                 </tr>
               </thead>
             </table>
+            </div>
                 {(() => { let pIdx = 0; return items.map((item, idx) => {
                   const rowCols = (
                     <colgroup>
@@ -2146,9 +2180,9 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { position: 'relative', borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                    {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, pointerEvents: 'none' }} />}
-                    <table className="w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { position: 'relative', borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', backgroundImage: `linear-gradient(90deg, ${mutOrange} 0 3px, #ffffff 3px)`, breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, zIndex: 2, pointerEvents: 'none' }} />}
+                    <table className="pdf-list w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: 'transparent' }}>
                       {rowCols}
                       <tbody>
                     <tr style={{ borderBottom: isMutproLook ? 'none' : (useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`), backgroundColor: isMutproLook || useRedRowLines ? '#ffffff' : (idx % 2 === 1 ? brand.tableStripeBgHex : '#ffffff') }}>
