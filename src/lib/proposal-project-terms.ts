@@ -47,7 +47,7 @@ export function readProposalProjectTerms(value: unknown): ProposalProjectTerms |
   if (raw.job_tracked === true) terms.job_tracked = true;
   const ledger = readJobLedger(raw.job_ledger);
   if (ledger.length) terms.job_ledger = ledger;
-  return terms;
+  return Object.keys(terms).length ? terms : undefined;
 }
 
 function readJobLedger(value: unknown): JobLedgerEntry[] {
