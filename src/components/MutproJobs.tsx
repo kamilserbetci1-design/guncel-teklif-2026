@@ -110,21 +110,17 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
           <div className="flex flex-wrap gap-3">
             {pinned.map((job) => {
               const open = job.id === proposal?.id;
-              const facts = [
-                ['Proje', stripHtml(job.project_name || '') || '—'],
-                ['No', job.proposal_no || '—'],
-                ['Müşteri', stripHtml(job.customer_name) || '—'],
-                ['Tutar', formatCurrency(Number(job.total) || 0, getCurrencySymbol(job.currency || 'TRY'))],
-                ['Tarih', job.proposal_date || '—'],
-              ];
+              const project = stripHtml(job.project_name || '') || 'Proje adı yok';
+              const customer = stripHtml(job.customer_name) || '—';
               return (
                 <button key={job.id} type="button" onClick={() => { setSelectedId(job.id); setTab('orders'); }}
-                  className={`flex h-56 w-56 flex-col justify-center rounded-md border bg-white p-4 text-left ${open ? 'border-[#040023] ring-2 ring-[#040023]' : 'border-gray-300 hover:border-[#040023]'}`}>
-                  <ul className="list-disc space-y-1 pl-4 text-xs leading-snug text-gray-800">
-                    {facts.map(([label, value]) => (
-                      <li key={label} className="break-words"><span className="text-gray-500">{label}:</span> {value}</li>
-                    ))}
-                  </ul>
+                  className={`flex h-60 w-60 flex-col rounded-lg border bg-[#faf7f4] p-4 text-left shadow-sm ${open ? 'border-[#f97316] ring-2 ring-[#f97316]' : 'border-[#eee6de] hover:border-[#fdba74]'}`}
+                  style={{ borderLeftWidth: 3, borderLeftColor: '#f97316' }}>
+                  <span className="text-[10px] font-bold tracking-[0.14em] text-[#f97316]">{job.proposal_no || 'TEKLİF'}</span>
+                  <span className="mt-2 line-clamp-3 text-sm font-bold leading-snug text-[#040023]">{project}</span>
+                  <span className="mt-auto pt-3 text-lg font-bold leading-none text-[#040023]">{formatCurrency(Number(job.total) || 0, getCurrencySymbol(job.currency || 'TRY'))}</span>
+                  <span className="mt-3 border-t border-[#eee6de] pt-2 text-xs leading-snug text-gray-600">{customer}</span>
+                  <span className="mt-0.5 text-[11px] text-gray-400">{job.proposal_date || '—'}</span>
                 </button>
               );
             })}
