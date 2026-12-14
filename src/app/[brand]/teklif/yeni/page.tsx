@@ -2408,7 +2408,8 @@ export default function YeniTeklifPage() {
               </colgroup>
               <tbody>
                 <tr>
-                  <td style={{ verticalAlign: 'top', padding: '16px 18px', borderRight: globalHidePrices ? undefined : '1px solid #e4dbd3', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                  <td style={{ position: 'relative', verticalAlign: 'top', padding: '16px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45 }}>
+                    {!globalHidePrices && <div style={{ position: 'absolute', top: '16%', height: '68%', right: 0, width: '1px', backgroundColor: '#e4dbd3' }} />}
                     <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: mutOrange, marginBottom: '8px' }}>Şartlar ve Koşullar</div>
                     <div className="leading-relaxed rich-content">
                       <div dangerouslySetInnerHTML={{ __html: renderRichHtml(conditions) }} />
