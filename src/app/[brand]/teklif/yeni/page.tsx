@@ -2156,8 +2156,8 @@ export default function YeniTeklifPage() {
                   {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center', letterSpacing: isMutproLook ? '0.04em' : undefined }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center', letterSpacing: isMutproLook ? '0.04em' : undefined }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
                 </tr>
               </thead>
             </table>
@@ -2210,7 +2210,7 @@ export default function YeniTeklifPage() {
                       )}
                       <td className={isMutproLook ? '' : 'py-5 px-3'} style={mutCellPad}>
                         {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer}</div>}
-                        <div className={isMutproLook ? '' : 'font-semibold text-sm'} style={isMutproLook ? { fontSize: '16px', fontWeight: 700, color: mutNavy, lineHeight: 1.3 } : undefined}>{item.name}</div>
+                        <div className={isMutproLook ? '' : 'font-semibold text-sm'} style={isMutproLook ? { fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.3 } : undefined}>{item.name}</div>
                         {item.sku && <div className="text-[10px] text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                         {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '4px' }}>Notlar</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
