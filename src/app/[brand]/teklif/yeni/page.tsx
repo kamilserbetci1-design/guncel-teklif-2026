@@ -129,6 +129,7 @@ export default function YeniTeklifPage() {
         borderBottom: 'none',
         letterSpacing: '0.08em',
         fontWeight: 700,
+        textAlign: 'center' as const,
         padding: '12px 12px',
         whiteSpace: 'nowrap' as const,
         lineHeight: 1.2,
@@ -2127,7 +2128,7 @@ export default function YeniTeklifPage() {
           {/* Items — Liste */}
           {items.length > 0 && viewMode === 'liste' && (
             <div>
-            <div style={isMutproLook ? { position: 'relative', backgroundColor: mutCream, backgroundImage: `linear-gradient(90deg, ${mutOrange} 0 3px, ${mutCream} 3px)`, borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
+            <div style={isMutproLook ? { position: 'relative', backgroundColor: mutCream, borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : undefined}>
             {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, zIndex: 2, pointerEvents: 'none' }} />}
             <table className="pdf-list pdf-list-head w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box' }}>
               <colgroup>
@@ -2142,10 +2143,10 @@ export default function YeniTeklifPage() {
                 <tr>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>#</th>
                   {!isCompactMode && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Görsel</th>}
-                  <th style={{ ...thStyle, textAlign: isMutproLook ? 'left' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
+                  <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>{isMutproLook ? 'Ürün / Açıklama' : 'Ürün Adı / Açıklama (Opsiyonel)'}</th>
                   <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3 text-center'}`}>Adet</th>
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
-                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: isMutproLook ? 'right' : 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Birim Fiyat</th>}
+                  {!globalHidePrices && <th style={{ ...thStyle, textAlign: 'center' }} className={`text-[11px] font-extrabold uppercase ${isMutproLook ? '' : 'py-4 px-3'}`}>Toplam Fiyat</th>}
                 </tr>
               </thead>
             </table>
@@ -2180,7 +2181,7 @@ export default function YeniTeklifPage() {
                   const isHidden = globalHidePrices || item.hide_price;
                   const thumb = listThumb;
                   return (
-                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { position: 'relative', borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', backgroundImage: `linear-gradient(90deg, ${mutOrange} 0 3px, #ffffff 3px)`, breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                    <div key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={isMutproLook ? { position: 'relative', borderTop: `1px solid ${mutHair}`, borderRight: `1px solid ${mutHair}`, borderBottom: `1px solid ${mutHair}`, borderRadius: '8px', overflow: 'hidden', marginTop: '12px', backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } : { breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                     {isMutproLook && <div data-row-stripe="" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: mutOrange, zIndex: 2, pointerEvents: 'none' }} />}
                     <table className="pdf-list w-full text-sm" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', boxSizing: 'border-box', backgroundColor: 'transparent' }}>
                       {rowCols}
