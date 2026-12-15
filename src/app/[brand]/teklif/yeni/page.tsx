@@ -209,7 +209,6 @@ export default function YeniTeklifPage() {
       try { localStorage.setItem('teklif-line-profit', next ? '1' : '0'); } catch { /* yoksay */ }
       return next;
     });
-    setShowProfitPanel(false);
   };
   const [isCompactMode, setIsCompactMode] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'katalog'>('liste');
@@ -3537,7 +3536,7 @@ export default function YeniTeklifPage() {
       {items.length > 0 && (
         <div className="flex flex-col lg:flex-row gap-6 justify-end items-start">
           {/* Profit Box */}
-          {showLineProfit && <div className="bg-orange-50 border border-orange-200 rounded-xl w-full lg:w-auto lg:min-w-[280px] shadow-sm overflow-hidden self-start">
+          <div className="bg-orange-50 border border-orange-200 rounded-xl w-full lg:w-auto lg:min-w-[280px] shadow-sm overflow-hidden self-start">
             <button
               type="button"
               onClick={() => setShowProfitPanel((v) => !v)}
@@ -3557,7 +3556,7 @@ export default function YeniTeklifPage() {
                 <div className="flex justify-between"><span className="text-gray-500 text-xs">Kâr:</span><span className={`font-bold text-sm ${profitMargin >= 20 ? 'text-green-600' : 'text-orange-600'}`}>%{profitMargin.toFixed(1)}</span></div>
               </div>
             )}
-          </div>}
+          </div>
 
           {/* Totals Box */}
           <div className="w-full max-w-sm space-y-3">
