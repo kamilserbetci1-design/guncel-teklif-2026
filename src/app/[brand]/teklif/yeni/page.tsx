@@ -3509,7 +3509,7 @@ export default function YeniTeklifPage() {
                       </div>}
                     </td>
                     <td className="py-2 pl-1.5 pr-8 text-right align-middle">
-                      <div className="inline-flex flex-col items-end gap-1.5">
+                      <div className="inline-flex flex-col items-center gap-1.5">
                         <div className="text-base font-bold text-gray-900 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
                         <div className="flex overflow-hidden rounded-md border border-gray-200 bg-white">
                           <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`w-7 h-7 flex items-center justify-center border-r border-gray-200 ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`} title="Fiyatı Gizle">
