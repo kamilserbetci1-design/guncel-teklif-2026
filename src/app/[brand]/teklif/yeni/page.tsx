@@ -3372,7 +3372,7 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-1 w-px text-center">Adet</th>
                 <th className="py-2 pl-2 pr-3 w-px text-right">Fiyat ({sym})</th>
                 <th className="py-2 px-1.5 w-52 text-left bg-orange-50/50">Kâr</th>
-                <th className="py-2 px-1.5 w-36 text-right">Toplam</th>
+                <th className="py-2 px-1.5 w-32 text-right">Toplam</th>
               </tr>
             </thead>
             <tbody>
@@ -3441,12 +3441,12 @@ export default function YeniTeklifPage() {
                       </div>
                     </td>
                     <td className="py-2 px-1 w-px text-center align-top">
-                      <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-12 text-center text-base font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
+                      <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-11 text-center text-sm font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
                     </td>
                     <td className="py-2 pl-2 pr-3 w-px text-right align-top whitespace-nowrap">
                       <div className="inline-flex flex-col items-end">
                         <div className="inline-flex items-baseline gap-0.5">
-                          <span className="text-base font-bold text-gray-400">{sym}</span>
+                          <span className="text-xs text-gray-400">{sym}</span>
                           <input
                             type="number"
                             value={Math.round(displayUnitPrice * 100) / 100}
@@ -3471,26 +3471,26 @@ export default function YeniTeklifPage() {
                                 };
                               }));
                             }}
-                            className="w-28 text-left text-base font-bold text-gray-800 bg-transparent border-b-2 border-transparent hover:border-gray-300 focus:border-blue-500 outline-none transition"
+                            className="w-24 text-left text-base font-bold text-gray-800 bg-transparent border-b-2 border-transparent hover:border-gray-300 focus:border-blue-500 outline-none transition"
                           />
                         </div>
-                        <div className="text-xs text-gray-400 mt-0.5 whitespace-nowrap">KDV Dahil: <span className="text-base font-bold text-gray-800">{formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</span></div>
+                        <div className="text-[9px] text-gray-400 mt-0.5 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
                         {item.source_price != null && normalizeCurrency(item.input_currency) !== 'TRY' && (
-                          <div className="text-base font-bold text-blue-600 mt-0.5 whitespace-nowrap">
+                          <div className="text-[9px] text-blue-600 mt-0.5 whitespace-nowrap">
                             {getCurrencySymbol(normalizeCurrency(item.input_currency))}{Number(item.source_price).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × {Number(item.exchange_rate || rateToTry(item.input_currency, fxRates)).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
                           </div>
                         )}
                         <div className="inline-flex items-center gap-1 mt-0.5">
-                          <span className="text-xs text-red-400">İnd%</span>
-                          <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-left text-base border-b border-gray-200 outline-none text-red-500 font-bold" placeholder="0" />
+                          <span className="text-[10px] text-red-400">İnd%</span>
+                          <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-8 text-left text-xs border-b border-gray-200 outline-none text-red-500 font-bold" placeholder="0" />
                         </div>
                       </div>
                     </td>
                     <td className="py-2 px-1.5 bg-orange-50/50 align-top">
                       <div className="rounded-lg border border-orange-200 overflow-hidden">
                         <label className="flex items-center gap-1 bg-white px-1.5 py-0.5">
-                            <span className="text-xs font-bold text-gray-400 shrink-0">Maliyet</span>
-                            <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
+                          <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
+                          <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
                             const displayCost = parseFloat(e.target.value) || 0;
                             const tryCost = currency === 'TRY' ? displayCost
                               : currency === 'EUR' ? displayCost * eurRate
@@ -3498,7 +3498,7 @@ export default function YeniTeklifPage() {
                               : currency === 'GBP' ? displayCost * gbpRate
                               : displayCost;
                             updateItem(item.id, 'cost', tryCost.toFixed(2));
-                          }} className="w-full min-w-0 text-right text-base font-bold text-gray-800 outline-none" placeholder="0" />
+                          }} className="w-full min-w-0 text-right text-xs font-bold text-gray-800 outline-none" placeholder="0" />
                         </label>
                         <div className="grid grid-cols-2">
                           <button type="button" onClick={() => openPriceDetail(item)} className="text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-1 py-1 border-r border-orange-200">
@@ -3510,12 +3510,12 @@ export default function YeniTeklifPage() {
                         </div>
                       </div>
                       <div className="mt-1 flex items-center justify-end gap-1">
-                        <div className={`text-base font-bold whitespace-nowrap ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
-                        <div className={`text-base px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
+                        <div className={`text-sm font-bold whitespace-nowrap ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
+                        <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>
                     </td>
                     <td className="py-2 px-1.5 text-right align-top">
-                      <div className="text-base font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
+                      <div className="font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
                       <div className="mt-1 flex items-center justify-end gap-1">
                         <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`p-1 rounded ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-400'} hover:bg-orange-200`} title="Fiyatı Gizle">
                           {item.hide_price ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
