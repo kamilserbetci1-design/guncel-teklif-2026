@@ -3443,10 +3443,10 @@ export default function YeniTeklifPage() {
                     <td className="py-2 px-1 w-px text-center align-middle">
                       <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-11 text-center text-sm font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
                     </td>
-                    <td className="py-2 pl-2 pr-3 w-px text-right align-middle whitespace-nowrap">
-                      <div className="inline-flex flex-col items-end">
-                        <div className="inline-flex items-baseline gap-0.5">
-                          <span className="text-xs text-gray-400">{sym}</span>
+                    <td className="py-2 pl-2 pr-3 w-px text-right align-middle">
+                      <div className="w-40 rounded-lg border border-gray-200 overflow-hidden bg-white text-right">
+                        <div className="flex items-center justify-end gap-1 px-2 py-1">
+                          <span className="text-xs font-bold text-gray-400">{sym}</span>
                           <input
                             type="number"
                             value={Math.round(displayUnitPrice * 100) / 100}
@@ -3471,18 +3471,18 @@ export default function YeniTeklifPage() {
                                 };
                               }));
                             }}
-                            className="w-24 text-left text-base font-bold text-gray-800 bg-transparent border-b-2 border-transparent hover:border-gray-300 focus:border-blue-500 outline-none transition"
+                            className="w-24 text-right text-base font-bold text-gray-900 bg-transparent outline-none"
                           />
                         </div>
-                        <div className="text-[9px] text-gray-400 mt-0.5 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
+                        <div className="px-2 pb-1 text-[9px] text-gray-400 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
                         {item.source_price != null && normalizeCurrency(item.input_currency) !== 'TRY' && (
-                          <div className="text-[9px] text-blue-600 mt-0.5 whitespace-nowrap">
+                          <div className="px-2 pb-1 text-[9px] font-bold text-blue-600 whitespace-nowrap">
                             {getCurrencySymbol(normalizeCurrency(item.input_currency))}{Number(item.source_price).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × {Number(item.exchange_rate || rateToTry(item.input_currency, fxRates)).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
                           </div>
                         )}
-                        <div className="inline-flex items-center gap-1 mt-0.5">
-                          <span className="text-[10px] text-red-400">İnd%</span>
-                          <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-8 text-left text-xs border-b border-gray-200 outline-none text-red-500 font-bold" placeholder="0" />
+                        <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50 px-2 py-1">
+                          <span className="text-[10px] font-bold text-red-400">İnd%</span>
+                          <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs bg-transparent outline-none text-red-500 font-bold" placeholder="0" />
                         </div>
                       </div>
                     </td>
