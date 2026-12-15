@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { searchMutproProducts } from '@/lib/mutpro-catalog';
+import { fetchMutproProductSku, searchMutproProducts } from '@/lib/mutpro-catalog';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
+  const link = (url.searchParams.get('link') || '').trim();
+  if (link) {
+    try {
+      const sku = await fetchMutproProductSku(link);
+      return NextResponse.json({ sku });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Ürün kodu alınamadı';
+      return NextResponse.json({ error: message, sku: '' }, { status: 502 });
+    }
+  }
+
   const q = (url.searchParams.get('q') || '').trim();
   const page = Math.max(1, Number(url.searchParams.get('page') || '1') || 1);
 

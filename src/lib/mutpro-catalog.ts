@@ -33,6 +33,34 @@ const parseTrPrice = (raw: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** Ürün sayfasındaki "Stok Kodu" / "Ürün kodu". Model kodu (ST12) değil, satır kodu (ST12-GRI). */
+export function readMutproStockCode(html: string) {
+  const plain = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ');
+  const code = /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/i.exec(plain)?.[1]?.trim() || '';
+  return code;
+}
+
+export async function fetchMutproProductSku(link: string) {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'mutpro.com') return '';
+  const res = await fetch(url.toString(), {
+    headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
+    cache: 'no-store',
+  });
+  if (!res.ok) return '';
+  return readMutproStockCode(await res.text());
+}
+
 /** Sitede stok kodu ürün adının sonundaki parantezde durur: (CS.TEZ.2.700.IHR.OTV) */
 function skuFromProductName(name: string) {
   const re = /\(([A-Za-z0-9][A-Za-z0-9.\-/_]{4,})\)/g;

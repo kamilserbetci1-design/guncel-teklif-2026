@@ -484,11 +484,23 @@ export default function YeniTeklifPage() {
       hide_price: false,
       shipped: false,
     };
-    if (!newEntry.name) return;
+    if (!newEntry.name) return '';
     newEntry.total = newEntry.price * (1 - newEntry.item_discount / 100) * newEntry.quantity;
     setItems((prev) => [...prev, newEntry]);
     setNewItem({ name: '', manufacturer: '', description: '', price: '', cost: '', quantity: '1', image: '', product_link: '' });
+    return newEntry.id;
   }, [newItem, currency]);
+
+  const fillMutproSku = (id: string, link: string, sku: string) => {
+    if (!id || sku || !/https:\/\/mutpro\.com\//i.test(link)) return;
+    fetch(`/api/mutpro/products?link=${encodeURIComponent(link)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        const code = String(data?.sku || '').trim();
+        if (code) updateItem(id, 'sku', code);
+      })
+      .catch(() => { /* kod gelmezse satır boş kalmasın diye adı durur */ });
+  };
 
   const updateItem = (id: string, field: string, value: any) => {
     setItems((prev) =>
@@ -620,7 +632,7 @@ export default function YeniTeklifPage() {
 
   const addFromProduct = (p: any) => {
     const product = ensureWebsiteNetPrice(p);
-    addItem({
+    const id = addItem({
       name: product.name,
       description: '',
       manufacturer: product.manufacturer || '',
@@ -630,6 +642,7 @@ export default function YeniTeklifPage() {
       quantity: 1,
       ...catalogQuoteFields(product.price, product.cost || 0, product.currency),
     });
+    fillMutproSku(id || '', product.product_link || '', product.sku || '');
     setShowProductSearch(false);
     setProductSearch('');
     setShowNameSuggestions(false);
@@ -682,7 +695,7 @@ export default function YeniTeklifPage() {
 
   const selectSuggestion = (p: any) => {
     const product = ensureWebsiteNetPrice(p);
-    addItem({
+    const id = addItem({
       name: product.name,
       description: '',
       manufacturer: product.manufacturer || '',
@@ -692,6 +705,7 @@ export default function YeniTeklifPage() {
       quantity: 1,
       ...catalogQuoteFields(product.price, product.cost || 0, product.currency),
     });
+    fillMutproSku(id || '', product.product_link || '', product.sku || '');
     setShowNameSuggestions(false);
     setNameSuggestions([]);
     setShowSiteSearch(false);
@@ -4131,6 +4145,7 @@ export default function YeniTeklifPage() {
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
                                   replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
+                                  fillMutproSku(line.id, p.product_link || '', p.sku || '');
                                   setDetailSiteOpen(false);
                                   setDetailSiteQ('');
                                 }}
