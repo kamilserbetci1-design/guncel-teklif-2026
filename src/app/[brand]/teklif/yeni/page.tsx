@@ -197,6 +197,20 @@ export default function YeniTeklifPage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isPrintMode, setIsPrintMode] = useState(false);
   const [showProfitPanel, setShowProfitPanel] = useState(false);
+  const [showLineProfit, setShowLineProfit] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('teklif-line-profit') === '0') setShowLineProfit(false);
+    } catch { /* depolama kapalıysa açık kalsın */ }
+  }, []);
+  const toggleLineProfit = () => {
+    setShowLineProfit((open) => {
+      const next = !open;
+      try { localStorage.setItem('teklif-line-profit', next ? '1' : '0'); } catch { /* yoksay */ }
+      return next;
+    });
+    setShowProfitPanel(false);
+  };
   const [isCompactMode, setIsCompactMode] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'katalog'>('liste');
   const [showProductSearch, setShowProductSearch] = useState(false);
@@ -3371,7 +3385,12 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-2">Ürün</th>
                 <th className="py-2 px-1 w-px text-center">Adet</th>
                 <th className="py-2 pl-2 pr-3 w-px text-right">Fiyat ({sym})</th>
-                <th className="py-2 px-1.5 w-52 text-left bg-orange-50/50">Kâr</th>
+                <th className={`py-1.5 px-1.5 text-left bg-orange-50/50 ${showLineProfit ? 'w-40' : 'w-px'}`}>
+                  <button type="button" onClick={toggleLineProfit} title={showLineProfit ? 'Kârı gizle' : 'Kârı göster'} className="inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-orange-100 hover:text-orange-800">
+                    Kâr
+                    {showLineProfit ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  </button>
+                </th>
                 <th className="py-2 pl-1.5 pr-8 w-36 text-right bg-gray-50">Toplam</th>
               </tr>
             </thead>
@@ -3483,8 +3502,8 @@ export default function YeniTeklifPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-2 px-1.5 bg-orange-50/50 align-middle">
-                      <div className="rounded-lg border border-orange-200 overflow-hidden">
+                    <td className={`py-2 align-middle ${showLineProfit ? 'px-1 bg-orange-50/50' : 'px-0'}`}>
+                      {showLineProfit && <div className="rounded-lg border border-orange-200 overflow-hidden">
                         <label className="flex items-center gap-1 bg-white px-1.5 py-0.5">
                           <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
                           <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
@@ -3498,18 +3517,18 @@ export default function YeniTeklifPage() {
                           }} className="w-full min-w-0 text-right text-base font-bold text-gray-800 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" placeholder="0" />
                         </label>
                         <div className="grid grid-cols-2">
-                          <button type="button" onClick={() => openPriceDetail(item)} className="text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-1 py-1 border-r border-orange-200">
+                          <button type="button" onClick={() => openPriceDetail(item)} className="text-[9px] font-bold leading-tight text-center text-orange-800 bg-orange-100 hover:bg-orange-200 px-0.5 py-1 border-r border-orange-200">
                             Detaylı Fiyat
                           </button>
-                          <button type="button" onClick={() => openProductDetail(item)} className="text-[10px] font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 px-1 py-1">
+                          <button type="button" onClick={() => openProductDetail(item)} className="text-[9px] font-bold leading-tight text-center text-sky-900 bg-sky-100 hover:bg-sky-200 px-0.5 py-1">
                             Ürün Detaylandır
                           </button>
                         </div>
-                      </div>
-                      <div className="mt-1 flex items-center justify-end gap-1">
+                      </div>}
+                      {showLineProfit && <div className="mt-1 flex items-center justify-end gap-1">
                         <div className={`text-sm font-bold whitespace-nowrap ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
                         <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
-                      </div>
+                      </div>}
                     </td>
                     <td className="py-2 pl-1.5 pr-8 text-right align-middle">
                       <div className="text-base font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
@@ -3536,7 +3555,7 @@ export default function YeniTeklifPage() {
       {items.length > 0 && (
         <div className="flex flex-col lg:flex-row gap-6 justify-end items-start">
           {/* Profit Box */}
-          <div className="bg-orange-50 border border-orange-200 rounded-xl w-full lg:w-auto lg:min-w-[280px] shadow-sm overflow-hidden self-start">
+          {showLineProfit && <div className="bg-orange-50 border border-orange-200 rounded-xl w-full lg:w-auto lg:min-w-[280px] shadow-sm overflow-hidden self-start">
             <button
               type="button"
               onClick={() => setShowProfitPanel((v) => !v)}
@@ -3556,7 +3575,7 @@ export default function YeniTeklifPage() {
                 <div className="flex justify-between"><span className="text-gray-500 text-xs">Kâr:</span><span className={`font-bold text-sm ${profitMargin >= 20 ? 'text-green-600' : 'text-orange-600'}`}>%{profitMargin.toFixed(1)}</span></div>
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Totals Box */}
           <div className="w-full max-w-sm space-y-3">
