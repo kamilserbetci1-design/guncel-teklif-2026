@@ -3370,8 +3370,8 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-2 w-16">Görsel</th>
                 <th className="py-2 px-2">Ürün</th>
                 <th className="py-2 px-2 w-14 text-center">Adet</th>
-                <th className="py-2 px-2 w-44 text-right">Fiyat ({sym})</th>
-                <th className="py-2 px-2 w-28 text-right bg-orange-50/50">Kâr</th>
+                <th className="py-2 px-2 w-36 text-right">Fiyat ({sym})</th>
+                <th className="py-2 px-2 w-36 text-right bg-orange-50/50">Kâr</th>
                 <th className="py-2 px-2 w-28 text-right">Toplam</th>
                 <th className="py-2 px-2 w-20"></th>
               </tr>
@@ -3485,27 +3485,27 @@ export default function YeniTeklifPage() {
                           <span className="text-[10px] text-red-400">İnd%:</span>
                           <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs border-b border-gray-200 outline-none text-red-500 font-bold" placeholder="0" />
                         </div>
-                        <div className="mt-2 rounded-lg border border-orange-200 overflow-hidden">
-                          <label className="flex items-center gap-1 bg-white px-2 py-1">
-                            <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
-                            <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
-                              const displayCost = parseFloat(e.target.value) || 0;
-                              const tryCost = currency === 'TRY' ? displayCost
-                                : currency === 'EUR' ? displayCost * eurRate
-                                : currency === 'USD' ? displayCost * usdRate
-                                : currency === 'GBP' ? displayCost * gbpRate
-                                : displayCost;
-                              updateItem(item.id, 'cost', tryCost.toFixed(2));
-                            }} className="w-full min-w-0 text-right text-xs font-bold text-gray-800 outline-none" placeholder="0" />
-                          </label>
-                          <button type="button" onClick={() => openPriceDetail(item)} className="w-full text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-2 py-1">
-                            Detaylı Fiyat
-                          </button>
-                        </div>
                       </div>
                     </td>
-                    <td className="py-3 px-2 text-right bg-orange-50/50 align-bottom">
-                      <div className="flex flex-col items-end gap-1">
+                    <td className="py-3 px-2 text-right bg-orange-50/50 align-top">
+                      <div className="ml-auto w-36 rounded-lg border border-orange-200 overflow-hidden">
+                        <label className="flex items-center gap-1 bg-white px-2 py-1">
+                          <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
+                          <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
+                            const displayCost = parseFloat(e.target.value) || 0;
+                            const tryCost = currency === 'TRY' ? displayCost
+                              : currency === 'EUR' ? displayCost * eurRate
+                              : currency === 'USD' ? displayCost * usdRate
+                              : currency === 'GBP' ? displayCost * gbpRate
+                              : displayCost;
+                            updateItem(item.id, 'cost', tryCost.toFixed(2));
+                          }} className="w-full min-w-0 text-right text-xs font-bold text-gray-800 outline-none" placeholder="0" />
+                        </label>
+                        <button type="button" onClick={() => openPriceDetail(item)} className="w-full text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-2 py-1">
+                          Detaylı Fiyat
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-col items-end gap-1">
                         <div className={`text-sm font-bold ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
                         <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>
