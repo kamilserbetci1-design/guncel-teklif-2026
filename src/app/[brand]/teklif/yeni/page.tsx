@@ -3371,7 +3371,7 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-2">Ürün</th>
                 <th className="py-2 px-2 w-14 text-center">Adet</th>
                 <th className="py-2 px-2 w-36 text-right">Fiyat ({sym})</th>
-                <th className="py-2 px-2 w-36 text-right bg-orange-50/50">Kâr</th>
+                <th className="py-2 px-2 w-44 text-right bg-orange-50/50">Kâr</th>
                 <th className="py-2 px-2 w-28 text-right">Toplam</th>
                 <th className="py-2 px-2 w-20"></th>
               </tr>
@@ -3420,7 +3420,8 @@ export default function YeniTeklifPage() {
                     </td>
                     <td className="py-3 px-2 max-w-xs">
                       <div className="flex items-center gap-1">
-                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 min-w-0 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                        <button type="button" onClick={() => openProductDetail(item)} className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold text-sky-900 bg-sky-100 hover:bg-sky-200" title="Ürün Detaylandır">Ürün Detaylandır</button>
                         {(() => {
                           const matchedProduct = products.find(p => (item.sku && p.sku === item.sku) || p.name === item.name);
                           const nameChanged = item.sku ? products.find(p => p.sku === item.sku && p.name !== item.name) : null;
@@ -3488,7 +3489,7 @@ export default function YeniTeklifPage() {
                       </div>
                     </td>
                     <td className="py-3 px-2 text-right bg-orange-50/50 align-top">
-                      <div className="ml-auto w-36 rounded-lg border border-orange-200 overflow-hidden">
+                      <div className="ml-auto w-40 rounded-lg border border-orange-200 overflow-hidden">
                         <label className="flex items-center gap-1 bg-white px-2 py-1">
                           <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
                           <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
@@ -3505,9 +3506,9 @@ export default function YeniTeklifPage() {
                           Detaylı Fiyat
                         </button>
                       </div>
-                      <div className="mt-2 flex flex-col items-end gap-1">
-                        <div className={`text-sm font-bold ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
-                        <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
+                      <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                        <div className={`text-sm font-bold whitespace-nowrap ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
+                        <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>
                     </td>
                     <td className="py-3 px-2 text-right font-bold text-gray-800">{formatCurrency(displayLineTotal, sym)}</td>
@@ -3521,9 +3522,6 @@ export default function YeniTeklifPage() {
                         </button>
                         <button onClick={() => duplicateItem(idx)} className="p-1.5 rounded bg-blue-50 text-blue-500 hover:bg-blue-200" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
                         <button onClick={() => removeItem(item.id)} className="p-1.5 rounded bg-rose-50 text-rose-500 hover:bg-rose-200" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => openProductDetail(item)} className="col-span-2 mt-0.5 text-[10px] leading-tight font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 rounded px-1 py-1">
-                          Ürün Detaylandır
-                        </button>
                       </div>
                     </td>
                   </tr>
