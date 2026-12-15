@@ -3475,11 +3475,6 @@ export default function YeniTeklifPage() {
                           />
                         </div>
                         <div className="px-2 pb-1 text-[9px] text-gray-400 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
-                        {item.source_price != null && normalizeCurrency(item.input_currency) !== 'TRY' && (
-                          <div className="px-2 pb-1 text-[9px] font-bold text-blue-600 whitespace-nowrap">
-                            {getCurrencySymbol(normalizeCurrency(item.input_currency))}{Number(item.source_price).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × {Number(item.exchange_rate || rateToTry(item.input_currency, fxRates)).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
-                          </div>
-                        )}
                         <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50 px-2 py-1">
                           <span className="text-[10px] font-bold text-red-400">İnd%</span>
                           <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs bg-transparent outline-none text-red-500 font-bold" placeholder="0" />
