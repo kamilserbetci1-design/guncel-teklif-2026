@@ -33,16 +33,33 @@ const parseTrPrice = (raw: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Ürün sayfasındaki "Stok Kodu" / "Ürün kodu". Model kodu (ST12) değil, satır kodu (ST12-GRI). */
+function isStockCode(value: string) {
+  const code = value.replace(/\\\//g, '/').trim();
+  if (!code || !/[A-Za-z]/.test(code)) return '';
+  if (/^\d[\d.]*$/.test(code)) return '';
+  return code;
+}
+
+/** Ürün sayfasındaki stok kodu. Fiyat satırındaki 278.761 gibi sayıları kod sanmaz. */
 export function readMutproStockCode(html: string) {
+  const jsonCodes = [
+    ...html.matchAll(/"sku"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/gi),
+    ...html.matchAll(/&quot;sku&quot;:&quot;([^&]+)&quot;/gi),
+  ]
+    .map((match) => isStockCode(match[1].replace(/\\u002f/gi, '/')))
+    .filter(Boolean);
+  if (jsonCodes[0]) return jsonCodes[0];
+
   const plain = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ');
-  const code = /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/i.exec(plain)?.[1]?.trim() || '';
-  return code;
+  const labeled = [...plain.matchAll(/(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/gi)]
+    .map((match) => isStockCode(match[1]))
+    .filter(Boolean);
+  return labeled[0] || '';
 }
 
 export async function fetchMutproProductSku(link: string) {
