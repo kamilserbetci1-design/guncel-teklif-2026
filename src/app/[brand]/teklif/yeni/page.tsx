@@ -3362,7 +3362,7 @@ export default function YeniTeklifPage() {
 
       {/* Items Table */}
       {items.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto pr-[4%]">
           <table className="w-full text-sm min-w-[760px]">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 text-xs font-bold text-gray-500 uppercase text-left">
