@@ -26,9 +26,35 @@ import { openSevkIrsaliyesi, itemsFromProposal } from '@/lib/sevk-irsaliyesi';
 import TezgahHesap from '@/components/TezgahHesap';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
 import { cafeMarktProxiedImage } from '@/lib/cafemarkt-catalog';
+import { normalizeQuotePhoto } from '@/lib/quote-photo';
 import { rankProducts, foldedIncludes, foldSearchText, scoreProduct } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
+
+function FilledQuotePhoto({ src, size }: { src: string; size: number }) {
+  const proxied = cafeMarktProxiedImage(src);
+  const [shown, setShown] = useState(proxied);
+  useEffect(() => {
+    let live = true;
+    setShown(proxied);
+    normalizeQuotePhoto(proxied).then((url) => {
+      if (live && url) setShown(url);
+    });
+    return () => { live = false; };
+  }, [proxied]);
+  return (
+    <img
+      src={shown}
+      alt=""
+      data-pdf-photo={size}
+      width={size}
+      height={size}
+      crossOrigin="anonymous"
+      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+      style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', display: 'block' }}
+    />
+  );
+}
 
 function rememberPreparedBy(name: string) {
   const n = name.trim();
@@ -1628,7 +1654,7 @@ export default function YeniTeklifPage() {
       pushClearOfPageEnd();
       pushClearOfPageEnd();
       pushClearOfPageEnd();
-      const captureHeight = source.scrollHeight;
+      const captureHeight = source.scrollHeight + 24;
       const headRow = source.querySelector('table.pdf-list-head tr');
       if (headRow) {
         const widths = Array.from(headRow.children).map((cell) => Math.round((cell as HTMLElement).getBoundingClientRect().width));
@@ -1767,8 +1793,6 @@ export default function YeniTeklifPage() {
               const padTop = Math.max(0, contentRect.top - cellRect.top);
               const padBottom = Math.max(0, cellRect.bottom - contentRect.bottom);
               cloneCell.style.verticalAlign = 'top';
-              cloneCell.style.boxSizing = 'border-box';
-              cloneCell.style.height = `${cellRect.height}px`;
               cloneCell.style.paddingTop = `${padTop}px`;
               cloneCell.style.paddingBottom = `${padBottom}px`;
             });
@@ -2257,7 +2281,7 @@ export default function YeniTeklifPage() {
                       {!isCompactMode && (
                         <td className="py-4 px-3" style={{ verticalAlign: 'middle' }}>
                           <div style={{ width: `${thumb}px`, height: `${thumb}px`, margin: '0 auto', border: `1px solid ${isMutproLook ? '#d1d5db' : '#e5e7eb'}`, borderRadius: isMutproLook ? '12px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-                            {item.image ? <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
+                            {item.image ? (isMutproLook ? <FilledQuotePhoto src={item.image} size={thumb} /> : <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', display: 'block' }} />) : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
                       )}
@@ -2303,7 +2327,7 @@ export default function YeniTeklifPage() {
                       <tr>
                         <td style={{ width: `${photoCol}px`, verticalAlign: 'middle', textAlign: 'center', backgroundColor: '#fff', borderRight: `1px solid ${mutRowLine}`, padding: '14px' }}>
                           <div className="pdf-photo-frame" style={{ position: 'relative', width: `${catalogThumb}px`, height: `${catalogThumb}px`, margin: '0 auto', overflow: 'hidden' }}>
-                            {item.image ? <img src={cafeMarktProxiedImage(item.image)} alt="" data-pdf-photo={catalogThumb} width={catalogThumb} height={catalogThumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: `${catalogThumb}px`, height: `${catalogThumb}px`, maxWidth: `${catalogThumb}px`, maxHeight: `${catalogThumb}px`, objectFit: 'contain', display: 'block' }} /> : null}
+                            {item.image ? <FilledQuotePhoto src={item.image} size={catalogThumb} /> : null}
                             <div style={{ position: 'absolute', left: 0, bottom: 0, backgroundColor: mutNavy, color: '#fff', fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums', padding: '3px 7px', borderRadius: '4px' }}>{no}</div>
                           </div>
                         </td>
@@ -2409,7 +2433,7 @@ export default function YeniTeklifPage() {
           )}
 
           {isMutproLook ? (
-            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: `4px solid ${mutOrange}`, borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <table className="print-keep pdf-row" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: 'none', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <colgroup>
                 <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
                 {!globalHidePrices && <col style={{ width: '50%' }} />}
@@ -2434,6 +2458,9 @@ export default function YeniTeklifPage() {
                       {previewTotalsInner}
                     </td>
                   )}
+                </tr>
+                <tr>
+                  <td colSpan={globalHidePrices ? 1 : 2} style={{ padding: 0, height: '4px', backgroundColor: mutOrange, lineHeight: 0, fontSize: 0, border: 'none' }} />
                 </tr>
               </tbody>
             </table>
