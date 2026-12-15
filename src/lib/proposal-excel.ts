@@ -280,7 +280,7 @@ export async function downloadProposalExcel(data: ProposalExcelInput) {
     const bg = n % 2 === 0 ? stripe : 'FFFFFFFF';
 
     set(r, 1, n, { alignment: { horizontal: 'center', vertical: 'top' } });
-    set(r, 2, [item.manufacturer, item.name].filter(Boolean).join('\n'), { font: { bold: true, size: 11 }, alignment: { wrapText: true, vertical: 'top' } });
+    set(r, 2, item.name || '', { font: { bold: true, size: 11 }, alignment: { wrapText: true, vertical: 'top' } });
     set(r, 3, item.sku || '', { font: { size: 9, color: { argb: 'FF6B7280' } }, alignment: { vertical: 'top' } });
     set(r, 4, desc, { font: { size: 9, color: { argb: 'FF4B5563' } }, alignment: { wrapText: true, vertical: 'top' } });
     const qtyCell = set(r, 5, item.quantity || 1, { alignment: { horizontal: 'center', vertical: 'top' } });

@@ -2233,7 +2233,6 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle' }}>
-                        {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: isMutproLook ? mutOrange : brand.accentColor, marginBottom: '3px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                         {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px]'} text-gray-400`} style={{ marginBottom: '2px' }}>Ürün Kodu: {item.sku}</div>}
                         <div className={`font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={isMutproLook ? { fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
                         {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2280,7 +2279,6 @@ export default function YeniTeklifPage() {
                           </div>
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
-                          {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: mutOrange, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
                           {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
                           {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -2317,7 +2315,6 @@ export default function YeniTeklifPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       {isMutproLook && <div style={{ fontSize: '11px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: mutNavy, marginBottom: '4px' }}>{String(pIdx).padStart(2, '0')}</div>}
-                      {item.manufacturer && <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.12em', color: brand.accentColor, marginBottom: '4px', lineHeight: 1.2 }}>{item.manufacturer.toLocaleUpperCase('tr-TR')}</div>}
                       <div className="font-bold text-base" style={{ color: isMutproLook ? mutNavy : undefined }}>{item.name}</div>
                       {item.sku && <div className="text-xs text-gray-400 mt-0.5">Ürün Kodu: {item.sku}</div>}
                       {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${isMutproLook ? mutHair : '#e5e7eb'}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
@@ -3050,7 +3047,7 @@ export default function YeniTeklifPage() {
           />
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-3 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
           <div className="md:col-span-2 relative">
             <label className="block text-xs font-bold text-gray-500 mb-1">Ürün Adı *</label>
             <div className="relative">
@@ -3129,10 +3126,6 @@ export default function YeniTeklifPage() {
                 )}
               </div>
             )}
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-gray-500 mb-1">Marka</label>
-            <input type="text" value={newItem.manufacturer} onChange={(e) => setNewItem({ ...newItem, manufacturer: e.target.value })} className="w-full p-2 border border-gray-300 rounded-lg text-sm" placeholder="Marka adı" />
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-500 mb-1">Fiyat (₺)</label>
@@ -3314,10 +3307,6 @@ export default function YeniTeklifPage() {
                           );
                           return null;
                         })()}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-gray-400">Marka:</span>
-                        <input type="text" value={item.manufacturer || ''} onChange={(e) => updateItem(item.id, 'manufacturer', e.target.value)} className="text-[10px] text-gray-700 font-bold bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none w-36" placeholder="Marka adı" />
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="text-[10px] text-gray-400">Ürün kodu:</span>
