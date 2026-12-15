@@ -1826,6 +1826,28 @@ export default function YeniTeklifPage() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
+        if (page > 0) {
+          const paintScale = canvas.width / width;
+          const pageTop = offset / paintScale;
+          const rootTop = source.getBoundingClientRect().top;
+          const starter = Array.from(source.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr.pdf-row')).find((row) => {
+            const top = row.getBoundingClientRect().top - rootTop;
+            return top >= pageTop - 2 && top < pageTop + 140;
+          });
+          const table = starter?.closest('table');
+          if (starter && table) {
+            const tableRect = table.getBoundingClientRect();
+            const rowTop = starter.getBoundingClientRect().top - rootTop;
+            const x = (tableRect.left - source.getBoundingClientRect().left) * paintScale;
+            const y = Math.max(paintScale, (rowTop - pageTop) * paintScale);
+            ctx.strokeStyle = isMutproLook ? 'rgba(249, 115, 22, 0.4)' : useRedRowLines ? `${brand.accentColor}4d` : brand.tableBorderHex;
+            ctx.lineWidth = Math.max(1, paintScale);
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + tableRect.width * paintScale, y);
+            ctx.stroke();
+          }
+        }
         if (page) pdf.addPage();
         const pageMm = (h / canvas.width) * innerW;
         pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, marginTop, innerW, pageMm);
