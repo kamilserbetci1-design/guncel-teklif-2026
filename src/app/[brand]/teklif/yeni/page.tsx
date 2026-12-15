@@ -1670,7 +1670,7 @@ export default function YeniTeklifPage() {
         });
       }
       const canvas = await html2canvas(source, {
-        scale: 2,
+        scale: 3,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
@@ -1828,18 +1828,18 @@ export default function YeniTeklifPage() {
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
         if (page) pdf.addPage();
         const pageMm = (h / canvas.width) * innerW;
-        pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.86), 'JPEG', marginX, marginTop, innerW, pageMm);
+        pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, marginTop, innerW, pageMm);
         offset += h;
         page += 1;
       }
 
       const attachmentPages = attachmentPagesRef.current?.querySelectorAll<HTMLElement>('.quote-attachment-page') ?? [];
       for (const section of Array.from(attachmentPages)) {
-        const appendix = await html2canvas(section, { scale: 2, backgroundColor: '#ffffff', logging: false });
+        const appendix = await html2canvas(section, { scale: 3, backgroundColor: '#ffffff', logging: false });
         const scale = Math.min(innerW / appendix.width, 279 / appendix.height);
         const appendixWidth = appendix.width * scale;
         pdf.addPage();
-        pdf.addImage(appendix.toDataURL('image/jpeg', 0.86), 'JPEG', (210 - appendixWidth) / 2, marginTop, appendixWidth, appendix.height * scale);
+        pdf.addImage(appendix.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - appendixWidth) / 2, marginTop, appendixWidth, appendix.height * scale);
       }
 
       pdf.save(`${proposalNo}_${projectName || 'Teklif'}.pdf`);
