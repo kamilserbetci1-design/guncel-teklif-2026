@@ -3362,7 +3362,7 @@ export default function YeniTeklifPage() {
 
       {/* Items Table */}
       {items.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto pr-[4%]">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
           <table className="w-full text-sm min-w-[760px]">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 text-xs font-bold text-gray-500 uppercase text-left">
@@ -3372,7 +3372,7 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-1 w-px text-center">Adet</th>
                 <th className="py-2 pl-2 pr-3 w-px text-right">Fiyat ({sym})</th>
                 <th className="py-2 px-1.5 w-52 text-left bg-orange-50/50">Kâr</th>
-                <th className="py-2 px-1.5 w-32 text-right">Toplam</th>
+                <th className="py-2 pl-1.5 pr-8 w-36 text-right bg-gray-50">Toplam</th>
               </tr>
             </thead>
             <tbody>
@@ -3511,7 +3511,7 @@ export default function YeniTeklifPage() {
                         <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>
                     </td>
-                    <td className="py-2 px-1.5 text-right align-middle">
+                    <td className="py-2 pl-1.5 pr-8 text-right align-middle">
                       <div className="text-base font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
                       <div className="mt-1 flex items-center justify-end gap-1">
                         <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`p-1 rounded ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-400'} hover:bg-orange-200`} title="Fiyatı Gizle">
