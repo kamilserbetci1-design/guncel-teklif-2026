@@ -1707,6 +1707,18 @@ export default function YeniTeklifPage() {
           doc.querySelectorAll<HTMLElement>('table.print-keep').forEach((table) => {
             table.style.overflow = 'visible';
           });
+          doc.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((cell) => {
+            cell.style.display = 'table-cell';
+            cell.style.height = '4px';
+            cell.style.minHeight = '4px';
+            cell.style.padding = '0';
+            cell.style.backgroundColor = '#f97316';
+            cell.style.color = '#f97316';
+            cell.style.fontSize = '4px';
+            cell.style.lineHeight = '4px';
+            const table = cell.closest('table');
+            if (table) table.style.overflow = 'visible';
+          });
           doc.querySelectorAll('img').forEach((img) => {
             const node = img as HTMLImageElement;
             node.style.breakInside = 'auto';
@@ -1840,6 +1852,30 @@ export default function YeniTeklifPage() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
+        const stripeScale = canvas.width / width;
+        const stripeRoot = source.getBoundingClientRect();
+        const stripePageTop = offset / stripeScale;
+        const stripePageBottom = stripePageTop + h / stripeScale;
+        source.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((stripe) => {
+          const rect = stripe.getBoundingClientRect();
+          const top = rect.top - stripeRoot.top;
+          const bottom = rect.bottom - stripeRoot.top;
+          if (bottom <= stripePageTop + 0.5 || top >= stripePageBottom - 0.5) return;
+          const footer = stripe.closest('table');
+          const box = footer?.getBoundingClientRect() || rect;
+          const x = (box.left - stripeRoot.left) * stripeScale;
+          const y = (box.top - stripeRoot.top - stripePageTop) * stripeScale;
+          const w = box.width * stripeScale;
+          const bh = box.height * stripeScale;
+          const barY = (top - stripePageTop) * stripeScale;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, bh, 10 * stripeScale);
+          ctx.clip();
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(x, barY - stripeScale, w, Math.max(4 * stripeScale, (bottom - top) * stripeScale) + stripeScale * 2);
+          ctx.restore();
+        });
         if (page > 0) {
           const paintScale = canvas.width / width;
           const pageTop = offset / paintScale;
@@ -2496,7 +2532,7 @@ export default function YeniTeklifPage() {
                   )}
                 </tr>
                 <tr>
-                  <td colSpan={globalHidePrices ? 1 : 2} style={{ padding: 0, height: '4px', backgroundColor: mutOrange, lineHeight: 0, fontSize: 0, border: 'none' }} />
+                  <td colSpan={globalHidePrices ? 1 : 2} data-mut-footer-stripe style={{ padding: 0, height: '4px', minHeight: '4px', backgroundColor: mutOrange, lineHeight: '4px', fontSize: '4px', color: mutOrange, border: 'none' }}>.</td>
                 </tr>
               </tbody>
             </table>
