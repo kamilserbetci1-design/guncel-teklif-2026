@@ -3420,8 +3420,7 @@ export default function YeniTeklifPage() {
                     </td>
                     <td className="py-3 px-2 max-w-xs">
                       <div className="flex items-center gap-1">
-                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 min-w-0 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
-                        <button type="button" onClick={() => openProductDetail(item)} className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold text-sky-900 bg-sky-100 hover:bg-sky-200" title="Ürün Detaylandır">Ürün Detaylandır</button>
+                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
                         {(() => {
                           const matchedProduct = products.find(p => (item.sku && p.sku === item.sku) || p.name === item.name);
                           const nameChanged = item.sku ? products.find(p => p.sku === item.sku && p.name !== item.name) : null;
@@ -3522,6 +3521,9 @@ export default function YeniTeklifPage() {
                         </button>
                         <button onClick={() => duplicateItem(idx)} className="p-1.5 rounded bg-blue-50 text-blue-500 hover:bg-blue-200" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
                         <button onClick={() => removeItem(item.id)} className="p-1.5 rounded bg-rose-50 text-rose-500 hover:bg-rose-200" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => openProductDetail(item)} className="col-span-2 mt-0.5 text-[10px] leading-tight font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 rounded px-1 py-1">
+                          Ürün Detaylandır
+                        </button>
                       </div>
                     </td>
                   </tr>
