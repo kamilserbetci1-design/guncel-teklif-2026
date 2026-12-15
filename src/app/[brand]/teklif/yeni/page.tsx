@@ -1682,7 +1682,6 @@ export default function YeniTeklifPage() {
       pushClearOfPageEnd();
       pushClearOfPageEnd();
       pushClearOfPageEnd();
-      const footerLine = { x: 0, y: 0, w: 0, h: 5, ready: false };
       const captureHeight = source.scrollHeight + 24;
       const headRow = source.querySelector('table.pdf-list-head tr');
       if (headRow) {
@@ -1724,10 +1723,9 @@ export default function YeniTeklifPage() {
           });
           doc.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((bar) => {
             bar.style.display = 'block';
-            bar.style.height = '5px';
-            bar.style.minHeight = '5px';
-            bar.style.backgroundColor = '#f97316';
-            bar.style.backgroundImage = 'none';
+            bar.style.width = '100%';
+            bar.style.height = '6px';
+            bar.style.minHeight = '6px';
             const box = bar.parentElement;
             if (!box) return;
             box.style.overflow = 'visible';
@@ -1850,17 +1848,6 @@ export default function YeniTeklifPage() {
               (cell as HTMLElement).style.overflow = 'hidden';
             }
           });
-          const stripe = el.querySelector('[data-mut-footer-stripe]') as HTMLElement | null;
-          const stripeBox = stripe?.parentElement;
-          if (stripe && stripeBox) {
-            const root = el.getBoundingClientRect();
-            const box = stripeBox.getBoundingClientRect();
-            footerLine.x = box.left - root.left;
-            footerLine.y = box.bottom - root.top - 5;
-            footerLine.w = box.width;
-            footerLine.h = 5;
-            footerLine.ready = footerLine.w > 0;
-          }
         },
       });
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -1878,15 +1865,6 @@ export default function YeniTeklifPage() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
-        if (footerLine.ready) {
-          const lineScale = canvas.width / width;
-          const lineY = footerLine.y * lineScale - offset;
-          const lineH = footerLine.h * lineScale;
-          if (lineY < h && lineY + lineH > 0) {
-            ctx.fillStyle = '#f97316';
-            ctx.fillRect(footerLine.x * lineScale, lineY, footerLine.w * lineScale, lineH);
-          }
-        }
         if (page > 0) {
           const paintScale = canvas.width / width;
           const pageTop = offset / paintScale;
@@ -2516,7 +2494,7 @@ export default function YeniTeklifPage() {
           )}
 
           {isMutproLook ? (
-            <div className="print-keep pdf-row" style={{ marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: 'none', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <div className="print-keep pdf-row" style={{ marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: 'none', borderTopLeftRadius: '10px', borderTopRightRadius: '10px', overflow: 'visible', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, backgroundColor: 'transparent' }}>
               <colgroup>
                 <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
@@ -2545,7 +2523,7 @@ export default function YeniTeklifPage() {
                 </tr>
               </tbody>
             </table>
-            <div data-mut-footer-stripe style={{ height: '5px', backgroundColor: mutOrange }} />
+            <img data-mut-footer-stripe alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4WSz2HxkzkC4AAFUHKBE43X06AAAAAElFTkSuQmCC" style={{ display: 'block', width: '100%', height: '6px', objectFit: 'fill' }} />
             </div>
           ) : (
           <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
@@ -3385,7 +3363,7 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-2">Ürün</th>
                 <th className="py-2 px-1 w-px text-center">Adet</th>
                 <th className="py-2 pl-2 pr-3 w-px text-right">Fiyat ({sym})</th>
-                <th className={`py-1.5 px-1.5 text-left bg-orange-50/50 ${showLineProfit ? 'w-40' : 'w-px'}`}>
+                <th className={`py-1.5 px-1.5 text-left bg-orange-50/50 ${showLineProfit ? 'w-44' : 'w-px'}`}>
                   <button type="button" onClick={toggleLineProfit} title={showLineProfit ? 'Kârı gizle' : 'Kârı göster'} className="inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-orange-100 hover:text-orange-800">
                     Kâr
                     {showLineProfit ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
@@ -3490,7 +3468,7 @@ export default function YeniTeklifPage() {
                                 };
                               }));
                             }}
-                            className="w-full min-w-0 text-right text-base font-bold text-gray-900 bg-transparent outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            className="w-full min-w-0 text-right text-sm font-semibold text-gray-900 bg-transparent outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                           />
                         </label>
                         <div className="px-2 pb-1 text-[9px] text-gray-400 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
@@ -3517,11 +3495,11 @@ export default function YeniTeklifPage() {
                           }} className="w-full min-w-0 text-right text-base font-bold text-gray-800 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" placeholder="0" />
                         </label>
                         <div className="grid grid-cols-2">
-                          <button type="button" onClick={() => openPriceDetail(item)} className="text-[9px] font-bold leading-tight text-center text-orange-800 bg-orange-100 hover:bg-orange-200 px-0.5 py-1 border-r border-orange-200">
+                          <button type="button" onClick={() => openPriceDetail(item)} className="whitespace-nowrap text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-1 py-1 border-r border-orange-200">
                             Detaylı Fiyat
                           </button>
-                          <button type="button" onClick={() => openProductDetail(item)} className="text-[9px] font-bold leading-tight text-center text-sky-900 bg-sky-100 hover:bg-sky-200 px-0.5 py-1">
-                            Ürün Detaylandır
+                          <button type="button" onClick={() => openProductDetail(item)} className="whitespace-nowrap text-[10px] font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 px-1 py-1">
+                            Detaylı Ürün
                           </button>
                         </div>
                       </div>}
@@ -3531,16 +3509,18 @@ export default function YeniTeklifPage() {
                       </div>}
                     </td>
                     <td className="py-2 pl-1.5 pr-8 text-right align-middle">
-                      <div className="text-base font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
-                      <div className="mt-1 flex items-center justify-end gap-1">
-                        <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`p-1 rounded ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-400'} hover:bg-orange-200`} title="Fiyatı Gizle">
-                          {item.hide_price ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                        <button onClick={() => updateItem(item.id, 'shipped', !item.shipped)} className={`p-1 rounded ${item.shipped ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-400'} hover:bg-red-200`} title="Sevk Edildi">
-                          <Truck className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => duplicateItem(idx)} className="p-1 rounded bg-blue-50 text-blue-500 hover:bg-blue-200" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => removeItem(item.id)} className="p-1 rounded bg-rose-50 text-rose-500 hover:bg-rose-200" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <div className="inline-flex flex-col items-end gap-1.5">
+                        <div className="text-base font-bold text-gray-900 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
+                        <div className="flex overflow-hidden rounded-md border border-gray-200 bg-white">
+                          <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`w-7 h-7 flex items-center justify-center border-r border-gray-200 ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`} title="Fiyatı Gizle">
+                            {item.hide_price ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                          <button onClick={() => updateItem(item.id, 'shipped', !item.shipped)} className={`w-7 h-7 flex items-center justify-center border-r border-gray-200 ${item.shipped ? 'bg-red-100 text-red-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`} title="Sevk Edildi">
+                            <Truck className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => duplicateItem(idx)} className="w-7 h-7 flex items-center justify-center border-r border-gray-200 text-blue-500 hover:bg-blue-50" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => removeItem(item.id)} className="w-7 h-7 flex items-center justify-center text-rose-500 hover:bg-rose-50" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </div>
                       </div>
                     </td>
                   </tr>
