@@ -3445,7 +3445,7 @@ export default function YeniTeklifPage() {
                     </td>
                     <td className="py-2 pl-2 pr-3 w-px text-right align-middle">
                       <div className="w-40 rounded-lg border border-gray-200 overflow-hidden bg-white text-right">
-                        <div className="flex items-center justify-end gap-1 px-2 py-1">
+                        <label className="mx-2 mt-1.5 flex items-center gap-1 rounded-md border border-gray-300 bg-gray-50 px-2 py-0.5 focus-within:border-blue-500">
                           <span className="text-xs font-bold text-gray-400">{sym}</span>
                           <input
                             type="number"
@@ -3471,13 +3471,15 @@ export default function YeniTeklifPage() {
                                 };
                               }));
                             }}
-                            className="w-24 text-right text-base font-bold text-gray-900 bg-transparent outline-none"
+                            className="w-full min-w-0 text-right text-base font-bold text-gray-900 bg-transparent outline-none"
                           />
-                        </div>
+                        </label>
                         <div className="px-2 pb-1 text-[9px] text-gray-400 whitespace-nowrap">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
-                        <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50 px-2 py-1">
-                          <span className="text-[10px] font-bold text-red-400">İnd%</span>
-                          <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs bg-transparent outline-none text-red-500 font-bold" placeholder="0" />
+                        <div className="flex justify-end border-t border-gray-100 bg-gray-50 px-2 py-1">
+                          <label className="flex items-center gap-1 rounded-md border border-gray-300 bg-white px-1.5 py-0.5 focus-within:border-red-400">
+                            <span className="text-[10px] font-bold text-red-400">İnd%</span>
+                            <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs bg-transparent outline-none text-red-500 font-bold" placeholder="0" />
+                          </label>
                         </div>
                       </div>
                     </td>
