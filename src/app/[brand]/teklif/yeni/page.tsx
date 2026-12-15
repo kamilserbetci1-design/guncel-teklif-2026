@@ -3369,8 +3369,8 @@ export default function YeniTeklifPage() {
                 <th className="py-2 px-2 w-8"></th>
                 <th className="py-2 px-2 w-16">Görsel</th>
                 <th className="py-2 px-2">Ürün</th>
-                <th className="py-2 px-1 w-12 text-center">Adet</th>
-                <th className="py-2 pl-1 pr-2 text-left">Fiyat ({sym})</th>
+                <th className="py-2 px-1 w-px text-center">Adet</th>
+                <th className="py-2 pl-2 pr-3 w-px text-right">Fiyat ({sym})</th>
                 <th className="py-2 px-1.5 w-52 text-left bg-orange-50/50">Kâr</th>
                 <th className="py-2 px-1.5 w-32 text-right">Toplam</th>
               </tr>
@@ -3417,9 +3417,9 @@ export default function YeniTeklifPage() {
                         <button onClick={() => { const url = prompt('Görsel URL:', item.image); if (url !== null) updateItem(item.id, 'image', url); }} className="absolute inset-0 bg-black/40 text-white text-[8px] font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center">Görseli değiştir</button>
                       </div>
                     </td>
-                    <td className="py-3 px-2 max-w-xs">
+                    <td className="py-3 px-2">
                       <div className="flex items-center gap-1">
-                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                        <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 min-w-0 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
                         {(() => {
                           const matchedProduct = products.find(p => (item.sku && p.sku === item.sku) || p.name === item.name);
                           const nameChanged = item.sku ? products.find(p => p.sku === item.sku && p.name !== item.name) : null;
@@ -3440,11 +3440,11 @@ export default function YeniTeklifPage() {
                         <RichEditor value={item.description || ''} onChange={(html) => updateItem(item.id, 'description', html)} placeholder="Teknik özellikler (yazmak için tıklayın)" minHeight={44} toolbarOnFocus onSnippetClick={() => setSnippetTargetId(item.id)} />
                       </div>
                     </td>
-                    <td className="py-2 px-1 text-center align-top">
+                    <td className="py-2 px-1 w-px text-center align-top">
                       <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-11 text-center text-sm font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
                     </td>
-                    <td className="py-2 pl-1 pr-2 text-left align-top">
-                      <div className="inline-flex flex-col items-start">
+                    <td className="py-2 pl-2 pr-3 w-px text-right align-top whitespace-nowrap">
+                      <div className="inline-flex flex-col items-end">
                         <div className="inline-flex items-baseline gap-0.5">
                           <span className="text-xs text-gray-400">{sym}</span>
                           <input
