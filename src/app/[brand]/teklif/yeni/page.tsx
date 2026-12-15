@@ -1626,7 +1626,7 @@ export default function YeniTeklifPage() {
         const blocks = Array.from(source.querySelectorAll<HTMLElement>('.pdf-row, .print-keep')).filter(
           (node) => !node.parentElement?.closest('.pdf-row, .print-keep')
         );
-        const gap = 40;
+        const gap = 8;
         blocks.forEach((node) => {
           const rootTop = source.getBoundingClientRect().top;
           const parts = node.tagName === 'TR'
@@ -1640,7 +1640,7 @@ export default function YeniTeklifPage() {
           const pageStart = Math.floor(top / pageCssHeight) * pageCssHeight;
           const pageEnd = pageStart + pageCssHeight;
           if (top + height <= pageEnd - gap || top <= pageStart + 4) return;
-          const shift = pageEnd - top + gap;
+          const shift = pageEnd - top + 1;
           if (node.tagName === 'TR' && node.parentElement) {
             const existing = node.previousElementSibling instanceof HTMLTableRowElement && node.previousElementSibling.classList.contains('pdf-page-gap')
               ? node.previousElementSibling
@@ -1866,28 +1866,6 @@ export default function YeniTeklifPage() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
-        if (page > 0) {
-          const paintScale = canvas.width / width;
-          const pageTop = offset / paintScale;
-          const rootTop = source.getBoundingClientRect().top;
-          const starter = Array.from(source.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr.pdf-row')).find((row) => {
-            const top = row.getBoundingClientRect().top - rootTop;
-            return top >= pageTop - 2 && top < pageTop + 140;
-          });
-          const table = starter?.closest('table');
-          if (starter && table) {
-            const tableRect = table.getBoundingClientRect();
-            const rowTop = starter.getBoundingClientRect().top - rootTop;
-            const x = (tableRect.left - source.getBoundingClientRect().left) * paintScale;
-            const y = Math.max(paintScale, (rowTop - pageTop) * paintScale);
-            ctx.strokeStyle = isMutproLook ? 'rgba(249, 115, 22, 0.4)' : useRedRowLines ? `${brand.accentColor}4d` : brand.tableBorderHex;
-            ctx.lineWidth = Math.max(1, paintScale);
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + tableRect.width * paintScale, y);
-            ctx.stroke();
-          }
-        }
         if (page) pdf.addPage();
         const pageMm = (h / canvas.width) * innerW;
         pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, marginTop, innerW, pageMm);
