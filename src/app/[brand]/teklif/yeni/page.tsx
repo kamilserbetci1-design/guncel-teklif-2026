@@ -1724,8 +1724,10 @@ export default function YeniTeklifPage() {
           doc.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((bar) => {
             bar.style.display = 'block';
             bar.style.width = '100%';
-            bar.style.height = '6px';
-            bar.style.minHeight = '6px';
+            bar.style.height = '8px';
+            bar.style.minHeight = '8px';
+            bar.style.backgroundColor = '#f97316';
+            bar.style.backgroundImage = 'none';
             const box = bar.parentElement;
             if (!box) return;
             box.style.overflow = 'visible';
@@ -2523,7 +2525,7 @@ export default function YeniTeklifPage() {
                 </tr>
               </tbody>
             </table>
-            <img data-mut-footer-stripe alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4WSz2HxkzkC4AAFUHKBE43X06AAAAAElFTkSuQmCC" style={{ display: 'block', width: '100%', height: '6px', objectFit: 'fill' }} />
+            <div data-mut-footer-stripe style={{ display: 'block', height: '8px', backgroundColor: '#f97316', lineHeight: '8px', fontSize: '8px', color: '#f97316' }}>&nbsp;</div>
             </div>
           ) : (
           <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
@@ -3369,7 +3371,7 @@ export default function YeniTeklifPage() {
                     {showLineProfit ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                   </button>
                 </th>
-                <th className="py-2 pl-1.5 pr-8 w-36 text-right bg-gray-50">Toplam</th>
+                <th className="py-2 px-4 w-36 text-center bg-gray-50">Toplam</th>
               </tr>
             </thead>
             <tbody>
@@ -3508,7 +3510,7 @@ export default function YeniTeklifPage() {
                         <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>}
                     </td>
-                    <td className="py-2 pl-1.5 pr-8 text-right align-middle">
+                    <td className="py-2 px-4 text-center align-middle">
                       <div className="inline-flex flex-col items-center gap-1.5">
                         <div className="text-base font-bold text-gray-900 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
                         <div className="flex overflow-hidden rounded-md border border-gray-200 bg-white">
