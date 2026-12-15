@@ -1699,15 +1699,19 @@ export default function YeniTeklifPage() {
               const closestFrame = node.closest('.pdf-photo-frame') as HTMLElement | null;
               const frame = closestFrame || (node.parentElement && node.parentElement.tagName !== 'TD' ? node.parentElement : null);
               if (frame && box) {
+                const left = Math.max(0, (box - fitW) / 2);
+                const top = Math.max(0, (box - fitH) / 2);
+                frame.style.position = 'relative';
                 frame.style.width = `${box}px`;
                 frame.style.height = `${box}px`;
                 frame.style.maxWidth = `${box}px`;
                 frame.style.maxHeight = `${box}px`;
                 frame.style.overflow = 'hidden';
-                frame.style.display = 'flex';
-                frame.style.alignItems = 'center';
-                frame.style.justifyContent = 'center';
+                frame.style.display = 'block';
                 frame.style.boxSizing = 'border-box';
+                node.style.position = 'absolute';
+                node.style.left = `${left}px`;
+                node.style.top = `${top}px`;
               }
             }
           });
@@ -1743,6 +1747,31 @@ export default function YeniTeklifPage() {
           doc.querySelectorAll<HTMLElement>('table.pdf-list-head th').forEach((cell) => {
             const align = cell.getAttribute('data-pdf-align');
             if (align) cell.style.textAlign = align;
+          });
+          const liveListRows = Array.from(source.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr'));
+          doc.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr').forEach((cloneRow, rowIndex) => {
+            const liveRow = liveListRows[rowIndex];
+            if (!liveRow) return;
+            const liveCells = Array.from(liveRow.children) as HTMLTableCellElement[];
+            const cloneCells = Array.from(cloneRow.children) as HTMLTableCellElement[];
+            if (liveCells.some((cell) => cell.colSpan > 1)) return;
+            liveCells.forEach((liveCell, cellIndex) => {
+              const cloneCell = cloneCells[cellIndex];
+              if (!cloneCell) return;
+              const cellRect = liveCell.getBoundingClientRect();
+              const range = source.ownerDocument.createRange();
+              range.selectNodeContents(liveCell);
+              const contentRect = range.getBoundingClientRect();
+              range.detach?.();
+              if (!contentRect.height || !cellRect.height) return;
+              const padTop = Math.max(0, contentRect.top - cellRect.top);
+              const padBottom = Math.max(0, cellRect.bottom - contentRect.bottom);
+              cloneCell.style.verticalAlign = 'top';
+              cloneCell.style.boxSizing = 'border-box';
+              cloneCell.style.height = `${cellRect.height}px`;
+              cloneCell.style.paddingTop = `${padTop}px`;
+              cloneCell.style.paddingBottom = `${padBottom}px`;
+            });
           });
           doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
