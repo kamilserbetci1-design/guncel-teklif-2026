@@ -1668,6 +1668,7 @@ export default function YeniTeklifPage() {
       pushClearOfPageEnd();
       pushClearOfPageEnd();
       pushClearOfPageEnd();
+      const footerLine = { x: 0, y: 0, w: 0, h: 5, ready: false };
       const captureHeight = source.scrollHeight + 24;
       const headRow = source.querySelector('table.pdf-list-head tr');
       if (headRow) {
@@ -1709,14 +1710,15 @@ export default function YeniTeklifPage() {
           });
           doc.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((bar) => {
             bar.style.display = 'block';
-            bar.style.height = '6px';
-            bar.style.minHeight = '6px';
+            bar.style.height = '5px';
+            bar.style.minHeight = '5px';
             bar.style.backgroundColor = '#f97316';
+            bar.style.backgroundImage = 'none';
             const box = bar.parentElement;
             if (!box) return;
             box.style.overflow = 'visible';
+            box.style.backgroundImage = 'none';
             box.style.backgroundColor = '#fdfaf7';
-            box.style.backgroundImage = 'linear-gradient(to top, #f97316 6px, rgba(253,250,247,0) 6px)';
           });
           doc.querySelectorAll('img').forEach((img) => {
             const node = img as HTMLImageElement;
@@ -1834,6 +1836,17 @@ export default function YeniTeklifPage() {
               (cell as HTMLElement).style.overflow = 'hidden';
             }
           });
+          const stripe = el.querySelector('[data-mut-footer-stripe]') as HTMLElement | null;
+          const stripeBox = stripe?.parentElement;
+          if (stripe && stripeBox) {
+            const root = el.getBoundingClientRect();
+            const box = stripeBox.getBoundingClientRect();
+            footerLine.x = box.left - root.left;
+            footerLine.y = box.bottom - root.top - 5;
+            footerLine.w = box.width;
+            footerLine.h = 5;
+            footerLine.ready = footerLine.w > 0;
+          }
         },
       });
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -1851,6 +1864,15 @@ export default function YeniTeklifPage() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
         ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
+        if (footerLine.ready) {
+          const lineScale = canvas.width / width;
+          const lineY = footerLine.y * lineScale - offset;
+          const lineH = footerLine.h * lineScale;
+          if (lineY < h && lineY + lineH > 0) {
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(footerLine.x * lineScale, lineY, footerLine.w * lineScale, lineH);
+          }
+        }
         if (page > 0) {
           const paintScale = canvas.width / width;
           const pageTop = offset / paintScale;
@@ -2480,7 +2502,7 @@ export default function YeniTeklifPage() {
           )}
 
           {isMutproLook ? (
-            <div className="print-keep pdf-row" style={{ marginTop: '16px', backgroundColor: mutCream, backgroundImage: `linear-gradient(to top, ${mutOrange} 6px, rgba(253,250,247,0) 6px)`, border: '1px solid #f0e6dc', borderBottom: 'none', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+            <div className="print-keep pdf-row" style={{ marginTop: '16px', backgroundColor: mutCream, border: '1px solid #f0e6dc', borderBottom: 'none', borderRadius: '10px', overflow: 'hidden', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, backgroundColor: 'transparent' }}>
               <colgroup>
                 <col style={{ width: globalHidePrices ? '100%' : '50%' }} />
@@ -2509,7 +2531,7 @@ export default function YeniTeklifPage() {
                 </tr>
               </tbody>
             </table>
-            <div data-mut-footer-stripe style={{ height: '6px', backgroundColor: mutOrange }} />
+            <div data-mut-footer-stripe style={{ height: '5px', backgroundColor: mutOrange }} />
             </div>
           ) : (
           <table className="print-keep pdf-row" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '16px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
@@ -3341,17 +3363,17 @@ export default function YeniTeklifPage() {
       {/* Items Table */}
       {items.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-          <table className="w-full text-sm min-w-[860px]">
+          <table className="w-full text-sm min-w-[760px]">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 text-xs font-bold text-gray-500 uppercase text-left">
                 <th className="py-2 px-2 w-8"></th>
                 <th className="py-2 px-2 w-16">Görsel</th>
                 <th className="py-2 px-2">Ürün</th>
                 <th className="py-2 px-2 w-14 text-center">Adet</th>
-                <th className="py-2 px-2 w-32 text-right">Fiyat ({sym})</th>
-                <th className="py-2 px-2 w-24 text-right bg-orange-50/50">Kâr</th>
+                <th className="py-2 px-2 w-36 text-right">Fiyat ({sym})</th>
+                <th className="py-2 px-2 w-28 text-right bg-orange-50/50">Kâr</th>
                 <th className="py-2 px-2 w-28 text-right">Toplam</th>
-                <th className="py-2 px-2"></th>
+                <th className="py-2 px-2 w-20"></th>
               </tr>
             </thead>
             <tbody>
@@ -3373,15 +3395,6 @@ export default function YeniTeklifPage() {
                 const itemCostTotal = item.cost * item.quantity;
                 const itemProfit = item.total - itemCostTotal;
                 const itemProfitPercent = itemCostTotal > 0 ? (itemProfit / itemCostTotal) * 100 : 0;
-                const matchedProduct = products.find(p => (item.sku && p.sku === item.sku) || p.name === item.name);
-                const nameChanged = item.sku ? products.find(p => p.sku === item.sku && p.name !== item.name) : null;
-                const saveCatalogProduct = nameChanged
-                  ? () => { updateProduct(nameChanged.id, { name: item.name }); }
-                  : (!matchedProduct && String(item.name || '').trim()
-                    ? () => {
-                        addProduct({ id: `prod-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`, brand_id: brandId, name: item.name, description: item.description || '', sku: item.sku || '', price: parseFloat(String(item.price)) || 0, cost: parseFloat(String(item.cost)) || 0, currency: item.input_currency || 'TRY', category: '', manufacturer: item.manufacturer || '', image: item.image || '', product_link: item.product_link || '' });
-                      }
-                    : null);
                 return (
                   <tr key={item.id} onDragEnter={() => handleDragEnter(idx)} onDragOver={(e) => e.preventDefault()} className={`border-b border-gray-100 hover:bg-blue-50/30 transition ${item.shipped ? 'opacity-40 line-through' : ''}`}>
                     <td className="py-3 px-2 cursor-move text-center" draggable onDragStart={(e) => { e.stopPropagation(); handleDragStart(idx); }} onDragEnd={handleDrop}>
@@ -3408,6 +3421,17 @@ export default function YeniTeklifPage() {
                     <td className="py-3 px-2 max-w-xs">
                       <div className="flex items-center gap-1">
                         <input type="text" value={item.name} onChange={(e) => updateItem(item.id, 'name', e.target.value)} className="flex-1 font-bold text-sm text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 outline-none" />
+                        {(() => {
+                          const matchedProduct = products.find(p => (item.sku && p.sku === item.sku) || p.name === item.name);
+                          const nameChanged = item.sku ? products.find(p => p.sku === item.sku && p.name !== item.name) : null;
+                          if (nameChanged) return (
+                            <button onClick={() => { updateProduct(nameChanged.id, { name: item.name }); }} className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500 text-white hover:bg-blue-600 transition" title="Ürün adını güncelle">✓ Kaydet</button>
+                          );
+                          if (!matchedProduct && String(item.name || '').trim()) return (
+                            <button onClick={() => { addProduct({ id: `prod-${Date.now()}-${Math.random().toString(36).substr(2,5)}`, brand_id: brandId, name: item.name, description: item.description || '', sku: item.sku || '', price: parseFloat(String(item.price)) || 0, cost: parseFloat(String(item.cost)) || 0, currency: item.input_currency || 'TRY', category: '', manufacturer: item.manufacturer || '', image: item.image || '', product_link: item.product_link || '' }); }} className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-500 text-white hover:bg-green-600 transition" title="Ürünü veritabanına kaydet">✓ Kaydet</button>
+                          );
+                          return null;
+                        })()}
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="text-[10px] text-gray-400">Ürün kodu:</span>
@@ -3420,9 +3444,9 @@ export default function YeniTeklifPage() {
                     <td className="py-3 px-2 text-center">
                       <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-12 text-center text-sm font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
                     </td>
-                    <td className="py-3 px-2 text-right group">
-                      <div className="inline-flex items-baseline justify-end gap-1">
-                        <span className="text-sm font-bold text-gray-700">{sym}</span>
+                    <td className="py-3 px-2 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <span className="text-xs text-gray-400">{sym}</span>
                         <input
                           type="number"
                           value={Math.round(displayUnitPrice * 100) / 100}
@@ -3447,27 +3471,42 @@ export default function YeniTeklifPage() {
                               };
                             }));
                           }}
-                          className="w-20 text-right text-base font-bold text-gray-800 bg-transparent border-b-2 border-transparent hover:border-gray-300 focus:border-blue-500 outline-none transition"
+                          className="w-28 text-right text-base font-bold text-gray-800 bg-transparent border-b-2 border-transparent hover:border-gray-300 focus:border-blue-500 outline-none transition"
                         />
-                        <label className={`${Number(item.item_discount) > 0 ? 'inline-flex' : 'hidden group-hover:inline-flex focus-within:inline-flex'} items-baseline gap-0.5`}>
-                          <input type="number" value={item.item_discount || ''} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-8 text-right text-[11px] font-bold text-red-500 bg-transparent border-b border-transparent hover:border-red-200 focus:border-red-400 outline-none" placeholder="0" title="Satır iskontosu" />
-                          <span className="text-[10px] font-bold text-red-400">%</span>
-                        </label>
                       </div>
-                      <div className="text-[10px] text-gray-400 mt-0.5 text-right">KDV dahil {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5 text-right">KDV Dahil: {formatCurrency(displayUnitPrice * (1 + KDV_RATE), sym)}</div>
+                      {item.source_price != null && normalizeCurrency(item.input_currency) !== 'TRY' && (
+                        <div className="text-[9px] text-blue-600 mt-0.5 text-right">
+                          {getCurrencySymbol(normalizeCurrency(item.input_currency))}{Number(item.source_price).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × {Number(item.exchange_rate || rateToTry(item.input_currency, fxRates)).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1 mt-1 justify-end">
+                        <span className="text-[10px] text-red-400">İnd%:</span>
+                        <input type="number" value={item.item_discount} onChange={(e) => updateItem(item.id, 'item_discount', e.target.value)} className="w-10 text-right text-xs border-b border-gray-200 outline-none text-red-500 font-bold" placeholder="0" />
+                      </div>
                     </td>
                     <td className="py-3 px-2 text-right bg-orange-50/50">
-                      <button type="button" onClick={() => openPriceDetail(item)} className="inline-flex flex-col items-end" title="Detaylı fiyat">
-                        <span className={`text-xs font-bold ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</span>
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded mt-0.5 ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</span>
+                      <div className={`text-xs font-bold ${itemProfit > 0 ? 'text-green-600' : 'text-red-600'}`}>{formatCurrency(convertCurrency(itemProfit), sym)}</div>
+                      <div className={`text-[10px] px-1.5 py-0.5 rounded w-fit ml-auto mt-0.5 ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
+                      <div className="mt-1">
+                        <span className="text-[9px] text-gray-400">Maliyet:</span>
+                        <input type="number" value={Math.round(convertCurrency(item.cost) * 100) / 100} onChange={(e) => {
+                          const displayCost = parseFloat(e.target.value) || 0;
+                          const tryCost = currency === 'TRY' ? displayCost
+                            : currency === 'EUR' ? displayCost * eurRate
+                            : currency === 'USD' ? displayCost * usdRate
+                            : currency === 'GBP' ? displayCost * gbpRate
+                            : displayCost;
+                          updateItem(item.id, 'cost', tryCost.toFixed(2));
+                        }} className="w-20 text-center text-xs bg-white border border-gray-200 rounded px-1 py-0.5 mt-0.5" placeholder="0" />
+                      </div>
+                      <button type="button" onClick={() => openPriceDetail(item)} className="mt-1.5 w-full text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 rounded px-1.5 py-1">
+                        Detaylı Fiyat
                       </button>
                     </td>
                     <td className="py-3 px-2 text-right font-bold text-gray-800">{formatCurrency(displayLineTotal, sym)}</td>
                     <td className="py-3 px-2">
-                      <div className="flex items-center justify-end gap-1 flex-nowrap">
-                        {saveCatalogProduct && (
-                          <button type="button" onClick={saveCatalogProduct} className={`shrink-0 px-1.5 py-1 rounded text-[9px] font-bold text-white ${nameChanged ? 'bg-blue-500 hover:bg-blue-600' : 'bg-green-500 hover:bg-green-600'}`} title={nameChanged ? 'Ürün adını güncelle' : 'Ürünü veritabanına kaydet'}>Kaydet</button>
-                        )}
+                      <div className="grid grid-cols-2 gap-1 w-fit mx-auto">
                         <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`p-1.5 rounded ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-400'} hover:bg-orange-200`} title="Fiyatı Gizle">
                           {item.hide_price ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </button>
@@ -3476,8 +3515,8 @@ export default function YeniTeklifPage() {
                         </button>
                         <button onClick={() => duplicateItem(idx)} className="p-1.5 rounded bg-blue-50 text-blue-500 hover:bg-blue-200" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
                         <button onClick={() => removeItem(item.id)} className="p-1.5 rounded bg-rose-50 text-rose-500 hover:bg-rose-200" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => openProductDetail(item)} className="p-1.5 rounded bg-sky-100 text-sky-800 hover:bg-sky-200" title="Ürün Detaylandır">
-                          <PenLine className="w-3.5 h-3.5" />
+                        <button type="button" onClick={() => openProductDetail(item)} className="col-span-2 mt-0.5 text-[10px] leading-tight font-bold text-sky-900 bg-sky-100 hover:bg-sky-200 rounded px-1 py-1">
+                          Ürün Detaylandır
                         </button>
                       </div>
                     </td>
