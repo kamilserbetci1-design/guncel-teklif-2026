@@ -3440,10 +3440,10 @@ export default function YeniTeklifPage() {
                         <RichEditor value={item.description || ''} onChange={(html) => updateItem(item.id, 'description', html)} placeholder="Teknik özellikler (yazmak için tıklayın)" minHeight={44} toolbarOnFocus onSnippetClick={() => setSnippetTargetId(item.id)} />
                       </div>
                     </td>
-                    <td className="py-2 px-1 w-px text-center align-top">
+                    <td className="py-2 px-1 w-px text-center align-middle">
                       <input type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} className="w-11 text-center text-sm font-bold bg-gray-50 border border-gray-200 rounded" min="1" />
                     </td>
-                    <td className="py-2 pl-2 pr-3 w-px text-right align-top whitespace-nowrap">
+                    <td className="py-2 pl-2 pr-3 w-px text-right align-middle whitespace-nowrap">
                       <div className="inline-flex flex-col items-end">
                         <div className="inline-flex items-baseline gap-0.5">
                           <span className="text-xs text-gray-400">{sym}</span>
@@ -3486,7 +3486,7 @@ export default function YeniTeklifPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-2 px-1.5 bg-orange-50/50 align-top">
+                    <td className="py-2 px-1.5 bg-orange-50/50 align-middle">
                       <div className="rounded-lg border border-orange-200 overflow-hidden">
                         <label className="flex items-center gap-1 bg-white px-1.5 py-0.5">
                           <span className="text-[9px] font-bold text-gray-400 shrink-0">Maliyet</span>
@@ -3498,7 +3498,7 @@ export default function YeniTeklifPage() {
                               : currency === 'GBP' ? displayCost * gbpRate
                               : displayCost;
                             updateItem(item.id, 'cost', tryCost.toFixed(2));
-                          }} className="w-full min-w-0 text-right text-xs font-bold text-gray-800 outline-none" placeholder="0" />
+                          }} className="w-full min-w-0 text-right text-base font-bold text-gray-800 outline-none" placeholder="0" />
                         </label>
                         <div className="grid grid-cols-2">
                           <button type="button" onClick={() => openPriceDetail(item)} className="text-[10px] font-bold text-orange-800 bg-orange-100 hover:bg-orange-200 px-1 py-1 border-r border-orange-200">
@@ -3514,8 +3514,8 @@ export default function YeniTeklifPage() {
                         <div className={`text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap ${itemProfitPercent >= 20 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>%{itemProfitPercent.toFixed(1)}</div>
                       </div>
                     </td>
-                    <td className="py-2 px-1.5 text-right align-top">
-                      <div className="font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
+                    <td className="py-2 px-1.5 text-right align-middle">
+                      <div className="text-base font-bold text-gray-800 whitespace-nowrap">{formatCurrency(displayLineTotal, sym)}</div>
                       <div className="mt-1 flex items-center justify-end gap-1">
                         <button onClick={() => updateItem(item.id, 'hide_price', !item.hide_price)} className={`p-1 rounded ${item.hide_price ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-400'} hover:bg-orange-200`} title="Fiyatı Gizle">
                           {item.hide_price ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
