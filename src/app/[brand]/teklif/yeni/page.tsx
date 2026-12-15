@@ -2262,7 +2262,7 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle' }}>
-                        {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px]'} text-gray-400`} style={{ marginBottom: '2px' }}>Ürün Kodu: {item.sku}</div>}
+                        {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px] text-gray-400'}`} style={{ marginBottom: '2px', ...(isMutproLook ? { color: mutOrange } : {}) }}>Ürün Kodu: {item.sku}</div>}
                         <div className={`font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={isMutproLook ? { fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
                         {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                       </td>
@@ -2309,7 +2309,7 @@ export default function YeniTeklifPage() {
                         </td>
                         <td style={{ verticalAlign: 'middle', backgroundColor: mutCream, padding: '14px 16px' }}>
                           <div className="font-bold text-base" style={{ color: mutNavy, lineHeight: 1.35 }}>{item.name}</div>
-                          {item.sku && <div className="text-[11px] text-gray-400 mt-1">Ürün Kodu: {item.sku}</div>}
+                          {item.sku && <div className="text-[11px] mt-1" style={{ color: mutOrange }}>Ürün Kodu: {item.sku}</div>}
                           {item.description && <div className="quote-notes rich-content" style={{ marginTop: '10px', paddingTop: '8px', borderTop: `1px solid ${mutHair}` }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
                           <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: `1px solid ${mutHair}`, fontSize: '14px', color: '#6b7280', fontVariantNumeric: 'tabular-nums' }}>
                             {item.quantity} Adet{!isHidden ? ` × ${formatCurrency(quoteUnitNet(item), sym)}` : ''}
