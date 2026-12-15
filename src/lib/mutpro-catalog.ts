@@ -40,15 +40,21 @@ function isStockCode(value: string) {
   return code;
 }
 
+function firstStockCode(html: string, pattern: RegExp) {
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(html))) {
+    const code = isStockCode(match[1].replace(/\\u002f/gi, '/'));
+    if (code) return code;
+  }
+  return '';
+}
+
 /** Ürün sayfasındaki stok kodu. Fiyat satırındaki 278.761 gibi sayıları kod sanmaz. */
 export function readMutproStockCode(html: string) {
-  const jsonCodes = [
-    ...html.matchAll(/"sku"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/gi),
-    ...html.matchAll(/&quot;sku&quot;:&quot;([^&]+)&quot;/gi),
-  ]
-    .map((match) => isStockCode(match[1].replace(/\\u002f/gi, '/')))
-    .filter(Boolean);
-  if (jsonCodes[0]) return jsonCodes[0];
+  const fromJson = firstStockCode(html, /"sku"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/gi)
+    || firstStockCode(html, /&quot;sku&quot;:&quot;([^&]+)&quot;/gi);
+  if (fromJson) return fromJson;
 
   const plain = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -56,10 +62,7 @@ export function readMutproStockCode(html: string) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ');
-  const labeled = [...plain.matchAll(/(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/gi)]
-    .map((match) => isStockCode(match[1]))
-    .filter(Boolean);
-  return labeled[0] || '';
+  return firstStockCode(plain, /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/gi);
 }
 
 export async function fetchMutproProductSku(link: string) {
