@@ -1855,13 +1855,52 @@ export default function YeniTeklifPage() {
       const sliceH = Math.floor(pageCssHeight * (canvas.width / width));
       const pageCanvas = document.createElement('canvas');
       const ctx = pageCanvas.getContext('2d');
+      const srcCtx = canvas.getContext('2d');
       if (!ctx) throw new Error('canvas');
       pageCanvas.width = canvas.width;
       ctx.imageSmoothingEnabled = false;
+      const paintScale = canvas.width / width;
+      const hangingRule = (startY: number) => {
+        if (!srcCtx) return 0;
+        const scan = Math.min(Math.round(paintScale * 14), canvas.height - startY);
+        if (scan < 2) return 0;
+        let pixels: Uint8ClampedArray;
+        try {
+          pixels = srcCtx.getImageData(0, startY, canvas.width, scan).data;
+        } catch {
+          return 0;
+        }
+        let ruleStart = -1;
+        let ruleEnd = -1;
+        for (let y = 0; y < scan; y++) {
+          let peach = 0;
+          let samples = 0;
+          for (let x = 0; x < canvas.width; x += 3) {
+            const i = (y * canvas.width + x) * 4;
+            const r = pixels[i];
+            const g = pixels[i + 1];
+            const b = pixels[i + 2];
+            samples++;
+            if (r > 230 && g > 165 && g < 235 && b > 120 && b < 215 && r > g && g > b) peach++;
+          }
+          if (samples && peach / samples > 0.28) {
+            if (ruleStart < 0) ruleStart = y;
+            ruleEnd = y;
+          } else if (ruleStart >= 0 && y > ruleStart + Math.max(2, Math.round(paintScale))) {
+            break;
+          }
+        }
+        if (ruleStart < 0 || ruleStart > Math.round(paintScale * 10)) return 0;
+        return ruleEnd + 1;
+      };
       let offset = 0;
       let page = 0;
       while (offset < canvas.height - 1) {
-        const h = Math.min(sliceH, canvas.height - offset);
+        let h = Math.min(sliceH, canvas.height - offset);
+        if (offset + h < canvas.height - 1) {
+          const hang = hangingRule(offset + h);
+          if (hang > 0) h = Math.min(canvas.height - offset, h + hang);
+        }
         pageCanvas.height = h;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvas.width, h);
