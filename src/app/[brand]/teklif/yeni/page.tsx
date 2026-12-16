@@ -27,7 +27,7 @@ import TezgahHesap from '@/components/TezgahHesap';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
 import { cafeMarktProxiedImage } from '@/lib/cafemarkt-catalog';
 import { normalizeQuotePhoto } from '@/lib/quote-photo';
-import { rankProducts, foldedIncludes, foldSearchText, scoreProduct } from '@/lib/product-search';
+import { rankProducts, foldedIncludes, foldSearchText, compareProductRank } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
 const MUTPRO_QUOTE_LOGO_WIDTH = 238;
@@ -786,7 +786,7 @@ export default function YeniTeklifPage() {
         const list = Array.isArray(data.products) ? data.products : [];
         total = Number(data.total) || total;
         all = [...all, ...list];
-        if (source === 'mutpro') all = [...all].sort((a, b) => scoreProduct(b, q) - scoreProduct(a, q));
+        if (source === 'mutpro') all = [...all].sort((a, b) => compareProductRank(a, b, q));
         setDetailSiteHits(all);
         setDetailSiteTotal(total || all.length);
         if (!data.hasMore || list.length === 0) break;
@@ -814,7 +814,7 @@ export default function YeniTeklifPage() {
     detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
-  const enrichMutproSearchSkus = async (list: { product_link?: string; sku?: string }[], seq: number) => {
+  const enrichMutproSearchSkus = async (list: { product_link?: string; sku?: string }[], seq: number, query: string) => {
     const missing = list.filter((product) => product.product_link && !product.sku);
     let index = 0;
     const worker = async () => {
@@ -827,7 +827,9 @@ export default function YeniTeklifPage() {
           const data = await res.json().catch(() => ({}));
           const code = String(data?.sku || '').trim();
           if (!code || seq !== siteSearchSeq.current) continue;
-          setSiteResults((prev) => prev.map((row) => row.product_link === product.product_link && !row.sku ? { ...row, sku: code } : row));
+          setSiteResults((prev) => prev
+            .map((row) => row.product_link === product.product_link && !row.sku ? { ...row, sku: code } : row)
+            .sort((a, b) => compareProductRank(a, b, query)));
         } catch { /* kod gecikirse liste açık kalır */ }
       }
     };
@@ -859,13 +861,13 @@ export default function YeniTeklifPage() {
         const list = Array.isArray(data.products) ? data.products : [];
         total = Number(data.total) || total;
         all = [...all, ...list];
-        if (source === 'mutpro') all = [...all].sort((a, b) => scoreProduct(b, q) - scoreProduct(a, q));
+        if (source === 'mutpro') all = [...all].sort((a, b) => compareProductRank(a, b, q));
         setSiteResults(all);
         setSiteSearchTotal(total || all.length);
         if (list.length) {
           setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
         }
-        if (source === 'mutpro') void enrichMutproSearchSkus(list, seq);
+        if (source === 'mutpro') void enrichMutproSearchSkus(list, seq, q);
         if (!data.hasMore || list.length === 0) break;
         page += 1;
         if (page > 40 || all.length > 4000) break;

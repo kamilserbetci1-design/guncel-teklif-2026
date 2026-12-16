@@ -118,6 +118,28 @@ export function scoreSku(sku: string, query: string) {
   return 0;
 }
 
+/** DE11 birebir üstte, DE11L / DE11-SIYAH gibi uzayan kodlar onun altında. */
+export function modelMatchRank(item: { name?: string; sku?: string; code?: string }, query: string) {
+  const q = compactCode(query);
+  if (q.length < 2) return 0;
+  const rawSku = (item.sku || item.code || '').trim();
+  const sku = compactCode(rawSku);
+  const segments = foldSearchText(rawSku).split(/[^a-z0-9]+/).filter((part) => part.length >= 2);
+  if (sku) {
+    if (sku === q) return 2;
+    if (sku.startsWith(q) || segments.some((part) => part === q || part.startsWith(q))) return 1;
+    return 0;
+  }
+  const tokens = foldSearchText(item.name || '').split(/[^a-z0-9]+/).filter((part) => part.length >= 2);
+  if (tokens.some((part) => part === q)) return 2;
+  if (tokens.some((part) => part.startsWith(q))) return 1;
+  return 0;
+}
+
+export function compareProductRank<T extends Parameters<typeof productSearchHay>[0]>(a: T, b: T, query: string) {
+  return modelMatchRank(b, query) - modelMatchRank(a, query) || scoreProduct(b, query) - scoreProduct(a, query);
+}
+
 const variants = (token: string) => {
   const out = [token, ...(SYN[token] || [])];
   if (token.length >= 5) {

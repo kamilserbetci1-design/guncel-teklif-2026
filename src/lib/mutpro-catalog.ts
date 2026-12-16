@@ -1,6 +1,6 @@
 import type { Product } from '@/lib/types';
 import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
-import { asciiSearchQuery, foldSearchText, isSkuLikeQuery, productSearchHay, scoreProduct, searchTokens, tokenInHay } from '@/lib/product-search';
+import { asciiSearchQuery, compareProductRank, foldSearchText, isSkuLikeQuery, productSearchHay, scoreProduct, searchTokens, tokenInHay } from '@/lib/product-search';
 
 export const MUTPRO_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -235,7 +235,7 @@ export async function searchMutproProducts(query: string, page = 1) {
     seen.add(key);
     products.push(p);
   }
-  products.sort((a, b) => scoreProduct(b, original) - scoreProduct(a, original));
+  products.sort((a, b) => compareProductRank(a, b, original));
   const pageCount = Math.max(pg, ...Array.from(exact.html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
   const payload: MutproSearchPayload = {
     products,
