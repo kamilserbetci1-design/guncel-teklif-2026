@@ -30,6 +30,8 @@ import { normalizeQuotePhoto } from '@/lib/quote-photo';
 import { rankProducts, foldedIncludes, foldSearchText, scoreProduct } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
+const MUTPRO_QUOTE_LOGO_WIDTH = 238;
+const MUTPRO_QUOTE_LOGO_HEIGHT = 101;
 
 function FilledQuotePhoto({ src, size }: { src: string; size: number }) {
   const proxied = cafeMarktProxiedImage(src);
@@ -812,6 +814,26 @@ export default function YeniTeklifPage() {
     detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
+  const enrichMutproSearchSkus = async (list: { product_link?: string; sku?: string }[], seq: number) => {
+    const missing = list.filter((product) => product.product_link && !product.sku);
+    let index = 0;
+    const worker = async () => {
+      while (index < missing.length) {
+        if (seq !== siteSearchSeq.current) return;
+        const product = missing[index];
+        index += 1;
+        try {
+          const res = await fetch(`/api/mutpro/products?link=${encodeURIComponent(product.product_link || '')}`);
+          const data = await res.json().catch(() => ({}));
+          const code = String(data?.sku || '').trim();
+          if (!code || seq !== siteSearchSeq.current) continue;
+          setSiteResults((prev) => prev.map((row) => row.product_link === product.product_link && !row.sku ? { ...row, sku: code } : row));
+        } catch { /* kod gecikirse liste açık kalır */ }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => worker()));
+  };
+
   const runSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt' = siteSearchSource) => {
     if (brandId !== 'mutpro') return;
     const q = value.trim();
@@ -843,6 +865,7 @@ export default function YeniTeklifPage() {
         if (list.length) {
           setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
         }
+        if (source === 'mutpro') void enrichMutproSearchSkus(list, seq);
         if (!data.hasMore || list.length === 0) break;
         page += 1;
         if (page > 40 || all.length > 4000) break;
@@ -1737,11 +1760,11 @@ export default function YeniTeklifPage() {
             const node = img as HTMLImageElement;
             node.style.breakInside = 'auto';
             node.style.pageBreakInside = 'auto';
-            if (node.src.includes('mutpro-mavi-logo')) {
-              node.style.height = '90px';
-              node.style.width = '213px';
-              node.style.maxHeight = '90px';
-              node.style.maxWidth = '213px';
+            if (node.hasAttribute('data-mutpro-quote-logo')) {
+              node.style.height = `${MUTPRO_QUOTE_LOGO_HEIGHT}px`;
+              node.style.width = `${MUTPRO_QUOTE_LOGO_WIDTH}px`;
+              node.style.maxHeight = `${MUTPRO_QUOTE_LOGO_HEIGHT}px`;
+              node.style.maxWidth = `${MUTPRO_QUOTE_LOGO_WIDTH}px`;
             }
             if (node.src.includes('myikas.com')) {
               node.style.height = '52px';
@@ -2212,7 +2235,16 @@ export default function YeniTeklifPage() {
                 <tbody>
                   <tr>
                     <td style={{ verticalAlign: 'top', padding: 0 }}>
-                      <img src={brand.logo} alt={brand.name} width={213} height={90} style={{ height: '90px', width: '213px', maxWidth: '213px', maxHeight: '90px', objectFit: 'contain', objectPosition: 'left top', display: 'block' }} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <img
+                        src={brand.logo}
+                        alt={brand.name}
+                        data-mutpro-quote-logo=""
+                        width={MUTPRO_QUOTE_LOGO_WIDTH}
+                        height={MUTPRO_QUOTE_LOGO_HEIGHT}
+                        style={{ objectFit: 'contain', objectPosition: 'left top', display: 'block' }}
+                        crossOrigin="anonymous"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      />
                     </td>
                     <td style={{ padding: 0 }} />
                     <td style={{ verticalAlign: 'top', padding: '22px 0 0', textAlign: 'right' }}>
@@ -2232,7 +2264,6 @@ export default function YeniTeklifPage() {
                   <tr>
                     <td style={{ verticalAlign: 'top', padding: 0 }}>
                       <div style={{ fontSize: '13px', lineHeight: 1.55, color: '#4b5563' }}>
-                        {brand.address.map((line, i) => <div key={i}>{line}</div>)}
                         {(brand.phone || brand.email) && <div>{[brand.phone, brand.email].filter(Boolean).join(' • ')}</div>}
                         {brand.website && <div style={{ marginTop: '2px', fontWeight: 700, color: mutNavy }}>{brand.website}</div>}
                       </div>

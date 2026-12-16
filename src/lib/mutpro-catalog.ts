@@ -82,19 +82,17 @@ export async function fetchMutproProductSku(link: string) {
   return readMutproStockCode(await res.text());
 }
 
-async function attachStockCodes(products: Product[]) {
-  const missing = products.filter((product) => product.product_link && !isStockCode(product.sku || ''));
-  let index = 0;
-  const worker = async () => {
-    while (index < missing.length) {
-      const product = missing[index];
-      index += 1;
-      const sku = await fetchMutproProductSku(product.product_link || '').catch(() => '');
-      if (sku) product.sku = sku;
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => worker()));
-}
+type MutproSearchPayload = {
+  products: Product[];
+  total: number;
+  page: number;
+  pageCount: number;
+  hasMore: boolean;
+  query: string;
+};
+
+const searchCache = new Map<string, { at: number; payload: MutproSearchPayload }>();
+const SEARCH_CACHE_MS = 2 * 60 * 1000;
 
 /** Sitede stok kodu ürün adının sonundaki parantezde durur: (CS.TEZ.2.700.IHR.OTV) */
 function skuFromProductName(name: string) {
@@ -168,6 +166,7 @@ async function loadMutproSearch(q: string, page: number) {
   const res = await fetch(url, {
     headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
     cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
   const html = await res.text();
@@ -210,6 +209,11 @@ export async function searchMutproProducts(query: string, page = 1) {
     return { products: [] as Product[], total: 0, page: 1, pageCount: 1, hasMore: false, query: original };
   }
   const pg = Math.max(1, page);
+  const cacheKey = `${q}\n${pg}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) {
+    return { ...cached.payload, products: cached.payload.products.slice(), query: original };
+  }
   const loose = pg === 1 ? loosenedSkuQuery(original) : '';
   const anchor = pg === 1 && !loose ? anchorQuery(original) : '';
   const [exact, extra] = await Promise.all([
@@ -232,9 +236,8 @@ export async function searchMutproProducts(query: string, page = 1) {
     products.push(p);
   }
   products.sort((a, b) => scoreProduct(b, original) - scoreProduct(a, original));
-  await attachStockCodes(products);
   const pageCount = Math.max(pg, ...Array.from(exact.html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
-  return {
+  const payload: MutproSearchPayload = {
     products,
     total: products.length,
     page: pg,
@@ -242,4 +245,6 @@ export async function searchMutproProducts(query: string, page = 1) {
     hasMore: pg < pageCount && exact.products.length > 0,
     query: original,
   };
+  searchCache.set(cacheKey, { at: Date.now(), payload });
+  return { ...payload, products: products.slice() };
 }
