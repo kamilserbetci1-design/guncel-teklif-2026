@@ -148,12 +148,13 @@ export default function YeniTeklifPage() {
   const mutOrange = '#f97316';
   const mutCream = '#fdfaf7';
   const mutHair = '#eee6de';
+  const mutFrame = '#d1d5db';
   const mutRowLine = '#f0c4a0';
   const thStyle = {
         backgroundColor: isMutproLook ? 'transparent' : brand.tableHeaderBgHex,
         color: isMutproLook ? '#111827' : brand.tableHeaderTextHex,
         verticalAlign: 'middle' as const,
-        borderBottom: isMutproLook ? `1px solid ${mutOrange}66` : `2px solid ${brand.tableBorderHex}`,
+        borderBottom: isMutproLook ? `1px solid ${mutFrame}` : `2px solid ${brand.tableBorderHex}`,
         ...(isMutproLook ? { padding: '8px 12px 16px' } : {}),
       };
   const listThumb = Math.round(80 * 1.1 * 1.1);
@@ -2372,7 +2373,7 @@ export default function YeniTeklifPage() {
                   if (item.type === 'section') {
                     const colCount = (!isCompactMode ? 1 : 0) + (!globalHidePrices ? 2 : 0) + 3;
                     return (
-                      <tr key={item.id} className="pdf-row" style={{ borderBottom: `2px solid ${isMutproLook ? '#fed7aa' : brand.tableBorderHex}`, backgroundColor: (isMutproLook ? mutOrange : brand.tableHeaderBgHex) + '22' }}>
+                      <tr key={item.id} className="pdf-row" style={{ borderBottom: `1px solid ${isMutproLook ? mutFrame : brand.tableBorderHex}`, backgroundColor: (isMutproLook ? mutOrange : brand.tableHeaderBgHex) + '22' }}>
                         <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm tracking-wide" style={{ color: '#374151' }}>{item.name.toLocaleUpperCase('tr-TR')}</td>
                       </tr>
                     );
@@ -2384,7 +2385,7 @@ export default function YeniTeklifPage() {
                   const thumb = listThumb;
                   const noteText = String(item.description || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
                   const hasNotes = noteText.length > 0;
-                  const rowLine = isMutproLook ? `1px solid ${mutOrange}66` : useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`;
+                  const rowLine = isMutproLook ? `1px solid ${mutFrame}` : useRedRowLines ? `1px solid ${brand.accentColor}4d` : `1px solid ${brand.tableBorderHex}`;
                   const lineBg = isMutproLook ? { borderBottom: rowLine } : {};
                   return (
                     <tr key={item.id} className={`pdf-row ${item.shipped ? 'line-through opacity-50' : ''}`} style={{ borderBottom: isMutproLook ? undefined : rowLine, backgroundColor: '#ffffff', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
@@ -2393,7 +2394,7 @@ export default function YeniTeklifPage() {
                       </td>
                       {!isCompactMode && (
                         <td className="py-4 px-3" style={{ verticalAlign: 'middle', ...lineBg }}>
-                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, margin: '0 auto', border: `1px solid ${isMutproLook ? '#d1d5db' : '#e5e7eb'}`, borderRadius: isMutproLook ? '12px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                          <div style={{ width: `${thumb}px`, height: `${thumb}px`, margin: '0 auto', border: `1px solid ${isMutproLook ? mutFrame : '#e5e7eb'}`, borderRadius: isMutproLook ? '12px' : '4px', backgroundColor: '#fff', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
                             {item.image ? (isMutproLook ? <FilledQuotePhoto src={item.image} size={thumb} /> : <img src={cafeMarktProxiedImage(item.image)} data-pdf-photo={thumb} width={thumb} height={thumb} crossOrigin="anonymous" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', display: 'block' }} />) : <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6' }} />}
                           </div>
                         </td>
