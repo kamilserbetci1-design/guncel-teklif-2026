@@ -2400,9 +2400,19 @@ export default function YeniTeklifPage() {
                         </td>
                       )}
                       <td className="py-5 px-3" style={{ verticalAlign: 'middle', ...lineBg }}>
-                        {item.sku && <div className={`${isMutproLook ? 'text-[11px]' : 'text-[10px] text-gray-400'}`} style={{ marginBottom: '2px', ...(isMutproLook ? { color: mutOrange } : {}) }}>Ürün Kodu: {item.sku}</div>}
-                        <div className={`font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={isMutproLook ? { fontSize: '15px', lineHeight: 1.35 } : undefined}>{item.name}</div>
-                        {hasNotes && <div className={`${isMutproLook ? 'mut-notes' : 'quote-notes'} rich-content`} style={{ marginTop: isMutproLook ? '4px' : '8px', paddingTop: isMutproLook ? 0 : '6px', borderTop: isMutproLook ? 'none' : '1px solid #e5e7eb' }}><div style={{ fontSize: isMutproLook ? '10px' : '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                        {isMutproLook ? (
+                          <>
+                            <div className="font-semibold" style={{ fontSize: '15px', lineHeight: 1.35 }}>{item.name}</div>
+                            {item.sku && <div style={{ marginTop: '3px', fontSize: '12px', lineHeight: 1.3, color: mutOrange }}>Ürün Kodu: {item.sku}</div>}
+                            {hasNotes && <div className="mut-notes rich-content" style={{ marginTop: '8px' }}><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                          </>
+                        ) : (
+                          <>
+                            {item.sku && <div className="text-[10px] text-gray-400" style={{ marginBottom: '2px' }}>Ürün Kodu: {item.sku}</div>}
+                            <div className="font-semibold text-sm">{item.name}</div>
+                            {hasNotes && <div className="quote-notes rich-content" style={{ marginTop: '8px', paddingTop: '6px', borderTop: '1px solid #e5e7eb' }}><div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', marginBottom: '4px' }}>NOTLAR</div><div dangerouslySetInnerHTML={{ __html: renderRichHtml(item.description) }} /></div>}
+                          </>
+                        )}
                       </td>
                       <td className={`py-5 px-3 text-center font-semibold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...lineBg, ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{item.quantity}</td>
                       {!isHidden && <td className={`py-5 px-3 text-right font-bold ${isMutproLook ? '' : 'text-sm'}`} style={{ verticalAlign: 'middle', ...lineBg, ...(isMutproLook ? { fontSize: '15px' } : {}) }}>{formatCurrency(quoteUnitNet(item), sym)}</td>}
