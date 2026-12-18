@@ -38,11 +38,19 @@ function isDimensionCode(value: string) {
   return /^\d+(?:x\d+){1,3}(?:cm|mm)?$/i.test(compact);
 }
 
+function looksLikeMoney(value: string) {
+  const s = value.trim();
+  if (s.includes(',')) return true;
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return true;
+  if (/^\d+\.\d{1,2}$/.test(s)) return true;
+  return false;
+}
+
 function isStockCode(value: string) {
   const code = value.replace(/\\\//g, '/').trim();
-  if (!code || !/[A-Za-z]/.test(code)) return '';
-  if (/^\d[\d.]*$/.test(code)) return '';
-  if (isDimensionCode(code)) return '';
+  if (!code || code.length < 2 || code.length > 48) return '';
+  if (isDimensionCode(code) || looksLikeMoney(code)) return '';
+  if (!/[A-Za-z0-9]/.test(code)) return '';
   return code;
 }
 
@@ -68,7 +76,7 @@ export function readMutproStockCode(html: string) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ');
-  return firstStockCode(plain, /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z][A-Za-z0-9.\-/_]*(?:\s+[A-Za-z0-9.\-/_]+)?)/gi);
+  return firstStockCode(plain, /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*(?:\s+[A-Za-z0-9.\-/_]+)?)/gi);
 }
 
 export async function fetchMutproProductSku(link: string) {
@@ -84,8 +92,25 @@ export async function fetchMutproProductSku(link: string) {
     cache: 'no-store',
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return '';
-  return readMutproStockCode(await res.text());
+  if (!res.ok || !res.body) return '';
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let html = '';
+  try {
+    while (html.length < 1_100_000) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      html += decoder.decode(chunk.value, { stream: true });
+      const code = readMutproStockCode(html);
+      if (code) {
+        void reader.cancel();
+        return code;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return readMutproStockCode(html);
 }
 
 type MutproSearchPayload = {

@@ -816,29 +816,6 @@ export default function YeniTeklifPage() {
     detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
-  const enrichMutproSearchSkus = async (list: { product_link?: string; sku?: string }[], seq: number, query: string) => {
-    const sizeSku = (sku?: string) => /^\d+(?:[x×]\d+){1,3}$/i.test(String(sku || '').replace(/\s+/g, ''));
-    const missing = list.filter((product) => product.product_link && (!product.sku || sizeSku(product.sku)));
-    let index = 0;
-    const worker = async () => {
-      while (index < missing.length) {
-        if (seq !== siteSearchSeq.current) return;
-        const product = missing[index];
-        index += 1;
-        try {
-          const res = await fetch(`/api/mutpro/products?link=${encodeURIComponent(product.product_link || '')}`);
-          const data = await res.json().catch(() => ({}));
-          const code = String(data?.sku || '').trim();
-          if (!code || seq !== siteSearchSeq.current) continue;
-          setSiteResults((prev) => prev
-            .map((row) => row.product_link === product.product_link && (!row.sku || sizeSku(row.sku)) ? { ...row, sku: code } : row)
-            .sort((a, b) => compareProductRank(a, b, query)));
-        } catch { /* kod gecikirse liste açık kalır */ }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => worker()));
-  };
-
   const runSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt' = siteSearchSource) => {
     if (brandId !== 'mutpro') return;
     const q = value.trim();
@@ -870,7 +847,6 @@ export default function YeniTeklifPage() {
         if (list.length) {
           setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
         }
-        if (source === 'mutpro') void enrichMutproSearchSkus(list, seq, q);
         if (!data.hasMore || list.length === 0) break;
         page += 1;
         if (page > 40 || all.length > 4000) break;
