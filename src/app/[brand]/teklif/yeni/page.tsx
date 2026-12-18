@@ -2312,14 +2312,14 @@ export default function YeniTeklifPage() {
           {/* Customer + Project */}
           <div className="grid grid-cols-2 gap-6 mb-4">
             <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>MÜŞTERİ BİLGİLERİ</h3>
+              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? 'text-black' : 'text-gray-500'}`}>MÜŞTERİ BİLGİLERİ</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
               {customerPhone && <div className="text-xs text-gray-600">{customerPhone}</div>}
               {customerCity && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
               {customerAddress && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
             </div>
             <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? '' : 'text-gray-500'}`} style={isMutproLook ? { color: mutOrange } : undefined}>PROJE</h3>
+              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? 'text-black' : 'text-gray-500'}`}>PROJE</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
               {previewProjectTerms}
             </div>
@@ -2544,7 +2544,7 @@ export default function YeniTeklifPage() {
               <tbody>
                 <tr>
                   <td style={{ verticalAlign: 'top', padding: '16px 18px 18px', fontSize: '10px', color: '#6b7280', lineHeight: 1.45, backgroundColor: 'transparent', backgroundImage: !globalHidePrices ? `linear-gradient(${mutOrange}66, ${mutOrange}66)` : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: !globalHidePrices ? '1px 68%' : undefined }}>
-                    <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: mutOrange, marginBottom: '8px' }}>ŞARTLAR VE KOŞULLAR</div>
+                    <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.14em', color: '#000', marginBottom: '8px' }}>ŞARTLAR VE KOŞULLAR</div>
                     <div style={{ textAlign: 'left' }}>
                       {[...conditions.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean), ...automaticConditions].map((line, index) => (
                         <div key={`${index}-${line}`} style={{ textAlign: 'left', lineHeight: 1.45 }}>• {line}</div>
