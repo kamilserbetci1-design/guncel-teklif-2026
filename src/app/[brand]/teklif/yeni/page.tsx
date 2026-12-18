@@ -30,8 +30,8 @@ import { normalizeQuotePhoto } from '@/lib/quote-photo';
 import { rankProducts, foldedIncludes, foldSearchText, compareProductRank } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
-const MUTPRO_QUOTE_LOGO_WIDTH = 238;
-const MUTPRO_QUOTE_LOGO_HEIGHT = 101;
+const MUTPRO_QUOTE_LOGO_WIDTH = 247;
+const MUTPRO_QUOTE_LOGO_HEIGHT = 105;
 
 function FilledQuotePhoto({ src, size }: { src: string; size: number }) {
   const proxied = cafeMarktProxiedImage(src);
@@ -2206,71 +2206,45 @@ export default function YeniTeklifPage() {
         <div ref={printRef} className="bg-white p-4 sm:p-6 rounded-xl shadow-lg page-container min-w-[720px]">
           {/* Header */}
           {isMutproLook ? (
-            <div style={{ marginBottom: '14px' }}>
-              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
-                <colgroup>
-                  <col />
-                  <col style={{ width: '24px' }} />
-                  <col />
-                </colgroup>
-                <tbody>
-                  <tr>
-                    <td style={{ verticalAlign: 'top', padding: 0 }}>
-                      <img
-                        src={brand.logo}
-                        alt={brand.name}
-                        data-mutpro-quote-logo=""
-                        width={MUTPRO_QUOTE_LOGO_WIDTH}
-                        height={MUTPRO_QUOTE_LOGO_HEIGHT}
-                        style={{ objectFit: 'contain', objectPosition: 'left top', display: 'block' }}
-                        crossOrigin="anonymous"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      />
-                    </td>
-                    <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'top', padding: '22px 0 0', textAlign: 'right' }}>
-                      <div style={{ margin: '0 -0.06em 0 0', fontSize: '15px', fontWeight: 800, letterSpacing: '0.06em', color: mutNavy, lineHeight: 1 }}>{proposalTitle}</div>
-                      <div style={{ marginTop: '3px', fontSize: '16px', fontWeight: 700, color: mutNavy, lineHeight: 1 }}>{proposalNo}</div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, marginTop: '6px' }}>
-                <colgroup>
-                  <col />
-                  <col style={{ width: '24px' }} />
-                  <col />
-                </colgroup>
-                <tbody>
-                  <tr>
-                    <td style={{ verticalAlign: 'top', padding: 0 }}>
-                      <div style={{ fontSize: '13px', lineHeight: 1.55, color: '#4b5563' }}>
-                        {(brand.phone || brand.email) && <div>{[brand.phone, brand.email].filter(Boolean).join(' • ')}</div>}
-                        {brand.website && <div style={{ marginTop: '2px', fontWeight: 700, color: mutNavy }}>{brand.website}</div>}
-                      </div>
-                    </td>
-                    <td style={{ padding: 0 }} />
-                    <td style={{ verticalAlign: 'top', padding: 0, textAlign: 'right' }}>
-                      <table style={{ display: 'inline-table', width: 'auto', borderCollapse: 'collapse', textAlign: 'left' }}>
-                        <tbody>
-                          <tr>
-                            {[
-                              ['TARİH', proposalDate],
-                              ['GEÇERLİLİK', isoToTrDate(validityDate)],
-                              ...(preparedBy ? [['HAZIRLAYAN', preparedBy] as [string, string]] : []),
-                            ].map(([label, value], index, list) => (
-                              <td key={label} style={{ padding: index === list.length - 1 ? 0 : '0 28px 0 0', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-                                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', color: '#9ca3af', lineHeight: 1.2, marginRight: index === list.length - 1 ? '-0.14em' : 0 }}>{label}</div>
-                                <div style={{ marginTop: '5px', fontSize: '14px', fontWeight: 700, color: mutNavy, lineHeight: 1.2 }}>{value}</div>
-                              </td>
-                            ))}
-                          </tr>
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div className="mb-3 grid grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-center gap-4">
+              <div className="min-w-0">
+                <img
+                  src={brand.logo}
+                  alt={brand.name}
+                  data-mutpro-quote-logo=""
+                  width={MUTPRO_QUOTE_LOGO_WIDTH}
+                  height={MUTPRO_QUOTE_LOGO_HEIGHT}
+                  style={{ objectFit: 'contain', objectPosition: 'left top', display: 'block', marginTop: '-9px', marginBottom: '-12px' }}
+                  crossOrigin="anonymous"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+                <div data-mutpro-contact className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-1.5 text-[11px] leading-snug text-gray-600">
+                  {[brand.phone, brand.email, brand.website].filter(Boolean).map((contact, index) => (
+                    <span key={contact} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      {index > 0 && <span aria-hidden="true" className="text-gray-400">·</span>}
+                      {contact}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div data-mutpro-quote-details className="min-w-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-gray-200 pb-1.5">
+                  <h1 className="text-base font-extrabold leading-tight" style={{ color: mutNavy }}>{proposalTitle}</h1>
+                  <span className="text-xs font-bold tabular-nums text-gray-600">{proposalNo}</span>
+                </div>
+                <dl className="mt-1.5 grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'Teklif tarihi', value: proposalDate },
+                    { label: 'Geçerlilik', value: isoToTrDate(validityDate), validity: true },
+                    ...(preparedBy ? [{ label: 'Hazırlayan', value: preparedBy }] : []),
+                  ].map(({ label, value, validity }) => (
+                    <div key={label} className={validity ? 'min-w-0 pl-1.5' : 'min-w-0'} style={validity ? { borderLeft: `2px solid ${mutOrange}` } : undefined}>
+                      <dt className="text-[10px] font-semibold leading-tight text-gray-600">{label}</dt>
+                      <dd className="mt-0.5 break-words text-xs font-bold tabular-nums leading-tight" style={{ color: mutNavy }}>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           ) : (
           <div style={{ marginBottom: '14px' }}>
@@ -2310,16 +2284,19 @@ export default function YeniTeklifPage() {
           )}
 
           {/* Customer + Project */}
-          <div className="grid grid-cols-2 gap-6 mb-4">
-            <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? 'text-black' : 'text-gray-500'}`}>MÜŞTERİ BİLGİLERİ</h3>
+          <div
+            className={isMutproLook ? 'mb-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] gap-4 break-words border-y border-[#ece9e6] bg-[#f8f7f6] px-3 py-2.5' : 'grid grid-cols-2 gap-6 mb-4'}
+            data-mutpro-quote-context={isMutproLook ? '' : undefined}
+          >
+            <div className={isMutproLook ? 'min-w-0' : 'rounded-lg p-4 bg-gray-50'}>
+              <h3 className={`font-extrabold ${isMutproLook ? 'mb-1 text-[11px] text-black' : 'mb-2 text-xs text-gray-500'}`}>MÜŞTERİ BİLGİLERİ</h3>
               {customerName ? <div className="text-sm font-bold text-gray-900" dangerouslySetInnerHTML={{ __html: renderRichHtml(customerName) }} /> : <div className="text-sm font-bold text-gray-900">-</div>}
               {customerPhone && <div className="text-xs text-gray-600">{customerPhone}</div>}
               {customerCity && <div className="text-xs text-gray-600" style={{ whiteSpace: 'pre-line' }}>{customerCity}</div>}
               {customerAddress && <div className="text-xs text-gray-500 mt-1">{customerAddress}</div>}
             </div>
-            <div className={isMutproLook ? '' : 'rounded-lg p-4 bg-gray-50'} style={isMutproLook ? { backgroundColor: mutCream, borderTop: `4px solid ${mutOrange}`, borderRadius: '8px', padding: '14px 16px 16px' } : undefined}>
-              <h3 className={`text-xs font-extrabold mb-2 ${isMutproLook ? 'text-black' : 'text-gray-500'}`}>PROJE</h3>
+            <div className={isMutproLook ? 'min-w-0' : 'rounded-lg p-4 bg-gray-50'}>
+              <h3 className={`font-extrabold ${isMutproLook ? 'mb-1 text-[11px] text-black' : 'mb-2 text-xs text-gray-500'}`}>PROJE</h3>
               <div className="text-sm font-bold text-gray-900">{projectName || '-'}</div>
               {previewProjectTerms}
             </div>
