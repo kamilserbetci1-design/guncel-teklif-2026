@@ -200,10 +200,52 @@ type MutproApiRow = {
   image?: string;
   image_s?: string;
   exact_sku?: string;
+  card_variant_id?: number | string | null;
+  list_variant_id?: number | string | null;
   price?: number | string;
   min_price?: number | string;
   base_price?: number | string;
 };
+
+function variantIdOf(row: MutproApiRow) {
+  const id = Number(row.card_variant_id || row.list_variant_id || 0);
+  return Number.isFinite(id) && id > 0 ? id : 0;
+}
+
+const variantSkuCache = new Map<number, { at: number; sku: string }>();
+
+async function fetchVariantSku(id: number) {
+  const hit = variantSkuCache.get(id);
+  if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) return hit.sku;
+  const res = await fetch(`${BASE}/api/variant/${id}`, {
+    headers: { 'user-agent': MUTPRO_UA, accept: 'application/json', referer: `${BASE}/` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) return '';
+  const data = await res.json().catch(() => ({})) as { sku?: string };
+  const sku = isStockCode(String(data.sku || '').replace(/\\\//g, '/'));
+  if (sku) variantSkuCache.set(id, { at: Date.now(), sku });
+  return sku;
+}
+
+async function attachVariantSkus(products: Product[], ids: number[]) {
+  const missing = products
+    .map((product, index) => ({ product, id: ids[index] || 0 }))
+    .filter((row) => row.id && !row.product.sku);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < missing.length) {
+      const row = missing[cursor];
+      cursor += 1;
+      try {
+        const sku = await fetchVariantSku(row.id);
+        if (sku) row.product.sku = sku;
+      } catch { /* kod gelmezse ürün listede kalır */ }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, missing.length) }, () => worker()));
+}
 
 function mapApiProduct(row: MutproApiRow): Product | null {
   const name = String(row.name || '').trim();
@@ -242,6 +284,7 @@ async function loadMutproSearchApi(q: string) {
   const data = await res.json().catch(() => ({})) as { products?: MutproApiRow[] };
   const rows = Array.isArray(data.products) ? data.products : [];
   const products: Product[] = [];
+  const variantIds: number[] = [];
   const seen = new Set<string>();
   for (const row of rows) {
     const product = mapApiProduct(row);
@@ -250,7 +293,9 @@ async function loadMutproSearchApi(q: string) {
     if (seen.has(key)) continue;
     seen.add(key);
     products.push(product);
+    variantIds.push(variantIdOf(row));
   }
+  await attachVariantSkus(products, variantIds);
   return products;
 }
 
