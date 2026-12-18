@@ -508,7 +508,8 @@ export default function YeniTeklifPage() {
   }, [newItem, currency]);
 
   const fillMutproSku = (id: string, link: string, sku: string) => {
-    if (!id || sku || !/https:\/\/mutpro\.com\//i.test(link)) return;
+    const sizeSku = /^\d+(?:[x×]\d+){1,3}$/i.test(String(sku || '').replace(/\s+/g, ''));
+    if (!id || (sku && !sizeSku) || !/https:\/\/mutpro\.com\//i.test(link)) return;
     fetch(`/api/mutpro/products?link=${encodeURIComponent(link)}`)
       .then((res) => res.json())
       .then((data) => {
@@ -816,7 +817,8 @@ export default function YeniTeklifPage() {
   };
 
   const enrichMutproSearchSkus = async (list: { product_link?: string; sku?: string }[], seq: number, query: string) => {
-    const missing = list.filter((product) => product.product_link && !product.sku);
+    const sizeSku = (sku?: string) => /^\d+(?:[x×]\d+){1,3}$/i.test(String(sku || '').replace(/\s+/g, ''));
+    const missing = list.filter((product) => product.product_link && (!product.sku || sizeSku(product.sku)));
     let index = 0;
     const worker = async () => {
       while (index < missing.length) {
@@ -829,7 +831,7 @@ export default function YeniTeklifPage() {
           const code = String(data?.sku || '').trim();
           if (!code || seq !== siteSearchSeq.current) continue;
           setSiteResults((prev) => prev
-            .map((row) => row.product_link === product.product_link && !row.sku ? { ...row, sku: code } : row)
+            .map((row) => row.product_link === product.product_link && (!row.sku || sizeSku(row.sku)) ? { ...row, sku: code } : row)
             .sort((a, b) => compareProductRank(a, b, query)));
         } catch { /* kod gecikirse liste açık kalır */ }
       }

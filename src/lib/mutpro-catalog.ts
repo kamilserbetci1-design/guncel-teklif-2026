@@ -1,6 +1,6 @@
 import type { Product } from '@/lib/types';
 import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
-import { asciiSearchQuery, compareProductRank, foldSearchText, isSkuLikeQuery, productSearchHay, scoreProduct, searchTokens, tokenInHay } from '@/lib/product-search';
+import { asciiSearchQuery, compareProductRank, isSkuLikeQuery } from '@/lib/product-search';
 
 export const MUTPRO_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -33,10 +33,16 @@ const parseTrPrice = (raw: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+function isDimensionCode(value: string) {
+  const compact = value.replace(/\s+/g, '').replace(/×/gi, 'x');
+  return /^\d+(?:x\d+){1,3}(?:cm|mm)?$/i.test(compact);
+}
+
 function isStockCode(value: string) {
   const code = value.replace(/\\\//g, '/').trim();
   if (!code || !/[A-Za-z]/.test(code)) return '';
   if (/^\d[\d.]*$/.test(code)) return '';
+  if (isDimensionCode(code)) return '';
   return code;
 }
 
@@ -62,7 +68,7 @@ export function readMutproStockCode(html: string) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ');
-  return firstStockCode(plain, /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z0-9][A-Za-z0-9.\-/_]*)/gi);
+  return firstStockCode(plain, /(?:Stok Kodu|Ürün kodu)\s*:\s*([A-Za-z][A-Za-z0-9.\-/_]*(?:\s+[A-Za-z0-9.\-/_]+)?)/gi);
 }
 
 export async function fetchMutproProductSku(link: string) {
@@ -101,13 +107,13 @@ function skuFromProductName(name: string) {
   let m: RegExpExecArray | null;
   while ((m = re.exec(name))) {
     const code = m[1].trim();
-    if (/[A-Za-z]/.test(code) && /\d/.test(code) && /[.\-/_]/.test(code)) codes.push(code);
+    if (/[A-Za-z]/.test(code) && /\d/.test(code) && /[.\-/_]/.test(code) && !isDimensionCode(code)) codes.push(code);
   }
   if (codes.length) return codes[codes.length - 1];
   const models = name
     .split(/[\s,;]+/)
     .map((part) => part.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.\-/_]+$/g, ''))
-    .filter((part) => isSkuLikeQuery(part) && /[A-Za-z]/.test(part) && /\d/.test(part) && part.length >= 6);
+    .filter((part) => isSkuLikeQuery(part) && /[A-Za-z]/.test(part) && /\d/.test(part) && part.length >= 6 && !isDimensionCode(part));
   const withSep = models.filter((part) => /[.\-/_]/.test(part));
   return (withSep[0] || models[0] || '');
 }
@@ -161,88 +167,103 @@ export function parseMutproSearchHtml(html: string): Product[] {
   return products;
 }
 
-async function loadMutproSearch(q: string, page: number) {
-  const url = `${BASE}/search?${new URLSearchParams({ q, sayfa: String(page) }).toString()}`;
+type MutproApiRow = {
+  id?: number | string;
+  name?: string;
+  slug?: string;
+  href?: string;
+  image?: string;
+  image_s?: string;
+  exact_sku?: string;
+  price?: number | string;
+  min_price?: number | string;
+  base_price?: number | string;
+};
+
+function mapApiProduct(row: MutproApiRow): Product | null {
+  const name = String(row.name || '').trim();
+  const slug = String(row.slug || '').trim();
+  if (!name || !slug) return null;
+  const href = String(row.href || '').trim();
+  const link = href.startsWith('https://mutpro.com/') ? href.split('?')[0] : `${BASE}/${slug}`;
+  const price = Number(row.price) || Number(row.min_price) || Number(row.base_price) || 0;
+  const image = String(row.image || row.image_s || '').trim();
+  const sku = isStockCode(String(row.exact_sku || ''));
+  return {
+    id: `web-mp-${row.id || slug}`.slice(0, 120),
+    brand_id: 'mutpro',
+    name,
+    description: '',
+    price: Math.round(price * 100) / 100,
+    cost: 0,
+    image: image ? mutproProxiedImage(image) : '',
+    product_link: link,
+    category: 'MutPro',
+    currency: 'TRY',
+    sku: sku || undefined,
+    origin: 'website',
+    vat_included: false,
+  };
+}
+
+async function loadMutproSearchApi(q: string) {
+  const url = `${BASE}/api/search?${new URLSearchParams({ q }).toString()}`;
+  const res = await fetch(url, {
+    headers: { 'user-agent': MUTPRO_UA, accept: 'application/json', referer: `${BASE}/` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
+  const data = await res.json().catch(() => ({})) as { products?: MutproApiRow[] };
+  const rows = Array.isArray(data.products) ? data.products : [];
+  const products: Product[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const product = mapApiProduct(row);
+    if (!product) continue;
+    const key = product.product_link || product.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    products.push(product);
+  }
+  return products;
+}
+
+async function loadMutproSearchHtml(q: string) {
+  const url = `${BASE}/search?${new URLSearchParams({ q, sayfa: '1' }).toString()}`;
   const res = await fetch(url, {
     headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
     cache: 'no-store',
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
-  const html = await res.text();
-  return { html, products: parseMutproSearchHtml(html) };
-}
-
-/** cs.tez.3.700 birebir aranınca site sadece o kodu verir. Boşluklu hali devam ve kardeş kodları da getirir. */
-function loosenedSkuQuery(query: string) {
-  if (!isSkuLikeQuery(query)) return '';
-  const spaced = query.trim().replace(/[.\-_\/]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const parts = spaced.split(' ').filter(Boolean);
-  if (parts.length < 3) return '';
-  if (spaced.toLocaleLowerCase('tr-TR') === query.trim().toLocaleLowerCase('tr-TR')) return '';
-  return spaced;
-}
-
-/** "inoksan 500" sitede tek ürüne iner. Markayı ayrıca arayıp 500 geçenleri yerelde tutarız. */
-function anchorQuery(query: string) {
-  if (isSkuLikeQuery(query)) return '';
-  const tokens = searchTokens(query);
-  if (tokens.length < 2) return '';
-  const words = tokens.filter((token) => /[a-z]/.test(token) && !/^\d+$/.test(token) && token.length >= 3);
-  if (!words.length) return '';
-  const anchor = [...words].sort((a, b) => b.length - a.length)[0];
-  if (!anchor || anchor === asciiSearchQuery(query)) return '';
-  return anchor;
-}
-
-function coversQuery(product: Product, query: string) {
-  const tokens = searchTokens(query);
-  const hay = foldSearchText(productSearchHay(product));
-  if (tokens.length && tokens.every((token) => tokenInHay(hay, token))) return true;
-  return scoreProduct(product, query) >= 100_000;
+  return parseMutproSearchHtml(await res.text());
 }
 
 export async function searchMutproProducts(query: string, page = 1) {
   const original = query.trim();
   const q = isSkuLikeQuery(original) ? original : (asciiSearchQuery(original) || original);
-  if (q.length < 2) {
+  if (q.length < 2 || page > 1) {
     return { products: [] as Product[], total: 0, page: 1, pageCount: 1, hasMore: false, query: original };
   }
-  const pg = Math.max(1, page);
-  const cacheKey = `${q}\n${pg}`;
+  const cacheKey = q;
   const cached = searchCache.get(cacheKey);
   if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) {
     return { ...cached.payload, products: cached.payload.products.slice(), query: original };
   }
-  const loose = pg === 1 ? loosenedSkuQuery(original) : '';
-  const anchor = pg === 1 && !loose ? anchorQuery(original) : '';
-  const [exact, extra] = await Promise.all([
-    loadMutproSearch(q, pg),
-    loose || anchor ? loadMutproSearch(loose || anchor, 1).catch(() => null) : Promise.resolve(null),
-  ]);
-  const seen = new Set<string>();
-  const products: Product[] = [];
-  for (const p of exact.products) {
-    const key = p.product_link || p.id;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    products.push(p);
-  }
-  for (const p of extra?.products || []) {
-    const key = p.product_link || p.id;
-    if (seen.has(key)) continue;
-    if (!coversQuery(p, original)) continue;
-    seen.add(key);
-    products.push(p);
+  let products: Product[] = [];
+  try {
+    products = await loadMutproSearchApi(original);
+  } catch {
+    products = await loadMutproSearchHtml(q);
   }
   products.sort((a, b) => compareProductRank(a, b, original));
-  const pageCount = Math.max(pg, ...Array.from(exact.html.matchAll(/[?&]sayfa=(\d+)/g)).map((m) => Number(m[1]) || 1));
   const payload: MutproSearchPayload = {
     products,
     total: products.length,
-    page: pg,
-    pageCount,
-    hasMore: pg < pageCount && exact.products.length > 0,
+    page: 1,
+    pageCount: 1,
+    hasMore: false,
     query: original,
   };
   searchCache.set(cacheKey, { at: Date.now(), payload });
