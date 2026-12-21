@@ -17,6 +17,7 @@ import RichEditor, { renderRichHtml } from '@/components/RichEditor';
 import AutoTextarea from '@/components/AutoTextarea';
 import ListImportModal from '@/components/ListImportModal';
 import type { ImportPick } from '@/components/ListImportModal';
+import ProposalItemPicker from '@/components/ProposalItemPicker';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
@@ -32,6 +33,15 @@ import { rankProducts, foldedIncludes, foldSearchText, compareProductRank } from
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
 const MUTPRO_QUOTE_LOGO_WIDTH = 238;
 const MUTPRO_QUOTE_LOGO_HEIGHT = 101;
+
+function savedSourcePrice(item: ProposalItem, quoteCurrency: string): number | undefined {
+  if (item.source_price != null && Number.isFinite(Number(item.source_price))) return Number(item.source_price);
+  const price = Number(item.price);
+  const rate = Number(item.exchange_rate);
+  if (quoteCurrency !== 'TRY' && normalizeCurrency(item.input_currency) === quoteCurrency && rate > 1 && price > 0) {
+    return Math.round((price / rate) * 100) / 100;
+  }
+}
 
 function FilledQuotePhoto({ src, size }: { src: string; size: number }) {
   const proxied = cafeMarktProxiedImage(src);
@@ -227,6 +237,8 @@ export default function YeniTeklifPage() {
 
   // New product form (kataloga kaydetme)
   const [showNewProductForm, setShowNewProductForm] = useState(false);
+  const [showProposalItemPicker, setShowProposalItemPicker] = useState(false);
+  const [transferredItemCount, setTransferredItemCount] = useState(0);
   const [newProduct, setNewProduct] = useState({ name: '', category: '', price: '', cost: '', image: '', product_link: '', sku: '' });
   const [newPriceList, setNewPriceList] = useState(''); // liste fiyatı (fiyat için)
   const [newPriceDiscount, setNewPriceDiscount] = useState(''); // iskonto % (fiyat için)
@@ -345,13 +357,6 @@ export default function YeniTeklifPage() {
       const quoteCur = normalizeCurrency(editingProposal.currency || 'TRY');
       setItems(rawItems.filter(Boolean).map((item) => {
         const price = Number(item.price) || 0;
-        const src = normalizeCurrency(item.input_currency);
-        const rate = Number(item.exchange_rate);
-        const source = item.source_price != null && Number.isFinite(Number(item.source_price))
-          ? Number(item.source_price)
-          : (quoteCur !== 'TRY' && src === quoteCur && rate > 1 && price > 0
-            ? Math.round((price / rate) * 100) / 100
-            : item.source_price);
         return {
           ...item,
           id: item.id || `item-${Math.random().toString(36).slice(2, 8)}`,
@@ -363,7 +368,7 @@ export default function YeniTeklifPage() {
           quantity: Number(item.quantity) || (item.type === 'section' ? 0 : 1),
           item_discount: Number(item.item_discount) || 0,
           total: Number.isFinite(Number(item.total)) ? Number(item.total) : price * (Number(item.quantity) || 1),
-          source_price: source,
+          source_price: savedSourcePrice(item, quoteCur),
         };
       }));
       setCurrency(editingProposal.currency || 'TRY');
@@ -604,6 +609,38 @@ export default function YeniTeklifPage() {
   // Ürün fiyatını TRY'ye çevir (ürün currency'sine göre — güncel TCMB)
   const fxRates = { usd: usdRate, eur: eurRate, gbp: gbpRate };
   const productPriceToTry = (amount: number, productCurrency?: string) => toTry(amount, productCurrency, fxRates);
+
+  const transferProposalItems = (selected: ProposalItem[], sourceQuoteCurrency: string) => {
+    const quoteCurrency = normalizeCurrency(sourceQuoteCurrency);
+    const copied = cloneProposalItems(selected).map(item => {
+      const sourceCurrency = normalizeCurrency(item.input_currency);
+      const sourcePrice = savedSourcePrice(item, quoteCurrency);
+      const rate = rateToTry(sourceCurrency, fxRates);
+      const quantity = Number(item.quantity) || 1;
+      const discount = Number(item.item_discount) || 0;
+      const useForeignAmount = sourceCurrency !== 'TRY' && rate > 0;
+      const price = useForeignAmount && sourcePrice != null
+        ? toTry(sourcePrice, sourceCurrency, fxRates) : Number(item.price) || 0;
+      const cost = useForeignAmount && item.source_cost != null
+        ? toTry(item.source_cost, sourceCurrency, fxRates) : Number(item.cost) || 0;
+      return {
+        ...item,
+        name: String(item.name),
+        description: typeof item.description === 'string' ? item.description : '',
+        input_currency: sourceCurrency,
+        exchange_rate: useForeignAmount && sourcePrice != null ? rate : item.exchange_rate,
+        source_price: sourcePrice,
+        price,
+        cost,
+        quantity,
+        item_discount: discount,
+        total: price * (1 - discount / 100) * quantity,
+        shipped: false,
+      };
+    });
+    setItems(prev => [...prev, ...copied]);
+    setTransferredItemCount(copied.length);
+  };
 
   const catalogQuoteFields = (price: number, cost: number, productCurrency?: string) => {
     const src = normalizeCurrency(productCurrency);
@@ -3308,19 +3345,31 @@ export default function YeniTeklifPage() {
         </div>
       </div>
 
-      {/* Yeni Ürün Oluştur ve Kaydet */}
+      {/* Ürün oluşturma ve tekliften ürün aktarma */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-        <button
-          onClick={() => setShowNewProductForm(!showNewProductForm)}
-          className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition"
-        >
-          <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-green-600" />
-            <span className="text-sm font-bold text-gray-700 uppercase">Yeni Ürün Oluştur ve Kaydet</span>
-            <span className="text-xs text-gray-400">Katalogda olmayan ürünleri sisteme kaydedin</span>
-          </div>
-          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showNewProductForm ? 'rotate-180' : ''}`} />
-        </button>
+        <div className="grid divide-y divide-gray-200 overflow-hidden rounded-xl md:grid-cols-2 md:divide-x md:divide-y-0">
+          <button type="button" onClick={() => setShowNewProductForm(prev => !prev)} aria-expanded={showNewProductForm}
+            className="flex min-w-0 items-center gap-3 p-4 text-left transition hover:bg-gray-50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-700"><Package className="h-4 w-4" /></span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold uppercase text-gray-700">Yeni Ürün Oluştur ve Kaydet</span>
+              <span className="mt-0.5 block text-xs text-gray-500">Katalogda olmayan ürünleri sisteme kaydedin</span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${showNewProductForm ? 'rotate-180' : ''}`} />
+          </button>
+          <button type="button" aria-haspopup="dialog" onClick={() => { setTransferredItemCount(0); setShowProposalItemPicker(true); }}
+            className="flex min-w-0 items-center gap-3 p-4 text-left transition hover:bg-blue-50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Copy className="h-4 w-4" /></span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold uppercase text-gray-700">Tekliften Ürün Ekle</span>
+              <span className="mt-0.5 block text-xs text-gray-500">Eski bir teklifi açıp ürünlerini seçin</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-gray-400" />
+          </button>
+        </div>
+        {transferredItemCount > 0 && (
+          <p role="status" className="border-t border-gray-100 px-4 py-2 text-sm font-medium text-green-700">{transferredItemCount} ürün teklife eklendi.</p>
+        )}
         {showNewProductForm && (
           <div className="px-5 pb-5 border-t border-gray-100">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
@@ -3392,6 +3441,9 @@ export default function YeniTeklifPage() {
           </div>
         )}
       </div>
+      {showProposalItemPicker && (
+        <ProposalItemPicker proposals={proposals} currentId={editId} onAdd={transferProposalItems} onClose={() => setShowProposalItemPicker(false)} />
+      )}
 
       {/* Items Table */}
       {items.length > 0 && (
