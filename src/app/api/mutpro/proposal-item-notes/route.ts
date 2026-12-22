@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { cariDb, getAuthUser, isCariConfigured, notConfigured, unauthorized } from '@/lib/cari-auth';
-import { ITEM_NOTE_LIMIT, isItemNoteCategory, type ProposalItemNote, type ProposalItemNoteCounts, type ProposalItemNotes } from '@/lib/proposal-item-notes';
+import { ITEM_NOTE_LIMIT, isItemNoteCategory, isItemNoteDay, itemNoteDay, itemNoteDate, sortItemNotes, type ProposalItemNote, type ProposalItemNoteCounts, type ProposalItemNotes } from '@/lib/proposal-item-notes';
 import type { ProposalItem } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,8 @@ const json = (body: unknown, status = 200) => Response.json(body, {
   headers: { 'Cache-Control': 'private, no-store' },
 });
 const databaseError = () => json({ error: 'Notlara erişilemedi. Lütfen tekrar deneyin.' }, 500);
+const noteConflict = () => json({ error: 'Bu not başka bir ekranda değişti. Son halini açıp tekrar deneyin.' }, 409);
+const noteFileOptions = { contentType: 'application/json', cacheControl: '0', upsert: false };
 
 async function proposalContext(req: NextRequest) {
   if (!isCariConfigured()) return notConfigured();
@@ -121,12 +123,12 @@ export async function GET(req: NextRequest) {
     proposalNo: context.proposalNo,
     productName: String(context.item.name || 'Ürün'),
     sku: String(context.item.sku || ''),
-    notes: Array.from(notes.values()).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)),
+    notes: sortItemNotes(Array.from(notes.values())),
   };
   return json(result);
 }
 
-export async function POST(req: NextRequest) {
+async function writeContext(req: NextRequest) {
   const proposal = await proposalContext(req);
   if (proposal instanceof Response) return proposal;
   const context = itemContext(proposal, req.nextUrl.searchParams.get('satir'));
@@ -138,22 +140,74 @@ export async function POST(req: NextRequest) {
   const input = await req.json().catch(() => null);
   const body = typeof input?.body === 'string' ? input.body.trim() : '';
   const category: unknown = input?.category ?? 'general';
-  if (typeof input?.id !== 'string' || !uuid.test(input.id) || !body || body.length > ITEM_NOTE_LIMIT || !isItemNoteCategory(category)) {
-    return json({ error: 'Not metnini kontrol edin.' }, 400);
+  const date: unknown = input?.note_date ?? itemNoteDay();
+  if (typeof input?.id !== 'string' || !uuid.test(input.id) || !body || body.length > ITEM_NOTE_LIMIT || !isItemNoteCategory(category) || !isItemNoteDay(date)) {
+    return json({ error: 'Not metnini ve tarihi kontrol edin.' }, 400);
   }
+  return { context, id: input.id.toLowerCase(), body, category, note_date: date, expectedVersion: input.expectedVersion as unknown };
+}
 
-  const note: ProposalItemNote = { id: input.id.toLowerCase(), body, created_at: new Date().toISOString(), category };
+export async function POST(req: NextRequest) {
+  const write = await writeContext(req);
+  if (write instanceof Response) return write;
+  const { context, id, body, category, note_date } = write;
+
+  const note: ProposalItemNote = { id, body, created_at: new Date().toISOString(), category, note_date };
   const filename = `${note.id}.json`;
-  const { error } = await context.bucket.upload(`${context.directory}/${filename}`, JSON.stringify(note), {
-    contentType: 'application/json', cacheControl: '0', upsert: false,
-  });
+  const { error } = await context.bucket.upload(`${context.directory}/${filename}`, JSON.stringify(note), noteFileOptions);
   if (!error) return json(note);
 
   // A retry after a lost response can return the original note without creating a second copy.
   try {
     const existing = await readNote(context, filename);
-    return existing.body === note.body && (existing.category ?? 'general') === category ? json(existing) : databaseError();
+    return existing.body === body && (existing.category ?? 'general') === category && itemNoteDate(existing) === note_date
+      ? json(existing) : databaseError();
   } catch {
+    return databaseError();
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  const write = await writeContext(req);
+  if (write instanceof Response) return write;
+  const { context, id, body, category, note_date, expectedVersion } = write;
+  const filename = `${id}.json`;
+  try {
+    const existing = await readNote(context, filename);
+    if (existing.body === body && (existing.category ?? 'general') === category && itemNoteDate(existing) === note_date) return json(existing);
+    if (expectedVersion !== (existing.updated_at ?? existing.created_at)) {
+      return noteConflict();
+    }
+    const note: ProposalItemNote = { ...existing, body, category, note_date, updated_at: new Date().toISOString() };
+    const { error } = await context.bucket.update(`${context.directory}/${filename}`, JSON.stringify(note), noteFileOptions);
+    return error ? databaseError() : json(note);
+  } catch {
+    return databaseError();
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const proposal = await proposalContext(req);
+  if (proposal instanceof Response) return proposal;
+  const context = itemContext(proposal, req.nextUrl.searchParams.get('satir'));
+  if (context instanceof Response) return context;
+  if (!req.headers.get('content-type')?.startsWith('application/json')) {
+    return json({ error: 'Silinecek not bilgisi gerekli.' }, 415);
+  }
+  const input = await req.json().catch(() => null);
+  if (typeof input?.id !== 'string' || !uuid.test(input.id) || typeof input.expectedVersion !== 'string') {
+    return json({ error: 'Silinecek not bilgisi gerekli.' }, 400);
+  }
+
+  const filename = `${input.id.toLowerCase()}.json`;
+  try {
+    const existing = await readNote(context, filename);
+    if (input.expectedVersion !== (existing.updated_at ?? existing.created_at)) return noteConflict();
+    const { error } = await context.bucket.remove([`${context.directory}/${filename}`]);
+    return error ? databaseError() : json({ ok: true });
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'statusCode' in error
+      && (error.statusCode === '404' || error.statusCode === 'NoSuchKey')) return json({ ok: true });
     return databaseError();
   }
 }

@@ -18,7 +18,33 @@ export type ProposalItemNote = {
   body: string;
   created_at: string;
   category?: ItemNoteCategory;
+  note_date?: string;
+  updated_at?: string;
 };
+
+const noteCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function itemNoteDay(date = new Date()) {
+  const parts = noteCalendar.formatToParts(date);
+  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value.padStart(type === 'year' ? 4 : 2, '0')).join('-');
+}
+
+export function isItemNoteDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function itemNoteDate(note: ProposalItemNote) {
+  return note.note_date ?? itemNoteDay(new Date(note.created_at));
+}
+
+export function sortItemNotes(notes: ProposalItemNote[]) {
+  return notes.sort((a, b) => itemNoteDate(b).localeCompare(itemNoteDate(a))
+    || b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+}
 
 export type ProposalItemNotes = {
   proposalNo: string;

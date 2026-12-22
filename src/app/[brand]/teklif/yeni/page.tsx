@@ -1196,10 +1196,12 @@ export default function YeniTeklifPage() {
   const visibleNoteCounts = itemNoteCounts?.proposalId === editId ? itemNoteCounts?.counts : undefined;
   const productItems = items.filter(i => i.type !== 'section');
 
-  const mergeItemNoteCounts = useCallback((proposalId: string, updates: ProposalItemNoteCounts) => {
+  const mergeItemNoteCounts = useCallback((proposalId: string, updates: ProposalItemNoteCounts, replace = false) => {
     setItemNoteCounts(current => {
       const counts = new Map(current?.proposalId === proposalId ? current.counts : undefined);
-      for (const { itemId, count } of updates) counts.set(itemId, Math.max(count, counts.get(itemId) ?? 0));
+      for (const { itemId, count } of updates) {
+        if (replace || !counts.has(itemId)) counts.set(itemId, count);
+      }
       return { proposalId, counts };
     });
   }, []);
@@ -4427,7 +4429,7 @@ export default function YeniTeklifPage() {
         <ProposalItemNotesPanel key={JSON.stringify([editId, notesItem.id])} proposalId={editId} itemId={notesItem.id}
           productName={notesItem.name} sku={notesItem.sku || ''} proposalNo={proposalNo} notesCache={notesCache}
           onClose={() => setNotesItemId(null)}
-          onNoteSaved={count => mergeItemNoteCounts(editId, [{ itemId: String(notesItem.id), count }])} />
+          onNoteCountChanged={count => mergeItemNoteCounts(editId, [{ itemId: String(notesItem.id), count }], true)} />
       )}
 
       {priceDetailId && (() => {
