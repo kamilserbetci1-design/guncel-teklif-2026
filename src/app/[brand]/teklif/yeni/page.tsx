@@ -1,7 +1,6 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
@@ -19,6 +18,7 @@ import AutoTextarea from '@/components/AutoTextarea';
 import ListImportModal from '@/components/ListImportModal';
 import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
+import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
@@ -247,6 +247,7 @@ export default function YeniTeklifPage() {
   const [newCostDiscount, setNewCostDiscount] = useState(''); // iskonto % (maliyet için)
   const [newProductCurrency, setNewProductCurrency] = useState<'EUR' | 'TRY' | 'USD' | 'GBP'>('EUR');
   const [priceDetailId, setPriceDetailId] = useState<string | null>(null);
+  const [notesItemId, setNotesItemId] = useState<string | null>(null);
   const [productDetailId, setProductDetailId] = useState<string | null>(null);
   const [detailAddName, setDetailAddName] = useState('');
   const [detailAddQty, setDetailAddQty] = useState('1');
@@ -1188,6 +1189,7 @@ export default function YeniTeklifPage() {
   const KDV_RATE = 0.20;
   const showItemNotes = brandId === 'mutpro' && (!editingProposal || editingProposal.brand_id === 'mutpro');
   const savedItemIds = new Set(Array.isArray(editingProposal?.items) ? editingProposal.items.map(item => String(item?.id || '')) : []);
+  const notesItem = notesItemId && items.find(item => item.id === notesItemId);
   const productItems = items.filter(i => i.type !== 'section');
   const subTotal = productItems.reduce((sum, i) => sum + i.total, 0); // KDV hariç ara toplam
   const discountAmount = discountMode === 'percent'
@@ -3618,12 +3620,11 @@ export default function YeniTeklifPage() {
                           <button onClick={() => removeItem(item.id)} className="w-7 h-7 flex items-center justify-center text-rose-500 hover:bg-rose-50" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                         {showItemNotes && (editId && savedItemIds.has(String(item.id)) ? (
-                          <Link href={`/mutpro/teklif/${encodeURIComponent(editId)}/notlar/${encodeURIComponent(item.id)}`}
-                            target="_blank" rel="noopener noreferrer" prefetch={false} title="Ürün notlarını yeni sekmede aç"
-                            aria-label={`${item.name} için notları yeni sekmede aç`}
+                          <button type="button" aria-haspopup="dialog" title="Ürün notlarını aç"
+                            aria-label={`${item.name} için notları aç`} onClick={() => setNotesItemId(item.id)}
                             className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
                             <StickyNote className="h-3.5 w-3.5" aria-hidden="true" /> Notlar
-                          </Link>
+                          </button>
                         ) : (
                           <span title="Not eklemek için önce teklif ve ürün satırını kaydedin."
                             className="inline-flex cursor-help items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-500">
@@ -4387,6 +4388,11 @@ export default function YeniTeklifPage() {
           </div>
         );
       })()}
+
+      {showItemNotes && editId && notesItem && (
+        <ProposalItemNotesPanel key={JSON.stringify([editId, notesItem.id])} proposalId={editId} itemId={notesItem.id}
+          productName={notesItem.name} onClose={() => setNotesItemId(null)} />
+      )}
 
       {priceDetailId && (() => {
         const line = items.find((i) => i.id === priceDetailId);
