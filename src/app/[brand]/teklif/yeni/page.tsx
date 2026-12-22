@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
@@ -19,7 +19,7 @@ import ListImportModal from '@/components/ListImportModal';
 import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
-import type { ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
+import { createProposalItemNotesCache, proposalItemNotesUrl, type ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
@@ -250,6 +250,7 @@ export default function YeniTeklifPage() {
   const [priceDetailId, setPriceDetailId] = useState<string | null>(null);
   const [notesItemId, setNotesItemId] = useState<string | null>(null);
   const [itemNoteCounts, setItemNoteCounts] = useState<{ proposalId: string; counts: Map<string, number> }>();
+  const notesCache = useMemo(() => createProposalItemNotesCache(editId), [editId]);
   const [productDetailId, setProductDetailId] = useState<string | null>(null);
   const [detailAddName, setDetailAddName] = useState('');
   const [detailAddQty, setDetailAddQty] = useState('1');
@@ -1203,19 +1204,24 @@ export default function YeniTeklifPage() {
     });
   }, []);
 
+  const prefetchItemNotes = useCallback((itemId: string) => {
+    void notesCache.load(itemId).catch(() => { /* Pencere açılınca yeniden denenir. */ });
+  }, [notesCache]);
+
   useEffect(() => {
     if (brandId !== 'mutpro' || !editId || editingProposal?.brand_id !== 'mutpro') return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ teklif: editId });
-    fetch(`/api/mutpro/proposal-item-notes?${params}`, { cache: 'no-store', signal: controller.signal })
+    fetch(proposalItemNotesUrl(editId), { cache: 'no-store', signal: controller.signal })
       .then(async response => {
         if (!response.ok) return;
         const { counts }: { counts: ProposalItemNoteCounts } = await response.json();
-        if (!controller.signal.aborted && Array.isArray(counts)) mergeItemNoteCounts(editId, counts);
+        if (controller.signal.aborted || !Array.isArray(counts)) return;
+        mergeItemNoteCounts(editId, counts);
+        for (const { itemId } of counts.slice(0, 3)) prefetchItemNotes(itemId);
       })
       .catch(() => { /* Notlar penceresi bağlantı hatalarını ayrıca gösterir. */ });
     return () => controller.abort();
-  }, [brandId, editId, editingProposal?.brand_id, mergeItemNoteCounts]);
+  }, [brandId, editId, editingProposal?.brand_id, mergeItemNoteCounts, prefetchItemNotes]);
   const subTotal = productItems.reduce((sum, i) => sum + i.total, 0); // KDV hariç ara toplam
   const discountAmount = discountMode === 'percent'
     ? subTotal * Math.min(Math.max(discountValue, 0), 100) / 100
@@ -3648,6 +3654,7 @@ export default function YeniTeklifPage() {
                         {showItemNotes && (editId && savedItemIds.has(String(item.id)) ? (
                           <button type="button" aria-haspopup="dialog" title={noteCount ? `${noteCount} kayıtlı not` : 'Ürün notlarını aç'}
                             aria-label={`${item.name} için notları aç${noteCount ? `, ${noteCount} kayıtlı not` : ''}`} onClick={() => setNotesItemId(item.id)}
+                            onPointerEnter={() => prefetchItemNotes(item.id)} onFocus={() => prefetchItemNotes(item.id)}
                             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-bold ${noteCount ? 'border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100'}`}>
                             <StickyNote className="h-3.5 w-3.5" aria-hidden="true" /> Notlar
                             {noteCount > 0 && <span aria-hidden="true" className="rounded bg-amber-800 px-1.5 text-[10px] leading-4 tabular-nums text-white">{noteCount}</span>}
@@ -4418,7 +4425,8 @@ export default function YeniTeklifPage() {
 
       {showItemNotes && editId && notesItem && (
         <ProposalItemNotesPanel key={JSON.stringify([editId, notesItem.id])} proposalId={editId} itemId={notesItem.id}
-          productName={notesItem.name} onClose={() => setNotesItemId(null)}
+          productName={notesItem.name} sku={notesItem.sku || ''} proposalNo={proposalNo} notesCache={notesCache}
+          onClose={() => setNotesItemId(null)}
           onNoteSaved={count => mergeItemNoteCounts(editId, [{ itemId: String(notesItem.id), count }])} />
       )}
 
