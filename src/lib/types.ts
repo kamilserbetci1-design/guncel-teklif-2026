@@ -11,6 +11,7 @@ export interface Product {
   currency: string;
   manufacturer?: string;
   sku?: string;
+  mutpro_variant_id?: number;
   /** catalog = kayıtlı; website = mutpro.com; cafemarkt = cafemarkt.com */
   origin?: 'catalog' | 'website' | 'cafemarkt';
   /** false = fiyat KDV hariç (siteden çekilince %20 düşülmüş) */

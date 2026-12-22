@@ -5,7 +5,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
-import type { ProposalItem, Proposal, ProposalAttachment, ProposalProjectTerms, ProposalPayment, PackageTemplate, PackageItem, PaymentType, Customer } from '@/lib/types';
+import type { ProposalItem, Proposal, ProposalAttachment, ProposalProjectTerms, ProposalPayment, PackageTemplate, PackageItem, PaymentType, Customer, Product } from '@/lib/types';
 import { ATTACHMENT_FILE_MB, ATTACHMENT_TITLE_LIMIT, MAX_PROPOSAL_ATTACHMENTS, createProposalAttachment } from '@/lib/proposal-attachments';
 import { DELIVERY_TIME_LIMIT, PROPOSAL_SERVICES, proposalConditionLines, readProposalProjectTerms, removePresetValidityCondition } from '@/lib/proposal-project-terms';
 import { nextRevisionNo, cloneProposalItems, lastProposalForCustomer, proposalRevision } from '@/lib/proposal-revisions';
@@ -107,6 +107,63 @@ function fileToProductImage(file: File): Promise<string> {
     };
     reader.readAsDataURL(file);
   });
+}
+
+async function readMutproSkus(variants: number[], signal?: AbortSignal): Promise<Record<number, string>> {
+  const batchSize = 40;
+  const batches = await Promise.all(Array.from({ length: Math.ceil(variants.length / batchSize) }, async (_, batch) => {
+    const ids = variants.slice(batch * batchSize, (batch + 1) * batchSize);
+    const res = await fetch(`/api/mutpro/products?variants=${ids.join(',')}`, { signal });
+    if (!res.ok) return {};
+    const data = await res.json() as { skus?: Record<number, string> };
+    return data.skus || {};
+  }));
+  return Object.assign({}, ...batches);
+}
+
+async function searchWebsiteCatalog(
+  query: string,
+  source: 'mutpro' | 'cafemarkt',
+  signal: AbortSignal,
+  onResults: (results: Product[], total: number, changed: Product[]) => void,
+) {
+  let results: Product[] = [];
+  let total = 0;
+  for (let page = 1; page <= 40 && results.length <= 4000; page += 1) {
+    const params = new URLSearchParams({ q: query, page: String(page) });
+    if (source === 'mutpro') params.set('fast', '1');
+    const res = await fetch(`/api/${source}/products?${params}`, { signal });
+    if (!res.ok) {
+      if (!results.length && !signal.aborted) onResults([], 0, []);
+      return;
+    }
+    const data = await res.json() as { products?: Product[]; total?: number; hasMore?: boolean };
+    if (signal.aborted) return;
+    const products = Array.isArray(data.products) ? data.products : [];
+    results = [...results, ...products];
+    if (source === 'mutpro') results.sort((a, b) => compareProductRank(a, b, query));
+    total = Number(data.total) || total;
+    onResults(results, total || results.length, products);
+    if (!data.hasMore || products.length === 0) break;
+  }
+
+  if (source !== 'mutpro') return;
+  const variants = Array.from(new Set(results.flatMap((product) => (
+    product.mutpro_variant_id && !product.sku ? [product.mutpro_variant_id] : []
+  ))));
+  if (!variants.length) return;
+  void readMutproSkus(variants, signal).then((skus) => {
+    if (signal.aborted) return;
+    const changed: Product[] = [];
+    const enriched = results.map((product) => {
+      const sku = product.mutpro_variant_id ? skus[product.mutpro_variant_id] : '';
+      if (product.sku || !sku) return product;
+      const updated = { ...product, sku };
+      changed.push(updated);
+      return updated;
+    });
+    if (changed.length) onResults(enriched, total || enriched.length, changed);
+  }).catch(() => { /* Arama sonuçları stok kodu isteğinden bağımsız kalır. */ });
 }
 
 export default function YeniTeklifPage() {
@@ -273,7 +330,7 @@ export default function YeniTeklifPage() {
   const [detailSiteOpen, setDetailSiteOpen] = useState(false);
   const [detailSiteSource, setDetailSiteSource] = useState<'mutpro' | 'cafemarkt'>('mutpro');
   const detailSiteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const detailSiteSeq = useRef(0);
+  const detailSiteRequest = useRef<AbortController | null>(null);
   const [detailForm, setDetailForm] = useState({
     currency: 'EUR' as '' | 'TRY' | 'EUR' | 'USD' | 'GBP',
     sale: '',
@@ -296,8 +353,15 @@ export default function YeniTeklifPage() {
   const [siteSearchLoading, setSiteSearchLoading] = useState(false);
   const [showSiteSearch, setShowSiteSearch] = useState(false);
   const siteSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const siteSearchSeq = useRef(0);
+  const siteSearchRequest = useRef<AbortController | null>(null);
   const [siteSearchSource, setSiteSearchSource] = useState<'mutpro' | 'cafemarkt'>('mutpro');
+
+  useEffect(() => () => {
+    if (siteSearchTimer.current) clearTimeout(siteSearchTimer.current);
+    if (detailSiteTimer.current) clearTimeout(detailSiteTimer.current);
+    siteSearchRequest.current?.abort();
+    detailSiteRequest.current?.abort();
+  }, []);
 
   // Package management
   const [showPackageManager, setShowPackageManager] = useState(false);
@@ -544,16 +608,20 @@ export default function YeniTeklifPage() {
     return newEntry.id;
   }, [newItem, currency]);
 
-  const fillMutproSku = (id: string, link: string, sku: string) => {
+  const fillMutproSku = async (id: string, link: string, sku: string, variantId?: number) => {
     const sizeSku = /^\d+(?:[x×]\d+){1,3}$/i.test(String(sku || '').replace(/\s+/g, ''));
     if (!id || (sku && !sizeSku) || !/https:\/\/mutpro\.com\//i.test(link)) return;
-    fetch(`/api/mutpro/products?link=${encodeURIComponent(link)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        const code = String(data?.sku || '').trim();
-        if (code) updateItem(id, 'sku', code);
-      })
-      .catch(() => { /* kod gelmezse satır boş kalmasın diye adı durur */ });
+    try {
+      let code = variantId ? await readMutproSkus([variantId]).then((skus) => skus[variantId]).catch(() => '') : '';
+      if (!code) {
+        const res = await fetch(`/api/mutpro/products?link=${encodeURIComponent(link)}`);
+        const data = await res.json();
+        code = String(data?.sku || '').trim();
+      }
+      if (code) setItems((rows) => rows.map((item) => (
+        item.id === id && item.product_link === link && (item.sku || '') === sku ? { ...item, sku: code } : item
+      )));
+    } catch { /* Stok kodu alınamazsa mevcut satır korunur. */ }
   };
 
   const updateItem = (id: string, field: string, value: any) => {
@@ -728,7 +796,7 @@ export default function YeniTeklifPage() {
       quantity: 1,
       ...catalogQuoteFields(product.price, product.cost || 0, product.currency),
     });
-    fillMutproSku(id || '', product.product_link || '', product.sku || '');
+    fillMutproSku(id || '', product.product_link || '', product.sku || '', product.mutpro_variant_id);
     setShowProductSearch(false);
     setProductSearch('');
     setShowNameSuggestions(false);
@@ -791,12 +859,15 @@ export default function YeniTeklifPage() {
       quantity: 1,
       ...catalogQuoteFields(product.price, product.cost || 0, product.currency),
     });
-    fillMutproSku(id || '', product.product_link || '', product.sku || '');
+    fillMutproSku(id || '', product.product_link || '', product.sku || '', product.mutpro_variant_id);
     setShowNameSuggestions(false);
     setNameSuggestions([]);
     setShowSiteSearch(false);
     setSiteSearch('');
     setSiteResults([]);
+    siteSearchRequest.current?.abort();
+    if (siteSearchTimer.current) clearTimeout(siteSearchTimer.current);
+    setSiteSearchLoading(false);
     setNewItem({ name: '', manufacturer: '', description: '', price: '', cost: '', quantity: '1', image: '', product_link: '' });
   };
 
@@ -821,6 +892,8 @@ export default function YeniTeklifPage() {
   };
 
   const openProductDetail = (item: ProposalItem) => {
+    detailSiteRequest.current?.abort();
+    if (detailSiteTimer.current) clearTimeout(detailSiteTimer.current);
     setProductDetailId(item.id);
     setDetailAddName(item.name || '');
     setDetailAddQty(String(item.quantity || 1));
@@ -833,125 +906,87 @@ export default function YeniTeklifPage() {
     setDetailSiteLoading(false);
   };
 
-  const runDetailSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt') => {
+  const runDetailSiteSearch = useCallback(async (query: string, source: 'mutpro' | 'cafemarkt') => {
     if (brandId !== 'mutpro') return;
-    const q = value.trim();
-    const seq = ++detailSiteSeq.current;
-    if (q.length < 2) {
-      setDetailSiteHits([]);
-      setDetailSiteTotal(0);
-      setDetailSiteLoading(false);
-      return;
-    }
-    setDetailSiteLoading(true);
-    const endpoint = source === 'cafemarkt' ? '/api/cafemarkt/products' : '/api/mutpro/products';
+    const request = new AbortController();
+    detailSiteRequest.current = request;
     try {
-      let all: typeof products = [];
-      let total = 0;
-      setDetailSiteHits([]);
-      let page = 1;
-      while (true) {
-        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}&page=${page}`);
-        if (seq !== detailSiteSeq.current) return;
-        const data = await res.json().catch(() => ({}));
-        const list = Array.isArray(data.products) ? data.products : [];
-        total = Number(data.total) || total;
-        all = [...all, ...list];
-        if (source === 'mutpro') all = [...all].sort((a, b) => compareProductRank(a, b, q));
-        setDetailSiteHits(all);
-        setDetailSiteTotal(total || all.length);
-        if (!data.hasMore || list.length === 0) break;
-        page += 1;
-        if (page > 40 || all.length > 4000) break;
-      }
+      await searchWebsiteCatalog(query, source, request.signal, (results, total) => {
+        setDetailSiteHits(results);
+        setDetailSiteTotal(total);
+      });
     } catch {
-      if (seq === detailSiteSeq.current) setDetailSiteHits([]);
+      if (!request.signal.aborted) setDetailSiteHits([]);
     } finally {
-      if (seq === detailSiteSeq.current) setDetailSiteLoading(false);
+      if (!request.signal.aborted) setDetailSiteLoading(false);
     }
   }, [brandId]);
 
   const handleDetailSiteInput = (value: string, source: 'mutpro' | 'cafemarkt' = detailSiteSource) => {
+    const query = value.trim();
     setDetailSiteQ(value);
-    setDetailSiteOpen(value.trim().length >= 2);
+    setDetailSiteOpen(query.length >= 2);
+    detailSiteRequest.current?.abort();
     if (detailSiteTimer.current) clearTimeout(detailSiteTimer.current);
-    if (value.trim().length < 2) {
-      setDetailSiteHits([]);
-      setDetailSiteTotal(0);
-      setDetailSiteLoading(false);
-      return;
+    setDetailSiteHits([]);
+    setDetailSiteTotal(0);
+    setDetailSiteLoading(query.length >= 2);
+    if (query.length >= 2) {
+      detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(query, source), 280);
     }
-    setDetailSiteLoading(true);
-    detailSiteTimer.current = setTimeout(() => runDetailSiteSearch(value, source), 280);
   };
 
-  const runSiteSearch = useCallback(async (value: string, source: 'mutpro' | 'cafemarkt' = siteSearchSource) => {
+  const runSiteSearch = useCallback(async (query: string, source: 'mutpro' | 'cafemarkt') => {
     if (brandId !== 'mutpro') return;
-    const q = value.trim();
-    const seq = ++siteSearchSeq.current;
-    if (q.length < 2) {
-      setSiteResults([]);
-      setSiteSearchTotal(0);
-      setSiteSearchLoading(false);
-      return;
-    }
-    setSiteSearchLoading(true);
-    setSiteSearchTotal(0);
-    const endpoint = source === 'cafemarkt' ? '/api/cafemarkt/products' : '/api/mutpro/products';
+    const request = new AbortController();
+    siteSearchRequest.current = request;
     try {
-      let all: typeof brandProducts = [];
-      let total = 0;
-      setSiteResults([]);
-      let page = 1;
-      while (true) {
-        const res = await fetch(`${endpoint}?q=${encodeURIComponent(q)}&page=${page}`);
-        if (seq !== siteSearchSeq.current) return;
-        const data = await res.json().catch(() => ({}));
-        const list = Array.isArray(data.products) ? data.products : [];
-        total = Number(data.total) || total;
-        all = [...all, ...list];
-        if (source === 'mutpro') all = [...all].sort((a, b) => compareProductRank(a, b, q));
-        setSiteResults(all);
-        setSiteSearchTotal(total || all.length);
-        if (list.length) {
-          setProducts(mergeRegisteredWithWebsite(useAppStore.getState().products || [], list));
+      await searchWebsiteCatalog(query, source, request.signal, (results, total, changed) => {
+        setSiteResults(results);
+        setSiteSearchTotal(total);
+        if (changed.length) {
+          const registered = useAppStore.getState().products;
+          const known = new Map(registered.map((product) => [product.id, product]));
+          const updates = changed.map((product) => {
+            const previous = known.get(product.id);
+            return !product.sku && product.mutpro_variant_id && previous?.mutpro_variant_id === product.mutpro_variant_id
+              ? { ...product, sku: previous.sku }
+              : product;
+          });
+          setProducts(mergeRegisteredWithWebsite(registered, updates));
         }
-        if (!data.hasMore || list.length === 0) break;
-        page += 1;
-        if (page > 40 || all.length > 4000) break;
-      }
+      });
     } catch {
-      if (seq === siteSearchSeq.current) setSiteResults([]);
+      if (!request.signal.aborted) setSiteResults([]);
     } finally {
-      if (seq === siteSearchSeq.current) setSiteSearchLoading(false);
+      if (!request.signal.aborted) setSiteSearchLoading(false);
     }
-  }, [setProducts, siteSearchSource, brandId]);
+  }, [setProducts, brandId]);
+
+  const resetSiteSearch = (query: string) => {
+    siteSearchRequest.current?.abort();
+    if (siteSearchTimer.current) clearTimeout(siteSearchTimer.current);
+    setShowSiteSearch(query.length >= 2);
+    setSiteResults([]);
+    setSiteSearchTotal(0);
+    setSiteSearchLoading(query.length >= 2);
+  };
 
   const handleSiteSearchInput = (value: string) => {
+    const query = value.trim();
     setSiteSearch(value);
-    setShowSiteSearch(value.trim().length >= 2);
-    if (siteSearchTimer.current) clearTimeout(siteSearchTimer.current);
-    if (value.trim().length < 2) {
-      setSiteResults([]);
-      setSiteSearchTotal(0);
-      setSiteSearchLoading(false);
-      return;
+    resetSiteSearch(query);
+    if (query.length >= 2) {
+      siteSearchTimer.current = setTimeout(() => runSiteSearch(query, siteSearchSource), 220);
     }
-    setSiteSearchLoading(true);
-    siteSearchTimer.current = setTimeout(() => {
-      runSiteSearch(value, siteSearchSource);
-    }, 220);
   };
 
   const pickSiteSearchSource = (source: 'mutpro' | 'cafemarkt') => {
+    if (source === siteSearchSource) return;
     setSiteSearchSource(source);
-    setSiteResults([]);
-    setSiteSearchTotal(0);
-    setShowSiteSearch(siteSearch.trim().length >= 2);
-    if (siteSearch.trim().length >= 2) {
-      if (siteSearchTimer.current) clearTimeout(siteSearchTimer.current);
-      runSiteSearch(siteSearch, source);
-    }
+    const query = siteSearch.trim();
+    resetSiteSearch(query);
+    if (query.length >= 2) void runSiteSearch(query, source);
   };
 
   const applyProposalContent = useCallback((p: Proposal) => {
@@ -4359,7 +4394,9 @@ export default function YeniTeklifPage() {
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
                                   replaceLineProduct(line.id, { name: p.name, image: p.image || '', sku: p.sku || '', product_link: p.product_link || '' });
-                                  fillMutproSku(line.id, p.product_link || '', p.sku || '');
+                                  fillMutproSku(line.id, p.product_link || '', p.sku || '', p.mutpro_variant_id);
+                                  detailSiteRequest.current?.abort();
+                                  setDetailSiteLoading(false);
                                   setDetailSiteOpen(false);
                                   setDetailSiteQ('');
                                 }}

@@ -122,8 +122,10 @@ type MutproSearchPayload = {
   query: string;
 };
 
-const searchCache = new Map<string, { at: number; payload: MutproSearchPayload }>();
-const SEARCH_CACHE_MS = 2 * 60 * 1000;
+const searchCache = new Map<string, { at: number; products: Product[] }>();
+const pendingSearches = new Map<string, Promise<Product[]>>();
+const SEARCH_CACHE_MS = 30 * 1000;
+const SKU_CACHE_MS = 2 * 60 * 1000;
 
 /** Sitede stok kodu ürün adının sonundaki parantezde durur: (CS.TEZ.2.700.IHR.OTV) */
 function skuFromProductName(name: string) {
@@ -209,42 +211,58 @@ type MutproApiRow = {
 
 function variantIdOf(row: MutproApiRow) {
   const id = Number(row.card_variant_id || row.list_variant_id || 0);
-  return Number.isFinite(id) && id > 0 ? id : 0;
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }
 
 const variantSkuCache = new Map<number, { at: number; sku: string }>();
+const pendingVariantSkus = new Map<number, Promise<string>>();
 
-async function fetchVariantSku(id: number) {
+function cachedVariantSku(id?: number) {
+  if (!id) return '';
   const hit = variantSkuCache.get(id);
-  if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) return hit.sku;
-  const res = await fetch(`${BASE}/api/variant/${id}`, {
+  return hit && Date.now() - hit.at < SKU_CACHE_MS ? hit.sku : '';
+}
+
+async function loadVariantSku(id: number) {
+  const response = await fetch(`${BASE}/api/variant/${id}`, {
     headers: { 'user-agent': MUTPRO_UA, accept: 'application/json', referer: `${BASE}/` },
     cache: 'no-store',
     signal: AbortSignal.timeout(4000),
   });
-  if (!res.ok) return '';
-  const data = await res.json().catch(() => ({})) as { sku?: string };
+  if (!response.ok) return '';
+  const data = await response.json() as { sku?: string };
   const sku = isStockCode(String(data.sku || '').replace(/\\\//g, '/'));
-  if (sku) variantSkuCache.set(id, { at: Date.now(), sku });
+  if (sku) {
+    if (variantSkuCache.size >= 2000) variantSkuCache.delete(variantSkuCache.keys().next().value!);
+    variantSkuCache.set(id, { at: Date.now(), sku });
+  }
   return sku;
 }
 
-async function attachVariantSkus(products: Product[], ids: number[]) {
-  const missing = products
-    .map((product, index) => ({ product, id: ids[index] || 0 }))
-    .filter((row) => row.id && !row.product.sku);
+function fetchVariantSku(id: number) {
+  const cached = cachedVariantSku(id);
+  if (cached) return Promise.resolve(cached);
+  const inFlight = pendingVariantSkus.get(id);
+  if (inFlight) return inFlight;
+  const request = loadVariantSku(id).catch(() => '').finally(() => pendingVariantSkus.delete(id));
+  pendingVariantSkus.set(id, request);
+  return request;
+}
+
+export async function lookupMutproVariantSkus(variantIds: number[]) {
+  const ids = Array.from(new Set(variantIds)).filter((id) => Number.isSafeInteger(id) && id > 0);
+  const skus: Record<number, string> = {};
   let cursor = 0;
   const worker = async () => {
-    while (cursor < missing.length) {
-      const row = missing[cursor];
+    while (cursor < ids.length) {
+      const id = ids[cursor];
       cursor += 1;
-      try {
-        const sku = await fetchVariantSku(row.id);
-        if (sku) row.product.sku = sku;
-      } catch { /* kod gelmezse ürün listede kalır */ }
+      const sku = await fetchVariantSku(id);
+      if (sku) skus[id] = sku;
     }
   };
-  await Promise.all(Array.from({ length: Math.min(6, missing.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(6, ids.length) }, worker));
+  return skus;
 }
 
 function mapApiProduct(row: MutproApiRow): Product | null {
@@ -268,6 +286,7 @@ function mapApiProduct(row: MutproApiRow): Product | null {
     category: 'MutPro',
     currency: 'TRY',
     sku: sku || undefined,
+    mutpro_variant_id: sku ? undefined : variantIdOf(row),
     origin: 'website',
     vat_included: false,
   };
@@ -281,10 +300,9 @@ async function loadMutproSearchApi(q: string) {
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`MutPro araması alınamadı (${res.status})`);
-  const data = await res.json().catch(() => ({})) as { products?: MutproApiRow[] };
+  const data = await res.json() as { products?: MutproApiRow[] };
   const rows = Array.isArray(data.products) ? data.products : [];
   const products: Product[] = [];
-  const variantIds: number[] = [];
   const seen = new Set<string>();
   for (const row of rows) {
     const product = mapApiProduct(row);
@@ -293,9 +311,7 @@ async function loadMutproSearchApi(q: string) {
     if (seen.has(key)) continue;
     seen.add(key);
     products.push(product);
-    variantIds.push(variantIdOf(row));
   }
-  await attachVariantSkus(products, variantIds);
   return products;
 }
 
@@ -310,25 +326,40 @@ async function loadMutproSearchHtml(q: string) {
   return parseMutproSearchHtml(await res.text());
 }
 
-export async function searchMutproProducts(query: string, page = 1) {
+function loadSearchResults(original: string, htmlQuery: string) {
+  const cached = searchCache.get(original);
+  if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return Promise.resolve(cached.products);
+  const inFlight = pendingSearches.get(original);
+  if (inFlight) return inFlight;
+  const request = loadMutproSearchApi(original)
+    .catch(() => loadMutproSearchHtml(htmlQuery))
+    .then((products) => {
+      if (searchCache.size >= 200) searchCache.delete(searchCache.keys().next().value!);
+      searchCache.set(original, { at: Date.now(), products });
+      return products;
+    })
+    .finally(() => pendingSearches.delete(original));
+  pendingSearches.set(original, request);
+  return request;
+}
+
+export async function searchMutproProducts(query: string, page = 1, fast = false): Promise<MutproSearchPayload> {
   const original = query.trim();
-  const q = isSkuLikeQuery(original) ? original : (asciiSearchQuery(original) || original);
+  const skuQuery = isSkuLikeQuery(original) || /^\d+$/.test(original);
+  const q = skuQuery ? original : (asciiSearchQuery(original) || original);
   if (q.length < 2 || page > 1) {
     return { products: [] as Product[], total: 0, page: 1, pageCount: 1, hasMore: false, query: original };
   }
-  const cacheKey = q;
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) {
-    return { ...cached.payload, products: cached.payload.products.slice(), query: original };
-  }
-  let products: Product[] = [];
-  try {
-    products = await loadMutproSearchApi(original);
-  } catch {
-    products = await loadMutproSearchHtml(q);
-  }
+  const results = await loadSearchResults(original, q);
+  const variantIds = results.flatMap((product) => product.mutpro_variant_id ? [product.mutpro_variant_id] : []);
+  const skus = !fast || skuQuery ? await lookupMutproVariantSkus(variantIds) : {};
+  const products = results.map((product) => {
+    const id = product.mutpro_variant_id;
+    const sku = id ? skus[id] || cachedVariantSku(id) : '';
+    return sku ? { ...product, sku } : product;
+  });
   products.sort((a, b) => compareProductRank(a, b, original));
-  const payload: MutproSearchPayload = {
+  return {
     products,
     total: products.length,
     page: 1,
@@ -336,6 +367,4 @@ export async function searchMutproProducts(query: string, page = 1) {
     hasMore: false,
     query: original,
   };
-  searchCache.set(cacheKey, { at: Date.now(), payload });
-  return { ...payload, products: products.slice() };
 }
