@@ -1,8 +1,9 @@
 import type { Proposal, ProposalItem } from '@/lib/types';
 import { foldSearchText } from '@/lib/product-search';
+import { compareProposalHistory } from '@/lib/proposal-history-order';
 
 export function baseProposalNo(no: string) {
-  return String(no || '').replace(/\/R\d*$/i, '').trim();
+  return String(no || '').trim().replace(/\/R\d*$/i, '').trim();
 }
 
 export function proposalRevision(no: string) {
@@ -35,7 +36,7 @@ export function cloneProposalItems(items: ProposalItem[] | undefined): ProposalI
 }
 
 const plainName = (value: string) =>
-  (value || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function proposalMatchesCustomer(p: Proposal, c: { name: string; phone?: string }) {
   const aName = foldSearchText(plainName(p.customer_name || ''));
@@ -64,24 +65,55 @@ export function lastProposalForCustomer(
   );
 }
 
-export function groupProposalsByRevision(list: Proposal[]) {
-  const map = new Map<string, Proposal[]>();
-  const order: string[] = [];
-  for (const p of list) {
-    const key = baseProposalNo(p.proposal_no) || p.id;
-    if (!map.has(key)) {
-      order.push(key);
-      map.set(key, []);
-    }
-    map.get(key)!.push(p);
+function revisionGroupKey(proposal: Proposal) {
+  const number = baseProposalNo(proposal.proposal_no).toUpperCase();
+  const customer = foldSearchText(plainName(proposal.customer_name));
+  const phone = String(proposal.customer_phone || '').replace(/\D/g, '');
+  const project = foldSearchText(plainName(proposal.project_name));
+  // Older records only have a short offer number, which can be reused.
+  const identity = customer ? ['customer', customer]
+    : phone.length >= 7 ? ['phone', phone.slice(-10)]
+    : project ? ['project', project]
+    : ['id', proposal.id];
+  return JSON.stringify(number ? [proposal.brand_id, number, ...identity] : [proposal.brand_id, proposal.id]);
+}
+
+function splitAmbiguousRevisions(items: Proposal[]) {
+  const hasUniqueRevisions = (proposals: Proposal[]) =>
+    new Set(proposals.map(p => proposalRevision(p.proposal_no))).size === proposals.length;
+  if (hasUniqueRevisions(items)) return [items];
+
+  const projects = new Map<string, Proposal[]>();
+  for (const item of items) {
+    const project = foldSearchText(plainName(item.project_name));
+    const group = projects.get(project) ?? [];
+    group.push(item);
+    projects.set(project, group);
   }
-  return order.map((key) => {
-    const items = map.get(key) || [];
-    const revisions = [...items].sort(
-      (a, b) =>
-        proposalRevision(b.proposal_no) - proposalRevision(a.proposal_no) ||
-        String(b.id).localeCompare(String(a.id))
-    );
-    return { key, latest: revisions[0], revisions };
-  });
+  return Array.from(projects, ([project, group]) =>
+    project && hasUniqueRevisions(group) ? [group] : group.map(item => [item])
+  ).flat();
+}
+
+export function groupProposalsByRevision(list: Proposal[], includes?: (proposal: Proposal) => boolean) {
+  const matches = new Map<string, Proposal[]>();
+  for (const proposal of list) {
+    const key = revisionGroupKey(proposal);
+    const group = matches.get(key) ?? [];
+    group.push(proposal);
+    matches.set(key, group);
+  }
+  return Array.from(matches, ([key, items]) =>
+    splitAmbiguousRevisions(items).flatMap((group) => {
+      // Resolve duplicate numbers before filters hide the records that distinguish them.
+      const visible = includes ? group.filter(includes) : group;
+      if (visible.length === 0) return [];
+      const revisions = [...visible].sort((a, b) =>
+        proposalRevision(b.proposal_no) - proposalRevision(a.proposal_no) || compareProposalHistory(a, b)
+      );
+      // A separated record needs its own key so opening a group affects only that card.
+      const groupKey = group.length === items.length ? key : JSON.stringify([key, group[0].id]);
+      return [{ key: groupKey, latest: revisions[0], revisions }];
+    })
+  ).flat().sort((a, b) => compareProposalHistory(a.latest, b.latest));
 }

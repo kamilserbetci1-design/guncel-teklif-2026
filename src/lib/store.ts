@@ -374,6 +374,7 @@ export const useAppStore = create<AppState>()(
             brand_id: row.brand_id,
             proposal_no: row.proposal_no || '',
             proposal_date: row.proposal_date || '',
+            created_at: row.created_at,
             project_name: row.project_name || '',
             project_terms: readProposalProjectTerms(row.project_terms) ?? localById.get(row.id)?.project_terms,
             customer_name: row.customer_name || '',

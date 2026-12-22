@@ -6,6 +6,7 @@ import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol } from '@/lib/helpers';
 import { Search, Trash2, Clock, CheckCircle, XCircle, Eye, Send, Upload, UserCheck, Calendar, FileText, Copy, FileDown, ChevronDown, ClipboardList } from 'lucide-react';
 import { groupProposalsByRevision, proposalRevision } from '@/lib/proposal-revisions';
+import { proposalDateKey } from '@/lib/proposal-history-order';
 import { readProposalAttachments } from '@/lib/proposal-attachments';
 import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -36,17 +37,15 @@ export default function TekliflerPage() {
     proposals.filter(p => p.prepared_by).map(p => p.prepared_by)
   ));
 
-  const brandProposals = proposals
-    .filter((p) => {
-      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
-      if (preparedByFilter && (p.prepared_by || '') !== preparedByFilter) return false;
-      if (dateFilter && (p.proposal_date || '') !== dateFilter) return false;
-      if (!search) return true;
-      const hay = [p.project_name, stripHtml(p.customer_name || ''), p.proposal_no, p.prepared_by].join(' ');
-      return foldedIncludes(hay, search);
-    });
-
-  const revisionGroups = groupProposalsByRevision(brandProposals);
+  const revisionGroups = groupProposalsByRevision(proposals, p => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+    if (preparedByFilter && (p.prepared_by || '') !== preparedByFilter) return false;
+    if (dateFilter && proposalDateKey(p.proposal_date) !== dateFilter) return false;
+    if (!search) return true;
+    const hay = [p.project_name, stripHtml(String(p.customer_name || '')), p.proposal_no, p.prepared_by].join(' ');
+    return foldedIncludes(hay, search);
+  });
+  const visibleRecordCount = revisionGroups.reduce((count, group) => count + group.revisions.length, 0);
 
   const handleDelete = (id: string) => {
     if (confirm('Bu teklifi silmek istediğinize emin misiniz?')) {
@@ -449,15 +448,8 @@ export default function TekliflerPage() {
             <Calendar className="w-4 h-4 text-gray-400" />
             <input
               type="date"
-              value={dateFilter ? dateFilter.split('.').reverse().join('-') : ''}
-              onChange={(e) => {
-                if (e.target.value) {
-                  const [y, m, d] = e.target.value.split('-');
-                  setDateFilter(`${d}.${m}.${y}`);
-                } else {
-                  setDateFilter('');
-                }
-              }}
+              value={dateFilter}
+              onChange={e => setDateFilter(e.target.value)}
               className="p-2 border border-gray-300 rounded-lg text-sm outline-none"
             />
           </div>
@@ -488,7 +480,7 @@ export default function TekliflerPage() {
       </div>
 
       {/* Proposals List */}
-      {brandProposals.length === 0 ? (
+      {revisionGroups.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
           <Clock className="w-12 h-12 mx-auto mb-4 opacity-30" />
           <p className="text-lg font-medium">Henüz teklif bulunamadı</p>
@@ -500,7 +492,7 @@ export default function TekliflerPage() {
       ) : (
         <div className="space-y-3">
           <div className="text-xs text-gray-400 font-medium">
-            {revisionGroups.length} teklif{brandProposals.length !== revisionGroups.length ? ` • ${brandProposals.length} kayıt (revizyonlar dahil)` : ''}
+            {revisionGroups.length} teklif{visibleRecordCount !== revisionGroups.length ? ` • ${visibleRecordCount} kayıt (revizyonlar dahil)` : ''}
           </div>
           {revisionGroups.map((group) => {
             const older = group.revisions.slice(1);

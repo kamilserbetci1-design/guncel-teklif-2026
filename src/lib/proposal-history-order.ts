@@ -1,6 +1,6 @@
 import type { Proposal } from '@/lib/types';
 
-function proposalDateKey(value: string) {
+export function proposalDateKey(value: string) {
   const date = String(value || '').trim();
   const local = date.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   const iso = local
