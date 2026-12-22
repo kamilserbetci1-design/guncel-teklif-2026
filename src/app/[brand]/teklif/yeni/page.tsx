@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
@@ -1185,6 +1186,8 @@ export default function YeniTeklifPage() {
 
   // Calculations — Girilen fiyatlar KDV hariç (net)
   const KDV_RATE = 0.20;
+  const showItemNotes = brandId === 'mutpro' && (!editingProposal || editingProposal.brand_id === 'mutpro');
+  const savedItemIds = new Set(Array.isArray(editingProposal?.items) ? editingProposal.items.map(item => String(item?.id || '')) : []);
   const productItems = items.filter(i => i.type !== 'section');
   const subTotal = productItems.reduce((sum, i) => sum + i.total, 0); // KDV hariç ara toplam
   const discountAmount = discountMode === 'percent'
@@ -3614,6 +3617,20 @@ export default function YeniTeklifPage() {
                           <button onClick={() => duplicateItem(idx)} className="w-7 h-7 flex items-center justify-center border-r border-gray-200 text-blue-500 hover:bg-blue-50" title="Kopyala"><Copy className="w-3.5 h-3.5" /></button>
                           <button onClick={() => removeItem(item.id)} className="w-7 h-7 flex items-center justify-center text-rose-500 hover:bg-rose-50" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
+                        {showItemNotes && (editId && savedItemIds.has(String(item.id)) ? (
+                          <Link href={`/mutpro/teklif/${encodeURIComponent(editId)}/notlar/${encodeURIComponent(item.id)}`}
+                            target="_blank" rel="noopener noreferrer" prefetch={false} title="Ürün notlarını yeni sekmede aç"
+                            aria-label={`${item.name} için notları yeni sekmede aç`}
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
+                            <StickyNote className="h-3.5 w-3.5" aria-hidden="true" /> Notlar
+                          </Link>
+                        ) : (
+                          <span title="Not eklemek için önce teklif ve ürün satırını kaydedin."
+                            className="inline-flex cursor-help items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-500">
+                            <StickyNote className="h-3.5 w-3.5" aria-hidden="true" /> Notlar
+                            <span className="sr-only">. Not eklemek için önce teklif ve ürün satırını kaydedin.</span>
+                          </span>
+                        ))}
                       </div>
                     </td>
                   </tr>
