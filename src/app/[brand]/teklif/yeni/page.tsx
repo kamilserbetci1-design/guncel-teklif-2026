@@ -19,6 +19,7 @@ import ListImportModal from '@/components/ListImportModal';
 import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
+import type { ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
   Printer, ArrowLeft, Search, Users, ChevronDown, RefreshCw, Package, UserCheck, AlertCircle, Boxes, X,
@@ -248,6 +249,7 @@ export default function YeniTeklifPage() {
   const [newProductCurrency, setNewProductCurrency] = useState<'EUR' | 'TRY' | 'USD' | 'GBP'>('EUR');
   const [priceDetailId, setPriceDetailId] = useState<string | null>(null);
   const [notesItemId, setNotesItemId] = useState<string | null>(null);
+  const [itemNoteCounts, setItemNoteCounts] = useState<{ proposalId: string; counts: Map<string, number> }>();
   const [productDetailId, setProductDetailId] = useState<string | null>(null);
   const [detailAddName, setDetailAddName] = useState('');
   const [detailAddQty, setDetailAddQty] = useState('1');
@@ -1190,7 +1192,30 @@ export default function YeniTeklifPage() {
   const showItemNotes = brandId === 'mutpro' && (!editingProposal || editingProposal.brand_id === 'mutpro');
   const savedItemIds = new Set(Array.isArray(editingProposal?.items) ? editingProposal.items.map(item => String(item?.id || '')) : []);
   const notesItem = notesItemId && items.find(item => item.id === notesItemId);
+  const visibleNoteCounts = itemNoteCounts?.proposalId === editId ? itemNoteCounts?.counts : undefined;
   const productItems = items.filter(i => i.type !== 'section');
+
+  const mergeItemNoteCounts = useCallback((proposalId: string, updates: ProposalItemNoteCounts) => {
+    setItemNoteCounts(current => {
+      const counts = new Map(current?.proposalId === proposalId ? current.counts : undefined);
+      for (const { itemId, count } of updates) counts.set(itemId, Math.max(count, counts.get(itemId) ?? 0));
+      return { proposalId, counts };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (brandId !== 'mutpro' || !editId || editingProposal?.brand_id !== 'mutpro') return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ teklif: editId });
+    fetch(`/api/mutpro/proposal-item-notes?${params}`, { cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) return;
+        const { counts }: { counts: ProposalItemNoteCounts } = await response.json();
+        if (!controller.signal.aborted && Array.isArray(counts)) mergeItemNoteCounts(editId, counts);
+      })
+      .catch(() => { /* Notlar penceresi bağlantı hatalarını ayrıca gösterir. */ });
+    return () => controller.abort();
+  }, [brandId, editId, editingProposal?.brand_id, mergeItemNoteCounts]);
   const subTotal = productItems.reduce((sum, i) => sum + i.total, 0); // KDV hariç ara toplam
   const discountAmount = discountMode === 'percent'
     ? subTotal * Math.min(Math.max(discountValue, 0), 100) / 100
@@ -3489,6 +3514,7 @@ export default function YeniTeklifPage() {
                 const itemCostTotal = item.cost * item.quantity;
                 const itemProfit = item.total - itemCostTotal;
                 const itemProfitPercent = itemCostTotal > 0 ? (itemProfit / itemCostTotal) * 100 : 0;
+                const noteCount = visibleNoteCounts?.get(String(item.id)) ?? 0;
                 return (
                   <tr key={item.id} onDragEnter={() => handleDragEnter(idx)} onDragOver={(e) => e.preventDefault()} className={`border-b border-gray-100 hover:bg-blue-50/30 transition ${item.shipped ? 'opacity-40 line-through' : ''}`}>
                     <td className="py-3 px-2 cursor-move text-center" draggable onDragStart={(e) => { e.stopPropagation(); handleDragStart(idx); }} onDragEnd={handleDrop}>
@@ -3620,10 +3646,11 @@ export default function YeniTeklifPage() {
                           <button onClick={() => removeItem(item.id)} className="w-7 h-7 flex items-center justify-center text-rose-500 hover:bg-rose-50" title="Sil"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                         {showItemNotes && (editId && savedItemIds.has(String(item.id)) ? (
-                          <button type="button" aria-haspopup="dialog" title="Ürün notlarını aç"
-                            aria-label={`${item.name} için notları aç`} onClick={() => setNotesItemId(item.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100">
+                          <button type="button" aria-haspopup="dialog" title={noteCount ? `${noteCount} kayıtlı not` : 'Ürün notlarını aç'}
+                            aria-label={`${item.name} için notları aç${noteCount ? `, ${noteCount} kayıtlı not` : ''}`} onClick={() => setNotesItemId(item.id)}
+                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-bold ${noteCount ? 'border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100'}`}>
                             <StickyNote className="h-3.5 w-3.5" aria-hidden="true" /> Notlar
+                            {noteCount > 0 && <span aria-hidden="true" className="rounded bg-amber-800 px-1.5 text-[10px] leading-4 tabular-nums text-white">{noteCount}</span>}
                           </button>
                         ) : (
                           <span title="Not eklemek için önce teklif ve ürün satırını kaydedin."
@@ -4391,7 +4418,8 @@ export default function YeniTeklifPage() {
 
       {showItemNotes && editId && notesItem && (
         <ProposalItemNotesPanel key={JSON.stringify([editId, notesItem.id])} proposalId={editId} itemId={notesItem.id}
-          productName={notesItem.name} onClose={() => setNotesItemId(null)} />
+          productName={notesItem.name} onClose={() => setNotesItemId(null)}
+          onNoteSaved={count => mergeItemNoteCounts(editId, [{ itemId: String(notesItem.id), count }])} />
       )}
 
       {priceDetailId && (() => {
