@@ -118,6 +118,16 @@ export default function YeniTeklifPage() {
   const searchParams = useSearchParams();
   const editId = searchParams.get('id');
   const editingProposal = editId ? proposals.find(p => p.id === editId) : null;
+  const fetchProposal = useAppStore((state) => state.fetchProposal);
+  const hasHydrated = useAppStore((state) => state._hasHydrated);
+  const quoteToOpen = useMemo(() => ({ id: editId }), [editId]);
+  const [openedQuote, setOpenedQuote] = useState<{
+    request: typeof quoteToOpen;
+    proposal: Proposal | null;
+  } | null>(null);
+  const waitingForQuote = Boolean(editId && isSupabaseConfigured() && openedQuote?.request !== quoteToOpen);
+  const initialEditingProposal = waitingForQuote ? null
+    : (openedQuote?.request === quoteToOpen ? openedQuote.proposal : null) ?? editingProposal;
   const printRef = useRef<HTMLDivElement>(null);
   const loadedEmptyQuote = useRef(false);
   const attachmentPagesRef = useRef<HTMLDivElement>(null);
@@ -329,6 +339,22 @@ export default function YeniTeklifPage() {
 
   // Load existing proposal for editing
   useEffect(() => {
+    if (!quoteToOpen.id || !hasHydrated || !isSupabaseConfigured()) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    void fetchProposal(quoteToOpen.id, controller.signal).then((proposal) => {
+      window.clearTimeout(timeout);
+      if (active) setOpenedQuote({ request: quoteToOpen, proposal });
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [quoteToOpen, hasHydrated, fetchProposal]);
+
+  useEffect(() => {
     loadedEmptyQuote.current = false;
     setIsLoaded(false);
     setAttachments([]);
@@ -337,6 +363,7 @@ export default function YeniTeklifPage() {
   }, [editId]);
 
   useEffect(() => {
+    const editingProposal = initialEditingProposal;
     if (!editingProposal) return;
     const incomingCount = Array.isArray(editingProposal.items) ? editingProposal.items.filter(Boolean).length : 0;
     if (isLoaded) {
@@ -427,7 +454,7 @@ export default function YeniTeklifPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [editingProposal, isLoaded, items.length, updateProposal]);
+  }, [initialEditingProposal, isLoaded, items.length, updateProposal]);
 
   useEffect(() => {
     if (brandId !== 'markasiz' || editingProposal) return;
@@ -2725,6 +2752,10 @@ export default function YeniTeklifPage() {
         </div>
       </div>
     );
+  }
+
+  if (waitingForQuote) {
+    return <p role="status" className="py-12 text-center text-sm text-gray-500">Teklif yükleniyor…</p>;
   }
 
   // Edit Mode

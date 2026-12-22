@@ -51,6 +51,43 @@ function proposalDbRow(proposal: Proposal): Record<string, unknown> {
   };
 }
 
+function proposalFromRemoteRow(row: Proposal, local?: Proposal): Proposal {
+  return {
+    id: row.id,
+    brand_id: row.brand_id,
+    proposal_no: row.proposal_no || '',
+    proposal_date: row.proposal_date || '',
+    created_at: row.created_at,
+    project_name: row.project_name || '',
+    project_terms: readProposalProjectTerms(row.project_terms) ?? local?.project_terms,
+    customer_name: row.customer_name || '',
+    customer_phone: row.customer_phone || '',
+    customer_city: row.customer_city || '',
+    customer_address: row.customer_address || '',
+    prepared_by: row.prepared_by || '',
+    items: row.items || [],
+    attachments: local?.attachments,
+    discount_value: row.discount_value || 0,
+    discount_type: row.discount_type || undefined,
+    discount_percent: row.discount_percent || undefined,
+    paid_amount: row.paid_amount || 0,
+    payment_type: row.payment_type || '',
+    payments: readProposalPayments(row),
+    currency: row.currency || 'TRY',
+    include_vat: row.include_vat ?? true,
+    conditions: row.conditions || '',
+    global_hide_prices: row.global_hide_prices || false,
+    status: row.status || 'draft',
+    total: row.total || 0,
+    custom_header_name: row.custom_header_name || '',
+    custom_header_logo: row.custom_header_logo || '',
+    show_stamp: !!row.show_stamp,
+    fx_eur: row.fx_eur ? Number(row.fx_eur) : undefined,
+    fx_usd: row.fx_usd ? Number(row.fx_usd) : undefined,
+    fx_gbp: row.fx_gbp ? Number(row.fx_gbp) : undefined,
+  };
+}
+
 async function supabaseSaveProposal(
   kind: 'upsert' | 'update',
   payload: Record<string, unknown>,
@@ -173,6 +210,7 @@ interface AppState {
   addProposal: (proposal: Proposal) => Promise<void>;
   updateProposal: (id: string, data: Partial<Proposal>) => Promise<void>;
   removeProposal: (id: string) => Promise<void>;
+  fetchProposal: (id: string, signal: AbortSignal) => Promise<Proposal | null>;
   fetchProposals: () => Promise<void>;
 
   // Packages (synced with Supabase)
@@ -355,6 +393,30 @@ export const useAppStore = create<AppState>()(
         }
       },
 
+      fetchProposal: async (id, signal) => {
+        if (!isSupabaseConfigured()) return null;
+        try {
+          const { data, error } = await supabase
+            .from('proposals')
+            .select('*')
+            .eq('id', id)
+            .abortSignal(signal)
+            .maybeSingle();
+          if (error) throw error;
+          if (!data || signal.aborted) return null;
+          const proposal = proposalFromRemoteRow(data, get().proposals.find((entry) => entry.id === id));
+          set((state) => ({
+            proposals: state.proposals.some((entry) => entry.id === id)
+              ? state.proposals.map((entry) => entry.id === id ? proposal : entry)
+              : [...state.proposals, proposal],
+          }));
+          return proposal;
+        } catch (error) {
+          if (!signal.aborted) console.error('Supabase fetchProposal error:', error);
+          return null;
+        }
+      },
+
       fetchProposals: async () => {
         if (!isSupabaseConfigured()) return;
         try {
@@ -369,40 +431,7 @@ export const useAppStore = create<AppState>()(
         if (data) {
           const localProposals = get().proposals;
           const localById = new Map(localProposals.map((proposal) => [proposal.id, proposal]));
-          const supabaseProposals: Proposal[] = data.map((row: any) => ({
-            id: row.id,
-            brand_id: row.brand_id,
-            proposal_no: row.proposal_no || '',
-            proposal_date: row.proposal_date || '',
-            created_at: row.created_at,
-            project_name: row.project_name || '',
-            project_terms: readProposalProjectTerms(row.project_terms) ?? localById.get(row.id)?.project_terms,
-            customer_name: row.customer_name || '',
-            customer_phone: row.customer_phone || '',
-            customer_city: row.customer_city || '',
-            customer_address: row.customer_address || '',
-            prepared_by: row.prepared_by || '',
-            items: row.items || [],
-            attachments: localById.get(row.id)?.attachments,
-            discount_value: row.discount_value || 0,
-            discount_type: row.discount_type || undefined,
-            discount_percent: row.discount_percent || undefined,
-            paid_amount: row.paid_amount || 0,
-            payment_type: row.payment_type || '',
-            payments: readProposalPayments(row),
-            currency: row.currency || 'TRY',
-            include_vat: row.include_vat ?? true,
-            conditions: row.conditions || '',
-            global_hide_prices: row.global_hide_prices || false,
-            status: row.status || 'draft',
-            total: row.total || 0,
-            custom_header_name: row.custom_header_name || '',
-            custom_header_logo: row.custom_header_logo || '',
-            show_stamp: !!row.show_stamp,
-            fx_eur: row.fx_eur ? Number(row.fx_eur) : undefined,
-            fx_usd: row.fx_usd ? Number(row.fx_usd) : undefined,
-            fx_gbp: row.fx_gbp ? Number(row.fx_gbp) : undefined,
-          }));
+          const supabaseProposals = data.map((row) => proposalFromRemoteRow(row, localById.get(row.id)));
           const remoteIds = new Set(supabaseProposals.map((p) => p.id));
           const unsynced = localProposals.filter((p) => !remoteIds.has(p.id));
           set({ proposals: [...unsynced, ...supabaseProposals] });
