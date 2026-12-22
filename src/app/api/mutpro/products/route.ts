@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchMutproProductSku, lookupMutproVariantSkus, searchMutproProducts } from '@/lib/mutpro-catalog';
+import { fetchMutproProductSku, lookupMutproVariantSkus, searchMutproPreview, searchMutproProducts } from '@/lib/mutpro-catalog';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,6 +31,16 @@ export async function GET(req: NextRequest) {
   const fast = url.searchParams.get('fast') === '1';
 
   try {
+    if (url.searchParams.get('preview') === '1') {
+      const products = await searchMutproPreview(q);
+      return NextResponse.json({ products }, {
+        headers: products.length ? {
+          'Cache-Control': 'public, max-age=5',
+          'Vercel-CDN-Cache-Control': 'public, s-maxage=20',
+        } : undefined,
+      });
+    }
+
     const data = await searchMutproProducts(q, page, fast);
     return NextResponse.json(data, {
       headers: fast && data.products.length ? {

@@ -1,6 +1,6 @@
 import type { Product } from '@/lib/types';
 import { websiteNetPrice } from '@/lib/guclu-mutfak-catalog';
-import { asciiSearchQuery, compareProductRank, isSkuLikeQuery } from '@/lib/product-search';
+import { asciiSearchQuery, compareProductRank, foldSearchText, isSkuLikeQuery, searchTokens, tokenInHay } from '@/lib/product-search';
 
 export const MUTPRO_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -367,4 +367,122 @@ export async function searchMutproProducts(query: string, page = 1, fast = false
     hasMore: false,
     query: original,
   };
+}
+
+type CatalogLink = { slug: string; titleWords: string };
+const MAX_PREVIEW_PRODUCTS = 3;
+const NET_PRICE_BADGE = /<span\b[^>]*>\s*KDV Hariç Fiyat\s*<\/span>\s*<strong>\s*([^<]+)<\/strong>/i;
+let sitemapCache: { links: CatalogLink[]; expires: number } | undefined;
+let pendingSitemap: Promise<CatalogLink[]> | undefined;
+const pendingProductPreviews = new Map<string, Promise<Product | null>>();
+
+function loadCatalogLinks() {
+  if (sitemapCache && sitemapCache.expires > Date.now()) return Promise.resolve(sitemapCache.links);
+  if (pendingSitemap) return pendingSitemap;
+  pendingSitemap = (async () => {
+    const response = await fetch(`${BASE}/sitemap.xml`, {
+      headers: { 'user-agent': MUTPRO_UA, accept: 'application/xml,text/xml' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) throw new Error('MutPro site haritası alınamadı');
+    const xml = await response.text();
+    const slugs = new Set(Array.from(
+      xml.matchAll(/<loc>https:\/\/mutpro\.com\/([a-z0-9]+(?:-[a-z0-9]+){4,})<\/loc>/g),
+      ([, slug]) => slug,
+    ));
+    const links = Array.from(slugs, (slug) => ({ slug, titleWords: slug.replace(/-/g, ' ') }));
+    sitemapCache = { links, expires: Date.now() + 10 * 60 * 1000 };
+    return links;
+  })().finally(() => { pendingSitemap = undefined; });
+  return pendingSitemap;
+}
+
+export function parseMutproPreviewProduct(html: string, slug: string): Product | null {
+  const price = parseTrPrice(html.match(NET_PRICE_BADGE)?.[1] || '');
+  const id = html.match(/x-init="init\(\{&quot;product&quot;:\{&quot;id&quot;:\s*(\d+),/)?.[1];
+  if (!id || price <= 0) return null;
+
+  for (const [, json] of Array.from(html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi))) {
+    try {
+      const data = JSON.parse(json);
+      const graph: unknown[] = Array.isArray(data?.['@graph']) ? data['@graph'] : [data];
+      const entry = graph.find((item): item is {
+        '@type': 'Product';
+        name?: string;
+        sku?: string;
+        image?: string | string[];
+        offers?: { '@type'?: string; priceCurrency?: string };
+        brand?: { name?: string };
+      } => Boolean(item && typeof item === 'object' && '@type' in item && item['@type'] === 'Product'));
+      if (!entry || entry.offers?.['@type'] !== 'Offer' || entry.offers.priceCurrency !== 'TRY') continue;
+      const name = String(entry.name || '').trim();
+      const sku = isStockCode(String(entry.sku || ''));
+      const image = Array.isArray(entry.image) ? entry.image[0] : entry.image;
+      if (!name || !sku || typeof image !== 'string' || !isMutproCdnUrl(image)) continue;
+      return {
+        id: `web-mp-${id}`,
+        brand_id: 'mutpro',
+        name,
+        description: '',
+        sku,
+        price,
+        cost: 0,
+        image: mutproProxiedImage(image),
+        product_link: `${BASE}/${slug}`,
+        category: 'MutPro',
+        currency: 'TRY',
+        manufacturer: entry.brand?.name,
+        origin: 'website',
+        vat_included: false,
+      };
+    } catch { /* Diğer ürün verilerini kontrol et. */ }
+  }
+  return null;
+}
+
+function loadProductPreview(slug: string) {
+  const pending = pendingProductPreviews.get(slug);
+  if (pending) return pending;
+  const request = (async () => {
+    const response = await fetch(`${BASE}/${slug}`, {
+      headers: { 'user-agent': MUTPRO_UA, accept: 'text/html,application/xhtml+xml', referer: `${BASE}/` },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok || !response.body) return null;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let html = '';
+    try {
+      while (html.length < 1_450_000) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        const start = Math.max(0, html.length - 300);
+        html += decoder.decode(chunk.value, { stream: true });
+        if (NET_PRICE_BADGE.test(html.slice(start))) return parseMutproPreviewProduct(html, slug);
+      }
+      return null;
+    } finally {
+      void reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  })().catch(() => null).finally(() => pendingProductPreviews.delete(slug));
+  pendingProductPreviews.set(slug, request);
+  return request;
+}
+
+export async function searchMutproPreview(query: string) {
+  const text = query.trim();
+  const tokens = searchTokens(text);
+  if (text.length < 4 || text.length > 100 || !tokens.length || isSkuLikeQuery(text) || /^\d+$/.test(text)) return [];
+  const links = await loadCatalogLinks();
+  const phrase = tokens.join(' ');
+  const matches = links.filter(({ titleWords }) => tokens.every((token) => tokenInHay(titleWords, token)));
+  matches.sort((a, b) => Number(b.titleWords.includes(phrase)) - Number(a.titleWords.includes(phrase)) ||
+    a.titleWords.length - b.titleWords.length);
+  const products = await Promise.all(matches.slice(0, MAX_PREVIEW_PRODUCTS).map(({ slug }) => loadProductPreview(slug)));
+  return products.filter((product): product is Product => Boolean(product &&
+    tokens.every((token) => tokenInHay(foldSearchText(product.name), token))));
 }

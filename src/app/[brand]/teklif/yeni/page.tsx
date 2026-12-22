@@ -30,7 +30,7 @@ import TezgahHesap from '@/components/TezgahHesap';
 import { mergeRegisteredWithWebsite, ensureWebsiteNetPrice } from '@/lib/guclu-mutfak-catalog';
 import { cafeMarktProxiedImage } from '@/lib/cafemarkt-catalog';
 import { normalizeQuotePhoto } from '@/lib/quote-photo';
-import { rankProducts, foldedIncludes, foldSearchText, compareProductRank } from '@/lib/product-search';
+import { rankProducts, foldedIncludes, foldSearchText, compareProductRank, isSkuLikeQuery } from '@/lib/product-search';
 
 const PREPARED_BY_STORAGE = 'teklif-prepared-by';
 const MUTPRO_QUOTE_LOGO_WIDTH = 238;
@@ -121,6 +121,27 @@ async function readMutproSkus(variants: number[], signal?: AbortSignal): Promise
   return Object.assign({}, ...batches);
 }
 
+function showEarlyMutproResults(query: string, signal: AbortSignal, onResults: (products: Product[]) => void) {
+  const preview = new AbortController();
+  const timer = setTimeout(async () => {
+    try {
+      const params = new URLSearchParams({ q: query, preview: '1' });
+      const response = await fetch(`/api/mutpro/products?${params}`, { signal: preview.signal });
+      if (!response.ok) return;
+      const data = await response.json() as { products?: Product[] };
+      if (!preview.signal.aborted && Array.isArray(data.products) && data.products.length) onResults(data.products);
+    } catch { /* Canlı aramanın tamamlanmasını bekle. */ }
+  }, 250);
+
+  const stop = () => {
+    clearTimeout(timer);
+    preview.abort();
+    signal.removeEventListener('abort', stop);
+  };
+  signal.addEventListener('abort', stop, { once: true });
+  return stop;
+}
+
 async function searchWebsiteCatalog(
   query: string,
   source: 'mutpro' | 'cafemarkt',
@@ -129,22 +150,50 @@ async function searchWebsiteCatalog(
 ) {
   let results: Product[] = [];
   let total = 0;
-  for (let page = 1; page <= 40 && results.length <= 4000; page += 1) {
-    const params = new URLSearchParams({ q: query, page: String(page) });
-    if (source === 'mutpro') params.set('fast', '1');
-    const res = await fetch(`/api/${source}/products?${params}`, { signal });
-    if (!res.ok) {
-      if (!results.length && !signal.aborted) onResults([], 0, []);
+  let earlyResults: Product[] = [];
+  const publishResults = (products: Product[], count: number, changed: Product[]) => {
+    if (!earlyResults.length) {
+      onResults(products, count, changed);
       return;
     }
-    const data = await res.json() as { products?: Product[]; total?: number; hasMore?: boolean };
-    if (signal.aborted) return;
-    const products = Array.isArray(data.products) ? data.products : [];
-    results = [...results, ...products];
-    if (source === 'mutpro') results.sort((a, b) => compareProductRank(a, b, query));
-    total = Number(data.total) || total;
-    onResults(results, total || results.length, products);
-    if (!data.hasMore || products.length === 0) break;
+    const current = new Map(products.map((product) => [product.id, product]));
+    const first = earlyResults.map((product) => {
+      const latest = current.get(product.id) || product;
+      current.delete(product.id);
+      return latest;
+    });
+    const displayed = [...first, ...Array.from(current.values())];
+    onResults(displayed, Math.max(count, displayed.length), changed);
+  };
+  const stopPreview = source === 'mutpro' && query.length >= 4 && !/^\d+$/.test(query) && !isSkuLikeQuery(query)
+    ? showEarlyMutproResults(query, signal, (products) => {
+      earlyResults = products;
+      onResults(products, 0, []);
+    })
+    : undefined;
+  try {
+    for (let page = 1; page <= 40 && results.length <= 4000; page += 1) {
+      const params = new URLSearchParams({ q: query, page: String(page) });
+      if (source === 'mutpro') params.set('fast', '1');
+      const res = await fetch(`/api/${source}/products?${params}`, { signal });
+      if (!res.ok) {
+        if (!results.length && !earlyResults.length && !signal.aborted) onResults([], 0, []);
+        return;
+      }
+      const data = await res.json() as { products?: Product[]; total?: number; hasMore?: boolean };
+      if (signal.aborted) return;
+      stopPreview?.();
+      const products = Array.isArray(data.products) ? data.products : [];
+      results = [...results, ...products];
+      if (source === 'mutpro') results.sort((a, b) => compareProductRank(a, b, query));
+      total = Number(data.total) || total;
+      publishResults(results, total || results.length, products);
+      if (!data.hasMore || products.length === 0) break;
+    }
+  } catch (error) {
+    if (!earlyResults.length) throw error;
+  } finally {
+    stopPreview?.();
   }
 
   if (source !== 'mutpro') return;
@@ -162,7 +211,7 @@ async function searchWebsiteCatalog(
       changed.push(updated);
       return updated;
     });
-    if (changed.length) onResults(enriched, total || enriched.length, changed);
+    if (changed.length) publishResults(enriched, total || enriched.length, changed);
   }).catch(() => { /* Arama sonuçları stok kodu isteğinden bağımsız kalır. */ });
 }
 
