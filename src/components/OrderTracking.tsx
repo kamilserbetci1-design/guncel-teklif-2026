@@ -4,6 +4,9 @@ import { useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
+import { getCurrencySymbol, normalizeCurrency, rateToTry, lockedRatesFromProposal } from '@/lib/helpers';
+import { isReady, statusFromItems } from '@/lib/job-progress';
+import { importedCurrencyCorrection, proposalPricing } from '@/lib/job-figures';
 import { stripHtml } from '@/components/RichEditor';
 import { rankProducts, foldedIncludes } from '@/lib/product-search';
 import {
@@ -79,12 +82,12 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   const { orders, addOrder, updateOrder, removeOrder, products, proposals, customers } = useAppStore();
   const allBrandOrders = orders.filter((o) => o.brand_id === brandId);
   const brandOrders = allBrandOrders.filter((order) => !proposal ||
-    (order.proposal_id ? order.proposal_id === proposal.id : order.proposal_no === proposal.proposal_no));
+    (order.proposal_id ? order.proposal_id === proposal.id : Boolean(proposal.proposal_no) && order.proposal_no === proposal.proposal_no));
   const brandProducts = products;
 
   // UI state
   const [showForm, setShowForm] = useState(false);
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(proposal ? brandOrders[0]?.id ?? null : null);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>();
   const [editingOrder, setEditingOrder] = useState<string | null>(null);
 
   // Filter state
@@ -108,6 +111,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   const [formNotes, setFormNotes] = useState('');
   const [formAssignedTo, setFormAssignedTo] = useState('');
   const [formCurrency, setFormCurrency] = useState('TRY');
+  const linkedQuote = proposals.find(row => row.brand_id === brandId && row.id === formProposalId);
   const [formItems, setFormItems] = useState<OrderItem[]>([]);
 
   // Product search for adding items
@@ -144,7 +148,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   const filteredOrders = useMemo(() => {
     return brandOrders.filter((o) => {
       if (statusFilter !== 'all' && o.status !== statusFilter) return false;
-      if (missingFilter && !o.items.some((i) => i.status === 'eksik_urun' || (i.missing_qty && i.missing_qty > 0))) return false;
+      if (missingFilter && o.status !== 'eksik_urun' && !o.items.some(i => i.status === 'eksik_urun')) return false;
       if (deliveryDateFilter && (o.delivery_date || '') !== deliveryDateFilter) return false;
       if (!search) return true;
       return foldedIncludes(`${o.order_no} ${stripHtml(o.customer_name || '')} ${o.proposal_no} ${o.assigned_to}`, search);
@@ -163,8 +167,20 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     return { total, preparing, missing, delivered, pending, todayDelivery, weekDelivery };
   }, [brandOrders]);
 
+  const linkedRates = useMemo(() => linkedQuote ? lockedRatesFromProposal(linkedQuote) : { usd: 0, eur: 0, gbp: 0 }, [linkedQuote]);
+  const catalogPrice = (product: typeof brandProducts[0]) => {
+    if (!linkedQuote) return product.price;
+    const rate = rateToTry(formCurrency, linkedRates);
+    const source = normalizeCurrency(product.currency);
+    if (source === formCurrency) return product.price;
+    const from = rateToTry(source, linkedRates);
+    return from > 0 && rate > 0 ? Math.round(product.price * from / rate * 100) / 100 : null;
+  };
+
   // Add product to form items
   const addProductToForm = (product: typeof brandProducts[0]) => {
+    const price = catalogPrice(product);
+    if (price == null) return alert('Bu ürün için teklif kuru eksik. Birim fiyatı elle girebilirsin.');
     const newItem: OrderItem = {
       id: genId(),
       product_id: product.id,
@@ -173,8 +189,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
       description: product.description || '',
       quantity: 1,
       unit: 'Adet',
-      unit_price: product.price,
-      total: product.price,
+      unit_price: price,
+      total: price,
       status: 'siparis_alindi',
     };
     setFormItems((prev) => [...prev, newItem]);
@@ -229,17 +245,17 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
 
   // Select proposal to import
   const selectProposal = (p: typeof brandProposals[0]) => {
-    setFormProposalNo(p.proposal_no);
-    setFormProposalId(p.id);
-    setFormCustomerName(stripHtml(p.customer_name));
-    setFormCustomerPhone(p.customer_phone || '');
-    setFormCustomerCity(p.customer_city || '');
-    setFormCustomerAddress(p.customer_address || '');
-    setFormCurrency(p.currency || 'TRY');
-    // Import proposal items
-    const importedItems: OrderItem[] = (p.items || [])
-      .filter((i) => i.type !== 'section')
-      .map((i) => ({
+    const { currency, unitPrice } = proposalPricing(p);
+    const importedItems: OrderItem[] = [];
+    for (const i of p.items || []) {
+      if (!i || i.type === 'section') continue;
+      const converted = unitPrice(i);
+      if (converted == null) {
+        alert('Teklifte kur eksik. Siparişe aktarmadan önce teklif kurunu kontrol edin.');
+        return;
+      }
+      const price = Math.round(converted * 100) / 100;
+      importedItems.push({
         id: genId(),
         product_id: i.id,
         sku: i.sku || '',
@@ -247,13 +263,22 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
         description: i.description || '',
         quantity: i.quantity,
         unit: 'Adet',
-        unit_price: i.price,
-        total: i.quantity * i.price,
-        status: 'siparis_alindi' as OrderStatus,
-      }));
+        unit_price: price,
+        total: Math.round(i.quantity * price * 100) / 100,
+        status: 'siparis_alindi',
+      });
+    }
+    setFormProposalNo(p.proposal_no);
+    setFormProposalId(p.id);
+    setFormCustomerName(stripHtml(p.customer_name));
+    setFormCustomerPhone(p.customer_phone || '');
+    setFormCustomerCity(p.customer_city || '');
+    setFormCustomerAddress(p.customer_address || '');
+    setFormCurrency(currency);
     setFormItems(importedItems);
     setProposalSearch('');
     setShowProposalDropdown(false);
+    return true;
   };
 
   // Generate order number
@@ -288,13 +313,15 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     if (formItems.length === 0) return alert('En az bir ürün ekleyiniz.');
 
     const orderNo = formOrderNo || generateOrderNo();
-    const total = formItems.reduce((sum, i) => sum + i.total, 0);
+    if (!editingOrder && proposal && brandOrders.length) {
+      return alert('Bu teklife ait bir sipariş zaten var. Mevcut siparişi düzenleyebilirsin.');
+    }
+    const total = Math.round(formItems.reduce((sum, i) => sum + i.total, 0) * 100) / 100;
 
-    const hasExik = formItems.some((i) => i.status === 'eksik_urun');
-    const allReady = formItems.every((i) => i.status === 'urunler_hazir' || i.status === 'teslim_edildi');
-    let autoStatus: OrderStatus = 'siparis_alindi';
-    if (hasExik) autoStatus = 'eksik_urun';
-    else if (allReady) autoStatus = 'urunler_hazir';
+    const previous = brandOrders.find(row => row.id === editingOrder);
+    const sameStatuses = previous && previous.items.length === formItems.length &&
+      previous.items.every((item, index) => item.id === formItems[index].id && item.status === formItems[index].status);
+    const autoStatus = sameStatuses ? previous.status : statusFromItems(formItems, previous?.status);
 
     const order: Order = {
       id: editingOrder || genId(),
@@ -321,6 +348,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     } else {
       await addOrder(order);
     }
+    setExpandedOrder(order.id);
     resetForm();
   };
 
@@ -338,13 +366,17 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     setFormDeliveryDate(o.delivery_date || '');
     setFormNotes(o.notes || '');
     setFormAssignedTo(o.assigned_to || '');
-    setFormCurrency(o.currency || 'TRY');
+    setFormCurrency(normalizeCurrency(o.currency));
     setFormItems(o.items.map((i) => ({ ...i })));
     setShowForm(true);
+    requestAnimationFrame(() => document.getElementById('order-editor')?.scrollIntoView({ block: 'start' }));
   };
 
   // Quick status update
   const quickStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
+    const current = brandOrders.find(row => row.id === orderId);
+    if (!current || current.status === newStatus) return;
+    if (newStatus === 'iptal' && !window.confirm('Bu siparişi iptal etmek istiyor musun?')) return;
     await updateOrder(orderId, { status: newStatus });
   };
 
@@ -356,12 +388,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
       const status = nextStatus(item);
       return status ? { ...item, status } : item;
     });
-    const hasExik = updatedItems.some((i) => i.status === 'eksik_urun');
-    const allReady = updatedItems.every((i) => ['urunler_hazir', 'teslim_edildi', 'tamamlandi'].includes(i.status));
-    let autoStatus = order.status;
-    if (hasExik) autoStatus = 'eksik_urun';
-    else if (allReady) autoStatus = 'urunler_hazir';
-    await updateOrder(orderId, { items: updatedItems, status: autoStatus });
+    await updateOrder(orderId, { items: updatedItems, status: statusFromItems(updatedItems, order.status) });
   };
 
   const quickItemStatusUpdate = async (orderId: string, itemId: string, newStatus: OrderStatus) => {
@@ -387,7 +414,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   };
 
-  const currencySymbol = formCurrency === 'EUR' ? '€' : formCurrency === 'USD' ? '$' : '₺';
+  const currencySymbol = getCurrencySymbol(formCurrency);
 
   const generateIrsaliye = (order: Order) => {
     const now = new Date();
@@ -554,94 +581,97 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+    <div className={proposal ? "min-w-0 space-y-3" : "space-y-6"}>
+      {(!proposal || (!showForm && brandOrders.length === 0)) && <div className="flex flex-wrap items-center justify-between gap-3">
+        {!proposal ? <div>
           <h1 className="text-2xl font-bold text-gray-900">Sipariş Takip</h1>
           <p className="text-sm text-gray-500 mt-1">Siparişlerinizi takip edin ve yönetin</p>
-        </div>
+        </div> : <div>
+          <h3 className="font-semibold">Henüz sipariş yok</h3>
+          <p className="mt-1 text-sm text-slate-500">Teklifteki ürünleri siparişe aktarabilirsin.</p>
+        </div>}
         <button
-          disabled={Boolean(proposal && brandOrders.length && !showForm)}
-          hidden={Boolean(proposal && brandOrders.length && !showForm)}
           onClick={() => {
             if (showForm) resetForm();
             else {
-              if (proposal) selectProposal(proposal);
+              if (proposal && !selectProposal(proposal)) return;
               setFormOrderNo(generateOrderNo());
               setShowForm(true);
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-medium transition-colors ${brand.buttonColor} hover:opacity-90 disabled:hidden`}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-medium transition-colors ${proposal ? 'bg-[#040023]' : brand.buttonColor} hover:opacity-90 disabled:hidden`}
         >
           {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-          {showForm ? 'İptal' : 'Yeni Sipariş'}
+          {showForm ? 'Vazgeç' : proposal ? 'Sipariş oluştur' : 'Yeni Sipariş'}
         </button>
-      </div>
+      </div>}
 
       {/* Dashboard Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-        {[
-          { label: 'Toplam', value: stats.total, color: 'bg-gray-100 text-gray-700', icon: ClipboardList },
-          { label: 'Bekleyen', value: stats.pending, color: 'bg-orange-100 text-orange-700', icon: Clock },
-          { label: 'Hazırlanan', value: stats.preparing, color: 'bg-yellow-100 text-yellow-700', icon: Package },
-          { label: 'Eksik Ürün', value: stats.missing, color: 'bg-red-100 text-red-700', icon: AlertTriangle },
-          { label: 'Teslim Edilen', value: stats.delivered, color: 'bg-green-100 text-green-700', icon: CheckCircle },
-          { label: 'Bugün Teslim', value: stats.todayDelivery, color: 'bg-blue-100 text-blue-700', icon: Calendar },
-          { label: 'Bu Hafta', value: stats.weekDelivery, color: 'bg-purple-100 text-purple-700', icon: Truck },
-        ].map((s) => {
-          const Icon = s.icon;
-          return (
-            <div key={s.label} className={`rounded-xl p-3 ${s.color}`}>
-              <div className="flex items-center gap-2 mb-1">
-                <Icon className="w-4 h-4" />
-                <span className="text-xs font-medium">{s.label}</span>
+      {!proposal && (
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+          {[
+            { label: 'Toplam', value: stats.total, color: 'bg-gray-100 text-gray-700', icon: ClipboardList },
+            { label: 'Bekleyen', value: stats.pending, color: 'bg-orange-100 text-orange-700', icon: Clock },
+            { label: 'Hazırlanan', value: stats.preparing, color: 'bg-yellow-100 text-yellow-700', icon: Package },
+            { label: 'Eksik Ürün', value: stats.missing, color: 'bg-red-100 text-red-700', icon: AlertTriangle },
+            { label: 'Teslim Edilen', value: stats.delivered, color: 'bg-green-100 text-green-700', icon: CheckCircle },
+            { label: 'Bugün Teslim', value: stats.todayDelivery, color: 'bg-blue-100 text-blue-700', icon: Calendar },
+            { label: 'Bu Hafta', value: stats.weekDelivery, color: 'bg-purple-100 text-purple-700', icon: Truck },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.label} className={`rounded-xl p-3 ${s.color}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <Icon className="w-4 h-4" />
+                  <span className="text-xs font-medium">{s.label}</span>
+                </div>
+                <div className="text-2xl font-bold">{s.value}</div>
               </div>
-              <div className="text-2xl font-bold">{s.value}</div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* New Order Form */}
       {showForm && (
-        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+        <div id="order-editor" className="scroll-mt-16 rounded-xl border border-gray-200 bg-white p-3 sm:p-5 space-y-5">
           <h2 className="text-lg font-semibold text-gray-900">
-            {editingOrder ? 'Siparişi Düzenle' : 'Yeni Sipariş Oluştur'}
+            {editingOrder ? 'Siparişi düzenle' : 'Yeni sipariş'}
           </h2>
 
-          {/* Tekliften Aktar */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <label className="text-sm font-medium text-blue-700 mb-2 block">Tekliften Aktar (Opsiyonel)</label>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Teklif no veya müşteri adı ile ara..."
-                value={proposalSearch}
-                onChange={(e) => { setProposalSearch(e.target.value); setShowProposalDropdown(true); }}
-                onFocus={() => setShowProposalDropdown(true)}
-                className="w-full border border-blue-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
-              />
-              {showProposalDropdown && filteredProposals.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                  {filteredProposals.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => selectProposal(p)}
-                      className="w-full text-left px-3 py-2 hover:bg-blue-50 text-sm border-b border-gray-100 last:border-0"
-                    >
-                      <span className="font-medium">{p.proposal_no}</span>
-                      <span className="text-gray-500"> — {stripHtml(p.customer_name)}</span>
-                      {p.project_name && <span className="text-gray-400"> ({p.project_name})</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
+          {!proposal && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <label className="text-sm font-medium text-blue-700 mb-2 block">Tekliften Aktar (Opsiyonel)</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Teklif no veya müşteri adı ile ara..."
+                  value={proposalSearch}
+                  onChange={(e) => { setProposalSearch(e.target.value); setShowProposalDropdown(true); }}
+                  onFocus={() => setShowProposalDropdown(true)}
+                  className="w-full border border-blue-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+                />
+                {showProposalDropdown && filteredProposals.length > 0 && (
+                  <div className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                    {filteredProposals.map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => selectProposal(p)}
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 text-sm border-b border-gray-100 last:border-0"
+                      >
+                        <span className="font-medium">{p.proposal_no}</span>
+                        <span className="text-gray-500"> — {stripHtml(p.customer_name)}</span>
+                        {p.project_name && <span className="text-gray-400"> ({p.project_name})</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Basic Info Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <div>
               <label className="text-sm font-medium text-gray-700 mb-1 block">Sipariş No</label>
               <input
@@ -668,6 +698,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
             <div>
               <label className="text-sm font-medium text-gray-700 mb-1 block">Para Birimi</label>
               <select
+                disabled={!!linkedQuote && !!formItems.length}
                 value={formCurrency}
                 onChange={(e) => setFormCurrency(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-400 outline-none"
@@ -675,6 +706,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                 <option value="TRY">₺ TRY</option>
                 <option value="EUR">€ EUR</option>
                 <option value="USD">$ USD</option>
+                <option value="GBP">£ GBP</option>
               </select>
             </div>
           </div>
@@ -790,19 +822,23 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
               />
               {showProductDropdown && productSearch && filteredProducts.length > 0 && (
                 <div className="absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                  {filteredProducts.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => addProductToForm(p)}
-                      className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm border-b border-gray-100 last:border-0 flex justify-between items-center"
-                    >
-                      <div>
-                        {p.sku && <span className="text-gray-400 mr-2">[{p.sku}]</span>}
-                        <span>{p.name}</span>
-                      </div>
-                      <span className="text-gray-500 font-medium">{fmt(p.price)} {currencySymbol}</span>
-                    </button>
-                  ))}
+                  {filteredProducts.map((p) => {
+                    const price = catalogPrice(p);
+                    return (
+                      <button
+                        key={p.id}
+                        disabled={price == null}
+                        onClick={() => addProductToForm(p)}
+                        className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm border-b border-gray-100 last:border-0 flex justify-between items-center"
+                      >
+                        <div>
+                          {p.sku && <span className="text-gray-400 mr-2">[{p.sku}]</span>}
+                          <span>{p.name}</span>
+                        </div>
+                        <span className="text-gray-500 font-medium">{price == null ? 'Kur eksik' : fmt(price) + ' ' + currencySymbol}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -810,7 +846,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
             {/* Items table */}
             {formItems.length > 0 && (
               <div className="border border-gray-200 rounded-lg overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[700px] text-sm">
                   <thead className="bg-gray-50 text-gray-600">
                     <tr>
                       <th className="text-left px-3 py-2 font-medium">Ürün</th>
@@ -942,13 +978,13 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
           </div>
 
           {/* Submit */}
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
             <button onClick={resetForm} className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
               İptal
             </button>
             <button
               onClick={handleSubmit}
-              className={`px-6 py-2 rounded-lg text-white font-medium text-sm ${brand.buttonColor} hover:opacity-90`}
+              className={`px-6 py-2 rounded-lg text-white font-medium text-sm ${proposal ? 'bg-[#040023]' : brand.buttonColor} hover:opacity-90`}
             >
               {editingOrder ? 'Güncelle' : 'Siparişi Kaydet'}
             </button>
@@ -957,7 +993,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
       )}
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4">
+      {(!proposal || brandOrders.length > 1 || !!search || missingFilter || !!deliveryDateFilter || statusFilter !== 'all') && <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="flex flex-wrap gap-3 items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-2.5 text-gray-400 w-4 h-4" />
@@ -1011,10 +1047,10 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
             </button>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* Orders List */}
-      <div className="space-y-3">
+      {(!proposal || brandOrders.length > 0) && <div className="space-y-3">
         {filteredOrders.length === 0 ? (
           <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
             <ClipboardList className="w-12 h-12 text-gray-300 mx-auto mb-3" />
@@ -1026,12 +1062,14 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
           </div>
         ) : (
           filteredOrders.map((order) => {
-            const isExpanded = expandedOrder === order.id;
+            const linked = proposal || (order.proposal_id && brandProposals.find(row => row.id === order.proposal_id));
+            const correction = linked ? importedCurrencyCorrection(order, linked) : null;
+            const isExpanded = expandedOrder === undefined ? Boolean(proposal && order.id === brandOrders[0]?.id) : expandedOrder === order.id;
             const StatusIcon = STATUS_ICONS[order.status];
-            const readyCount = order.items.filter((i) => ['urunler_hazir', 'teslim_edildi', 'tamamlandi'].includes(i.status)).length;
+            const readyCount = order.items.filter(item => isReady(item.status)).length;
             const missingCount = order.items.filter((i) => i.status === 'eksik_urun').length;
             const preparingCount = order.items.filter((i) => i.status === 'hazirlaniyor').length;
-            const sym = order.currency === 'EUR' ? '€' : order.currency === 'USD' ? '$' : '₺';
+            const sym = getCurrencySymbol(order.currency);
 
             return (
               <div
@@ -1040,67 +1078,70 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
               >
                 {/* Order header row */}
                 <div
-                  className="flex items-center gap-4 px-4 py-3 cursor-pointer hover:bg-gray-50/50"
+                  role="button" tabIndex={0} aria-expanded={isExpanded}
+                  onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedOrder(isExpanded ? null : order.id); } }}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50/50"
                   onClick={() => setExpandedOrder(isExpanded ? null : order.id)}
                 >
                   <div className="flex items-center gap-2 min-w-[120px]">
                     {isExpanded ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
                     <span className="font-semibold text-sm">{order.order_no}</span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium text-gray-800 truncate block">{stripHtml(order.customer_name)}</span>
+                  <div className="min-w-20 flex-1">
+                    <span className="text-sm font-medium text-gray-800 truncate block">{proposal ? order.items.length + " kalem" : stripHtml(order.customer_name)}</span>
                   </div>
-                  {order.proposal_no && (
+                  {!proposal && order.proposal_no && (
                     <span className="text-xs text-gray-400 hidden md:block">Teklif: {order.proposal_no}</span>
                   )}
-                  <div className="text-xs text-gray-500 hidden md:block">{order.order_date}</div>
+                  <div className="text-xs text-slate-500">{order.order_date}</div>
                   {order.delivery_date && (
-                    <div className={`text-xs hidden md:block ${
+                    <div className={`text-xs ${
                       isToday(order.delivery_date) ? 'text-red-600 font-bold' : 'text-gray-500'
                     }`}>
                       Teslim: {order.delivery_date}
                     </div>
                   )}
                   {/* Item status summary */}
-                  <div className="flex items-center gap-1 text-xs hidden lg:flex">
+                  <div className="hidden items-center gap-1 text-xs lg:flex">
                     {readyCount > 0 && <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">{readyCount} hazır</span>}
                     {preparingCount > 0 && <span className="bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded">{preparingCount} hazırlanıyor</span>}
                     {missingCount > 0 && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded">{missingCount} eksik</span>}
                   </div>
-                  <div className="text-sm font-bold text-gray-800 min-w-[100px] text-right">{fmt(order.total)} {sym}</div>
-                  <span className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${ORDER_STATUS_COLORS[order.status]}`}>
-                    {ORDER_STATUS_LABELS[order.status]}
-                  </span>
+                  <div className="min-w-[100px] text-right text-sm font-bold tabular-nums text-gray-800">
+                    {proposal && <span className="mr-2 text-xs font-normal text-slate-500">Ürün toplamı</span>}
+                    {fmt(correction?.total ?? order.total)} {sym}
+                  </div>
+                  {(!proposal || !isExpanded || brandOrders.length > 1) && (
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${ORDER_STATUS_COLORS[order.status]}`}>
+                      {ORDER_STATUS_LABELS[order.status]}
+                    </span>
+                  )}
                 </div>
 
                 {/* Expanded detail */}
                 {isExpanded && (
-                  <div className="border-t border-gray-200 px-4 py-4 space-y-4">
+                  <div className="space-y-4 border-t border-gray-200 px-2 py-4 sm:px-4">
+                    {correction && (
+                      <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                        Tekliften TL olarak aktarılan fiyatlar burada {sym} cinsinden gösteriliyor.
+                        <button type="button" className="ml-2 font-semibold underline" onClick={() => startEdit({ ...order, ...correction })}>Düzeltmeyi incele</button>
+                      </div>
+                    )}
                     {/* Info row */}
-                    <div className="flex flex-wrap gap-4 text-sm text-gray-600">
+                    <div className="flex flex-wrap gap-4 text-sm text-gray-600 empty:hidden">
                       {order.customer_phone && <span>Tel: {order.customer_phone}</span>}
                       {order.customer_city && <span>Şehir: {order.customer_city}</span>}
                       {order.assigned_to && <span>Sorumlu: <b>{order.assigned_to}</b></span>}
                       {order.notes && <span>Not: {order.notes}</span>}
                     </div>
 
-                    {/* Quick status change */}
-                    <div className="flex flex-wrap gap-2">
-                      <span className="text-xs text-gray-500 self-center mr-1">Durumu değiştir:</span>
-                      {ALL_STATUSES.map((s) => (
-                        <button
-                          key={s}
-                          onClick={(e) => { e.stopPropagation(); quickStatusUpdate(order.id, s); }}
-                          className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                            order.status === s
-                              ? ORDER_STATUS_COLORS[s] + ' border-current font-semibold'
-                              : 'border-gray-200 text-gray-500 hover:bg-gray-100'
-                          }`}
-                        >
-                          {ORDER_STATUS_LABELS[s]}
-                        </button>
-                      ))}
-                    </div>
+                    <label className="flex flex-wrap items-center gap-3 text-sm font-medium text-slate-700">
+                      Sipariş durumu
+                      <select className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                        value={order.status} onChange={e => void quickStatusUpdate(order.id, e.target.value as OrderStatus)}>
+                        {ALL_STATUSES.map(status => <option key={status} value={status}>{ORDER_STATUS_LABELS[status]}</option>)}
+                      </select>
+                    </label>
 
                     {/* Items table */}
                     {(pickedItems[order.id]?.length || 0) > 0 && (
@@ -1113,7 +1154,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                       </div>
                     )}
                     <div className="border border-gray-200 rounded-lg overflow-x-auto">
-                      <table className="w-full text-sm">
+                      <table className="w-full min-w-[640px] text-sm">
                         <thead className="bg-gray-50 text-gray-600">
                           <tr>
                             <th className="w-10 px-3 py-2">
@@ -1128,11 +1169,11 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                             <th className="text-right px-2 py-2 font-medium w-24">B.Fiyat</th>
                             <th className="text-right px-2 py-2 font-medium w-24">Toplam</th>
                             <th className="text-center px-2 py-2 font-medium w-40">Durum</th>
-                            <th className="text-left px-2 py-2 font-medium">Eksik Bilgi</th>
+                            {missingCount > 0 && <th className="text-left px-2 py-2 font-medium">Eksik bilgisi</th>}
                           </tr>
                         </thead>
                         <tbody>
-                          {order.items.map((item) => (
+                          {(correction?.items || order.items).map((item) => (
                             <tr key={item.id} className={`border-t border-gray-100 ${ORDER_STATUS_ROW_COLORS[item.status]}`}>
                               <td className="px-3 py-2">
                                 <input type="checkbox" aria-label={`${item.name} seç`} checked={pickedItems[order.id]?.includes(item.id) || false} onChange={() => togglePickedItem(order.id, item.id)} />
@@ -1156,14 +1197,14 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-2 py-2 text-xs text-gray-500">
+                              {missingCount > 0 && <td className="px-2 py-2 text-xs text-gray-500">
                                 {item.status === 'eksik_urun' && (
                                   <div>
                                     {item.missing_qty ? <span className="text-red-600 font-medium">{item.missing_qty} adet eksik</span> : null}
                                     {item.missing_note && <div className="text-gray-400">{item.missing_note}</div>}
                                   </div>
                                 )}
-                              </td>
+                              </td>}
                             </tr>
                           ))}
                         </tbody>
@@ -1171,16 +1212,16 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-2 justify-end">
+                    <div className="flex flex-wrap gap-2 justify-end">
                       <button
                         onClick={() => generateIrsaliye(order)}
-                        className={`px-3 py-1.5 text-sm border rounded-lg flex items-center gap-1.5 font-medium text-white ${brand.buttonColor} hover:opacity-90`}
+                        className={`px-3 py-1.5 text-sm border rounded-lg flex items-center gap-1.5 font-medium text-white ${proposal ? 'bg-[#040023]' : brand.buttonColor} hover:opacity-90`}
                       >
                         <FileText className="w-3.5 h-3.5" />
                         Teslimat Belgesi
                       </button>
                       <button
-                        onClick={() => startEdit(order)}
+                        onClick={() => startEdit(correction ? { ...order, ...correction } : order)}
                         className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
                       >
                         Düzenle
@@ -1202,7 +1243,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
             );
           })
         )}
-      </div>
+      </div>}
     </div>
   );
 }

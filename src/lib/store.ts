@@ -208,7 +208,7 @@ interface AppState {
   proposals: Proposal[];
   setProposals: (proposals: Proposal[]) => void;
   addProposal: (proposal: Proposal) => Promise<void>;
-  updateProposal: (id: string, data: Partial<Proposal>) => Promise<void>;
+  updateProposal: (id: string, data: Partial<Proposal>, options?: { requireSync: boolean }) => Promise<void>;
   removeProposal: (id: string) => Promise<void>;
   fetchProposal: (id: string, signal: AbortSignal) => Promise<Proposal | null>;
   fetchProposals: () => Promise<void>;
@@ -355,7 +355,7 @@ export const useAppStore = create<AppState>()(
         }
       },
 
-      updateProposal: async (id, data) => {
+      updateProposal: async (id, data, options) => {
         const next: Partial<Proposal> = { ...data };
         if ('payments' in data || 'project_terms' in data) {
           const current = get().proposals.find((proposal) => proposal.id === id);
@@ -372,10 +372,20 @@ export const useAppStore = create<AppState>()(
             proposal_date: data.proposal_date || current?.proposal_date,
           });
         }
+        // İş takibinde hata olursa form açık kalmalı, bakiye değişmemeli.
+        if (options?.requireSync && isSupabaseConfigured()) {
+          const changes = { ...next };
+          delete changes.payments;
+          delete changes.attachments;
+          const { error, data: saved } = await supabase.from('proposals')
+            .update({ ...changes, updated_at: new Date().toISOString() })
+            .eq('id', id).select('id').single();
+          if (error || !saved) throw error || new Error('Teklif güncellenemedi.');
+        }
         set((s) => ({
           proposals: s.proposals.map((p) => (p.id === id ? { ...p, ...next } : p)),
         }));
-        if (isSupabaseConfigured()) {
+        if (!options?.requireSync && isSupabaseConfigured()) {
           // Drawings stay in IndexedDB. The shared proposals table is accessible with the anon key.
           const remoteData = { ...next };
           delete remoteData.attachments;
