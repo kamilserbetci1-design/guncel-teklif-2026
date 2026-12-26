@@ -665,7 +665,7 @@ export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');
   if (DOOR_KINDS.has(kind) && input.kapi === 'ÇARPMA') bits.push('Çarpma Kapılı');
   if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
-  if (kind === 'pas-bym') bits.push(bymDirection(input.evyeYon).detail);
+  if (kind === 'pas-bym') bits.push(`Makine Girişi ${bymDirection(input.evyeYon).label}`);
   if (kind === 'pas-evye' || kind === 'pas-evye-dolap') {
     bits.push(input.evyeYon === 'SAG' ? 'Sağ Yönde' : input.evyeYon === 'ORTA' ? 'Evye Ortada' : 'Sol Yönde');
   }
