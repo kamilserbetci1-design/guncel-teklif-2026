@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
-  EVYE, EVYE_YON, POLI_CM, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
+  BYM_GIRIS, EVYE, EVYE_YON, POLI_CM, SAC_MM, TEZGAH_GROUPS, TEZGAH_KINDS,
   defaultTezgahInput, kutuFiltreAdet, quoteTezgah, tezgahImage, tezgahLineDescription, tezgahLineName,
   type Door, type SteelGrade, type Stone, type TezgahGroup, type TezgahInput, type TezgahKind, type YesNo,
 } from '@/lib/tezgah-pricing';
@@ -57,15 +57,16 @@ export default function TezgahHesap({
     setInput((current) => ({ ...current, [key]: parseFloat(value.replace(',', '.')) || 0 }));
   };
 
+  const isBym = kind === 'pas-bym';
   const needs = {
     yukseklik: kind !== 'raf-duvar',
     ayak: !['raf-duvar', 'dolap-duvar', 'dolap-duvar-acik', 'dav-duvar', 'dav-kutu', 'dav-orta'].includes(kind),
     raf: kind === 'raf-istif' || kind === 'raf-duvar',
     ara: ['pas-taban', 'pas-dolap', 'pas-evye-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap'].includes(kind),
-    taban: kind === 'pas-evye' || kind === 'pas-sebze',
+    taban: isBym || kind === 'pas-evye' || kind === 'pas-sebze',
     kapi: ['pas-dolap', 'pas-evye-dolap', 'poli-dolap', 'tas-dolap'].includes(kind),
     tas: kind.startsWith('tas-'),
-    evye: kind === 'pas-evye' || kind === 'pas-evye-dolap',
+    evye: isBym || kind === 'pas-evye' || kind === 'pas-evye-dolap',
     filtre: kind === 'dav-duvar' || kind === 'dav-kutu',
     filtreAdet: kind === 'dav-duvar',
   };
@@ -112,7 +113,7 @@ export default function TezgahHesap({
             })}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className={`grid grid-cols-2 sm:grid-cols-3 gap-2 ${group === 'paslanmaz' ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
             {kinds.map((item) => {
               const photo = tezgahImage(item.id, item.id === 'pas-evye' || item.id !== kind ? defaultTezgahInput(item.id) : input);
               const active = item.id === kind;
@@ -147,7 +148,9 @@ export default function TezgahHesap({
             <div className="space-y-3 min-w-0">
               <div>
                 <div className="text-sm font-extrabold leading-snug text-slate-900">{lineName}</div>
-                <p className="text-[11px] text-slate-500 mt-0.5">{materialNote(group, input.poliCm)}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isBym ? 'Evyeli çalışma tezgahı maliyetine %5 BYM giriş işçiliği eklenir.' : materialNote(group, input.poliCm)}
+                </p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Field label="Boy (cm)" value={input.boy} onChange={(value) => setNum('boy', value)} />
@@ -197,11 +200,12 @@ export default function TezgahHesap({
               </div>
               {needs.evye && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-600 mr-1">Evye yönü</span>
-                  {EVYE_YON.map((item) => (
+                  <span className="text-[11px] font-bold text-slate-600 mr-1">{isBym ? 'Makine girişi' : 'Evye yönü'}</span>
+                  {(isBym ? BYM_GIRIS : EVYE_YON).map((item) => (
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={input.evyeYon === item.id}
                       onClick={() => setInput({ ...input, evyeYon: item.id })}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-bold border transition ${input.evyeYon === item.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
                     >

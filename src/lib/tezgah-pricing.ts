@@ -6,6 +6,11 @@ export type Door = 'SÜRGÜ' | 'ÇARPMA' | 'YOK';
 export type Stone = 'GRANİT' | 'MERMER';
 export type SteelGrade = '430' | '304';
 export type EvyeYon = 'SOL' | 'SAG' | 'ORTA';
+// BYM görsellerinin dosya adları makine girişinin tarafını belirtir.
+export const BYM_GIRIS = [
+  { id: 'SAG', label: 'Solda', detail: 'Makine girişi solda, evye sağda', image: '/tezgah/pas-bym-sol.png' },
+  { id: 'SOL', label: 'Sağda', detail: 'Makine girişi sağda, evye solda', image: '/tezgah/pas-bym-sag.png' },
+] as const;
 export const EVYE_YON: { id: EvyeYon; label: string }[] = [
   { id: 'SOL', label: 'Sol Yönde' },
   { id: 'SAG', label: 'Sağ Yönde' },
@@ -24,6 +29,7 @@ export type TezgahKind =
   | 'pas-sebze'
   | 'pas-kazan'
   | 'pas-cop-siyirma'
+  | 'pas-bym'
   | 'poli-calisma'
   | 'poli-taban'
   | 'poli-dolap'
@@ -94,6 +100,7 @@ export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }
   { id: 'pas-sebze', group: 'paslanmaz', label: 'Sebze Yıkama Tezgahı' },
   { id: 'pas-kazan', group: 'paslanmaz', label: 'Kazan Yıkama Tezgahı' },
   { id: 'pas-cop-siyirma', group: 'paslanmaz', label: 'Çöp Sıyırma Tezgahı' },
+  { id: 'pas-bym', group: 'paslanmaz', label: 'BYM Girişli Evyeli Tezgah' },
   { id: 'poli-calisma', group: 'polietilen', label: 'Polietilen Tablalı Çalışma Tezgahı' },
   { id: 'poli-taban', group: 'polietilen', label: 'Polietilen Tablalı Taban Raflı' },
   { id: 'poli-dolap', group: 'polietilen', label: 'Polietilen Tablalı Dolaplı Tezgah' },
@@ -111,7 +118,7 @@ export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }
 
 export function defaultSac(kind: TezgahKind): SacMap {
   const sac: SacMap = { ust: 0.8, perde: 0.8, konsol: 0.8, taban: 0.8, govde: 0.8, kapi: 0.8, havuz: 0.8, raf: 0.8, takviye: 0.8 };
-  if (kind === 'pas-dolap' || kind === 'pas-evye' || kind === 'pas-sebze') sac.ust = 1;
+  if (kind === 'pas-dolap' || kind === 'pas-evye' || kind === 'pas-bym' || kind === 'pas-sebze') sac.ust = 1;
   if (kind === 'pas-evye-dolap') {
     sac.taban = 0.6;
     sac.perde = 0.6;
@@ -141,6 +148,7 @@ export function defaultTezgahInput(kind: TezgahKind): TezgahInput {
   };
   if (kind === 'pas-dolap') return { ...base, araRaf: 'VAR', kapi: 'SÜRGÜ' };
   if (kind === 'pas-evye') return { ...base, evye4050: 1 };
+  if (kind === 'pas-bym') return { ...base, boy: 120, yukseklik: 90, evye4050: 1 };
   if (kind === 'pas-evye-dolap') return { ...base, evye4050: 1, kapi: 'SÜRGÜ' };
   if (kind === 'tas-calisma') return { ...base, tas: 'MERMER' };
   if (kind === 'tas-taban' || kind === 'tas-dolap') return { ...base, boy: 120, en: 50 };
@@ -204,15 +212,14 @@ function pasCalisma(i: TezgahInput) {
   ]);
 }
 
-function pasCopSiyirma(i: TezgahInput): MathResult {
-  const base = pasCalisma(i);
+function withExtraLabor(base: MathResult, label: string): MathResult {
   // Standart tezgâhın kuruşa yuvarlanmış maliyetine işçilik bir kez eklenir.
   const labor = Math.round(Math.round(base.euro * 100) * 5 / 100) / 100;
   return {
     ...base,
     rawEuro: base.rawEuro + labor,
     euro: round2(base.euro + labor),
-    lines: [...base.lines, { label: 'Çöp sıyırma işçiliği (%5)', kg: 0, euro: labor }],
+    lines: [...base.lines, { label, kg: 0, euro: labor }],
   };
 }
 
@@ -512,7 +519,8 @@ const CALC: Record<TezgahKind, (input: TezgahInput) => MathResult> = {
   'pas-evye-dolap': pasEvyeDolap,
   'pas-sebze': pasSebze,
   'pas-kazan': pasKazan,
-  'pas-cop-siyirma': pasCopSiyirma,
+  'pas-cop-siyirma': (i) => withExtraLabor(pasCalisma(i), 'Çöp sıyırma işçiliği (%5)'),
+  'pas-bym': (i) => withExtraLabor(pasEvye(i), 'BYM giriş işçiliği (%5)'),
   'poli-calisma': poliCalisma,
   'poli-taban': poliTaban,
   'poli-dolap': poliDolap,
@@ -557,12 +565,13 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
   const result = CALC[kind](input);
   const bits = [`${cm(input.boy)} × ${cm(input.en)} cm`];
   if (!['raf-duvar'].includes(kind)) bits[0] = `${cm(input.boy)} × ${cm(input.en)} × ${cm(input.yukseklik)} cm`;
-  if (['pas-calisma', 'pas-taban', 'pas-dolap', 'pas-evye', 'pas-evye-dolap', 'pas-sebze', 'pas-kazan', 'pas-cop-siyirma', 'poli-calisma', 'poli-taban', 'poli-dolap', 'tas-calisma', 'tas-taban', 'tas-dolap', 'raf-istif'].includes(kind)) {
+  if (['pas-calisma', 'pas-taban', 'pas-dolap', 'pas-evye', 'pas-bym', 'pas-evye-dolap', 'pas-sebze', 'pas-kazan', 'pas-cop-siyirma', 'poli-calisma', 'poli-taban', 'poli-dolap', 'tas-calisma', 'tas-taban', 'tas-dolap', 'raf-istif'].includes(kind)) {
     bits.push(`${cm(input.ayak)} ayak`);
   }
   if (['raf-istif', 'raf-duvar'].includes(kind)) bits.push(`${cm(input.rafAdet)} raf`);
   if (['pas-taban', 'pas-dolap', 'poli-taban', 'poli-dolap', 'tas-taban', 'tas-dolap'].includes(kind)) bits.push(input.araRaf === 'VAR' ? 'ara raf var' : 'ara raf yok');
-  if (['pas-evye', 'pas-sebze'].includes(kind)) bits.push(input.tabanRaf === 'VAR' ? 'taban rafı var' : 'taban rafı yok');
+  if (['pas-evye', 'pas-bym', 'pas-sebze'].includes(kind)) bits.push(input.tabanRaf === 'VAR' ? 'taban rafı var' : 'taban rafı yok');
+  if (kind === 'pas-bym') bits.push(bymDirection(input.evyeYon).detail);
   if (['pas-dolap', 'pas-evye-dolap', 'poli-dolap', 'tas-dolap'].includes(kind) && input.kapi !== 'YOK') bits.push(`${input.kapi.toLocaleLowerCase('tr-TR')} kapı`);
   if (kind.startsWith('tas-')) bits.push(input.tas.toLocaleLowerCase('tr-TR'));
   for (const sink of EVYE) {
@@ -584,6 +593,10 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
   };
 }
 
+function bymDirection(evyeYon: EvyeYon) {
+  return BYM_GIRIS.find((option) => option.id === evyeYon) ?? BYM_GIRIS[1];
+}
+
 export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
   const sinks = n(i.evye4040) + n(i.evye4050) + n(i.evye5050) + n(i.evye5060);
   if (kind === 'pas-calisma') return '/tezgah/pas-calisma.png';
@@ -592,6 +605,9 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
     if (i.kapi === 'YOK') return i.araRaf === 'VAR' ? '/tezgah/pas-dolap-acik-ara.png' : '/tezgah/pas-dolap-acik.png';
     if (i.kapi === 'ÇARPMA') return '/tezgah/pas-dolap-carpma.png';
     return '/tezgah/pas-dolap.png';
+  }
+  if (kind === 'pas-bym') {
+    return bymDirection(i.evyeYon).image;
   }
   if (kind === 'pas-evye') {
     const side = i.evyeYon === 'SAG' ? '-sag' : i.evyeYon === 'ORTA' ? '-orta' : '';
@@ -643,12 +659,13 @@ export function tezgahLineName(kind: TezgahKind, raw: TezgahInput) {
   const input = { ...raw, boy: n(raw.boy) };
   const sinks = n(input.evye4040) + n(input.evye4050) + n(input.evye5050) + n(input.evye5060);
   const baseName = productBaseName(kind, input);
-  const bits = [kind === 'pas-evye' && sinks >= 2 ? baseName.replace('Evyeli', 'İki Evyeli') : baseName];
+  const bits = [(kind === 'pas-evye' || kind === 'pas-bym') && sinks >= 2 ? baseName.replace('Evyeli', 'İki Evyeli') : baseName];
   if (ARA_RAF_KINDS.has(kind) && input.araRaf === 'VAR') bits.push('Ara Raflı');
   else if (DOLAP_KINDS.has(kind)) bits.push('Ara Rafsız');
   if (DOOR_KINDS.has(kind) && input.kapi === 'SÜRGÜ') bits.push('Sürgü Kapılı');
   if (DOOR_KINDS.has(kind) && input.kapi === 'ÇARPMA') bits.push('Çarpma Kapılı');
   if (kind === 'dolap-duvar') bits.push('Sürgü Kapaklı');
+  if (kind === 'pas-bym') bits.push(bymDirection(input.evyeYon).detail);
   if (kind === 'pas-evye' || kind === 'pas-evye-dolap') {
     bits.push(input.evyeYon === 'SAG' ? 'Sağ Yönde' : input.evyeYon === 'ORTA' ? 'Evye Ortada' : 'Sol Yönde');
   }
@@ -668,7 +685,7 @@ export function tezgahLineDescription(kind: TezgahKind, raw: TezgahInput, grade:
     const thickness = (POLI_CM as readonly number[]).includes(raw.poliCm) ? raw.poliCm : 4;
     items.push(`<li><strong style="color:#dc2626">Polietilen Kalınlığı : ${thickness} cm</strong></li>`);
   }
-  if (kind === 'pas-evye' || kind === 'pas-evye-dolap') {
+  if (kind === 'pas-evye' || kind === 'pas-evye-dolap' || kind === 'pas-bym') {
     const sizes = EVYE.flatMap((sink) => {
       const qty = n(raw[sink.key]);
       if (qty <= 0) return [];
