@@ -23,6 +23,7 @@ export type TezgahKind =
   | 'pas-evye-dolap'
   | 'pas-sebze'
   | 'pas-kazan'
+  | 'pas-cop-siyirma'
   | 'poli-calisma'
   | 'poli-taban'
   | 'poli-dolap'
@@ -92,6 +93,7 @@ export const TEZGAH_KINDS: { id: TezgahKind; group: TezgahGroup; label: string }
   { id: 'pas-evye-dolap', group: 'paslanmaz', label: 'Evyeli Dolaplı Tezgah' },
   { id: 'pas-sebze', group: 'paslanmaz', label: 'Sebze Yıkama Tezgahı' },
   { id: 'pas-kazan', group: 'paslanmaz', label: 'Kazan Yıkama Tezgahı' },
+  { id: 'pas-cop-siyirma', group: 'paslanmaz', label: 'Çöp Sıyırma Tezgahı' },
   { id: 'poli-calisma', group: 'polietilen', label: 'Polietilen Tablalı Çalışma Tezgahı' },
   { id: 'poli-taban', group: 'polietilen', label: 'Polietilen Tablalı Taban Raflı' },
   { id: 'poli-dolap', group: 'polietilen', label: 'Polietilen Tablalı Dolaplı Tezgah' },
@@ -200,6 +202,18 @@ function pasCalisma(i: TezgahInput) {
     piece('Konsol', konsol, i.islem, 'konsol'),
     piece('Ayak', ayak, i.islem),
   ]);
+}
+
+function pasCopSiyirma(i: TezgahInput): MathResult {
+  const base = pasCalisma(i);
+  // Standart tezgâhın kuruşa yuvarlanmış maliyetine işçilik bir kez eklenir.
+  const labor = Math.round(Math.round(base.euro * 100) * 5 / 100) / 100;
+  return {
+    ...base,
+    rawEuro: base.rawEuro + labor,
+    euro: round2(base.euro + labor),
+    lines: [...base.lines, { label: 'Çöp sıyırma işçiliği (%5)', kg: 0, euro: labor }],
+  };
 }
 
 function pasTaban(i: TezgahInput) {
@@ -498,6 +512,7 @@ const CALC: Record<TezgahKind, (input: TezgahInput) => MathResult> = {
   'pas-evye-dolap': pasEvyeDolap,
   'pas-sebze': pasSebze,
   'pas-kazan': pasKazan,
+  'pas-cop-siyirma': pasCopSiyirma,
   'poli-calisma': poliCalisma,
   'poli-taban': poliTaban,
   'poli-dolap': poliDolap,
@@ -542,7 +557,7 @@ export function quoteTezgah(kind: TezgahKind, raw: TezgahInput): TezgahQuote {
   const result = CALC[kind](input);
   const bits = [`${cm(input.boy)} × ${cm(input.en)} cm`];
   if (!['raf-duvar'].includes(kind)) bits[0] = `${cm(input.boy)} × ${cm(input.en)} × ${cm(input.yukseklik)} cm`;
-  if (['pas-calisma', 'pas-taban', 'pas-dolap', 'pas-evye', 'pas-evye-dolap', 'pas-sebze', 'pas-kazan', 'poli-calisma', 'poli-taban', 'poli-dolap', 'tas-calisma', 'tas-taban', 'tas-dolap', 'raf-istif'].includes(kind)) {
+  if (['pas-calisma', 'pas-taban', 'pas-dolap', 'pas-evye', 'pas-evye-dolap', 'pas-sebze', 'pas-kazan', 'pas-cop-siyirma', 'poli-calisma', 'poli-taban', 'poli-dolap', 'tas-calisma', 'tas-taban', 'tas-dolap', 'raf-istif'].includes(kind)) {
     bits.push(`${cm(input.ayak)} ayak`);
   }
   if (['raf-istif', 'raf-duvar'].includes(kind)) bits.push(`${cm(input.rafAdet)} raf`);
@@ -593,6 +608,7 @@ export function tezgahImage(kind: TezgahKind, i: TezgahInput) {
     return `/tezgah/pas-evye-dolap${door}${cift}${ara}${side}.png`;
   }
   if (kind === 'pas-kazan') return '/tezgah/pas-kazan.png';
+  if (kind === 'pas-cop-siyirma') return '/tezgah/pas-cop-siyirma.png';
   if (kind === 'pas-sebze') return '/tezgah/pas-sebze.png';
   if (kind === 'poli-calisma') return '/tezgah/poli-calisma.png';
   if (kind === 'poli-taban') return '/tezgah/poli-taban.jpg';
