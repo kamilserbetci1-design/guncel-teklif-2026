@@ -216,6 +216,9 @@ export const ORDER_STATUS_ROW_COLORS: Record<OrderStatus, string> = {
 export interface OrderItem {
   id: string;
   product_id?: string;
+  // Teklif revizyonu değişse de sipariş ve işin mali kayıtları aynı işe bağlı kalır.
+  source_proposal_id?: string;
+  price_currency?: string;
   sku?: string;
   name: string;
   description?: string;

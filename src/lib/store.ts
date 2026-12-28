@@ -4,10 +4,30 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 import type { Product, Customer, Proposal, PackageTemplate, ProposalItem, Order } from './types';
+import { baseProposalNo, groupProposalsByRevision } from './proposal-revisions';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { mergeRegisteredWithWebsite } from './guclu-mutfak-catalog';
 import { readProposalProjectTerms } from './proposal-project-terms';
 import { projectTermsForSave, readProposalPayments } from './proposal-payments';
+
+// Önizleme için yalnızca bağlı teklifin revizyonlarını oku. Genel senkronizasyon
+// yerel taslakları da sunucuya yazabildiğinden burada çalıştırılmaz.
+export async function latestJobProposal(source: Proposal, proposals: Proposal[]) {
+  const base = baseProposalNo(source.proposal_no);
+  let family = proposals.filter(p => p.brand_id === source.brand_id &&
+    (p.id === source.id || (base && baseProposalNo(p.proposal_no).toUpperCase() === base.toUpperCase())));
+  if (isSupabaseConfigured()) {
+    let request = supabase.from('proposals').select('*').eq('brand_id', source.brand_id);
+    request = base ? request.ilike('proposal_no', base.replace(/[\\%_]/g, c => '\\' + c) + '%') : request.eq('id', source.id);
+    const { data, error } = await request;
+    if (error || !data) throw new Error('Güncel teklif alınamadı. Bağlantıyı kontrol edip tekrar dene.');
+    const local = new Map(family.map(p => [p.id, p]));
+    family = data.map(row => proposalFromRemoteRow(row, local.get(row.id)));
+  }
+  const group = groupProposalsByRevision(family).find(g => g.revisions.some(p => p.id === source.id));
+  if (!group) throw new Error('Bağlı teklif bulunamadı. İş takibini yenileyin.');
+  return group.latest;
+}
 
 function proposalColumnFromError(message: string): string | null {
   const match =
@@ -226,7 +246,7 @@ interface AppState {
   orders: Order[];
   setOrders: (orders: Order[]) => void;
   addOrder: (order: Order) => Promise<void>;
-  updateOrder: (id: string, data: Partial<Order>) => Promise<void>;
+  updateOrder: (id: string, data: Partial<Order>, expected?: Order) => Promise<void>;
   removeOrder: (id: string) => Promise<void>;
   fetchOrders: () => Promise<void>;
 
@@ -544,19 +564,35 @@ export const useAppStore = create<AppState>()(
       orders: [],
       setOrders: (orders) => set({ orders }),
       addOrder: async (order) => {
-        set((s) => ({ orders: [order, ...s.orders] }));
+        const created = { ...order, updated_at: new Date().toISOString() };
+        set((s) => ({ orders: [created, ...s.orders] }));
         if (isSupabaseConfigured()) {
           try {
-            const { error } = await supabase.from('orders').upsert(order);
+            const { error } = await supabase.from('orders').upsert(created);
             if (error) console.error('Supabase addOrder error:', error);
           } catch (e: unknown) { console.error('Supabase addOrder network error:', e); }
         }
       },
-      updateOrder: async (id, data) => {
-        set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...data } : o)) }));
+      updateOrder: async (id, data, expected) => {
+        const updated_at = new Date().toISOString();
+        // Önizleme açıkken başka bir cihaz durumu değiştirmişse revizyonu durdur.
+        if (expected) {
+          const current = get().orders.find(o => o.id === id);
+          if (current !== expected) throw new Error('Sipariş değişti. Önizlemeyi yeniden açın.');
+          if (isSupabaseConfigured()) {
+            let query = supabase.from('orders').update({ ...data, updated_at }).eq('id', id).eq('brand_id', expected.brand_id);
+            if (expected.updated_at) query = query.eq('updated_at', expected.updated_at);
+            else query = query.eq('items', JSON.stringify(expected.items)).eq('status', expected.status);
+            const { data: saved, error } = await query.select('*').single();
+            if (error || !saved) throw new Error('Sipariş kaydedilemedi. Sayfayı yenileyip son durumu kontrol edin.');
+            set(s => ({ orders: s.orders.map(o => o.id === id ? saved as Order : o) }));
+            return;
+          }
+        }
+        set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...data, updated_at } : o)) }));
         if (isSupabaseConfigured()) {
           try {
-            const { error } = await supabase.from('orders').update({ ...data, updated_at: new Date().toISOString() }).eq('id', id);
+            const { error } = await supabase.from('orders').update({ ...data, updated_at }).eq('id', id);
             if (error) console.error('Supabase updateOrder error:', error);
           } catch (e: unknown) { console.error('Supabase updateOrder network error:', e); }
         }

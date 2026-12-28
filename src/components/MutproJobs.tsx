@@ -10,6 +10,7 @@ import { readProposalProjectTerms } from '@/lib/proposal-project-terms';
 import { JOB_PAYMENT_METHODS } from '@/lib/job-payment-methods';
 import { formatCurrency, getCurrencySymbol, normalizeCurrency } from '@/lib/helpers';
 import { quoteFigures } from '@/lib/job-figures';
+import { linkedProposal, orderSource } from '@/lib/order-revision';
 import { useAppStore } from '@/lib/store';
 import { JobLedgerEntry, ORDER_STATUS_COLORS, ORDER_STATUS_LABELS, Order, OrderStatus, Proposal, STATUS_LABELS } from '@/lib/types';
 
@@ -25,7 +26,7 @@ function proposalLabel(job: Proposal) {
   return [job.proposal_no, stripHtml(job.customer_name), stripHtml(job.project_name || '')].filter(Boolean).join(' · ');
 }
 
-function jobSummary(job: Proposal, orders: Order[]) {
+function jobSummary(job: Proposal, orders: Order[], quote: Proposal) {
   const linked = orders.filter(order => order.status !== 'iptal');
   const rows = linked.flatMap(order => order.items || []).filter(row => row.status !== 'iptal');
   const ready = rows.filter(row => isReady(row.status)).length;
@@ -42,12 +43,12 @@ function jobSummary(job: Proposal, orders: Order[]) {
   const ledger = job.project_terms?.job_ledger || [];
   const cash = { in: 0, out: 0, expense: 0 };
   for (const row of ledger) cash[row.direction] += Math.round(row.amount * 100);
-  const figures = quoteFigures(job);
+  const figures = quoteFigures(quote);
   const balance = figures ? (Math.round(figures.charge * 100) - cash.in) / 100 : null;
   return {
-    job, figures, balance, status, label, tone, ready, lines: rows.length,
+    job, quote, figures, balance, status, label, tone, ready, lines: rows.length,
     collected: cash.in / 100, spent: cash.out / 100, expenses: cash.expense / 100,
-    customer: stripHtml(job.customer_name || ''), project: stripHtml(job.project_name || ''),
+    customer: stripHtml(quote.customer_name || ''), project: stripHtml(quote.project_name || ''),
     symbol: getCurrencySymbol(normalizeCurrency(job.currency)),
   };
 }
@@ -55,7 +56,7 @@ function jobSummary(job: Proposal, orders: Order[]) {
 type JobSummary = ReturnType<typeof jobSummary>;
 
 function JobHeader({ summary }: { summary: JobSummary }) {
-  const { job, customer, project, figures, collected, balance, symbol } = summary;
+  const { quote: job, customer, project, figures, collected, balance, symbol } = summary;
   const total = figures?.charge;
   const paid = total && total > 0 ? Math.min(100, collected / total * 100) : 0;
   return (
@@ -121,33 +122,40 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
   const quotes = useMemo(() => proposals.filter(p => p.brand_id === 'mutpro'), [proposals]);
   const jobs = useMemo(() => {
     const byId = new Map<string, Order[]>();
-    const byNumber = new Map<string, Order[]>();
+    const applied = new Set<string>();
     for (const order of orders) {
       if (order.brand_id !== 'mutpro') continue;
-      const key = order.proposal_id || order.proposal_no;
+      const key = order.proposal_id || linkedProposal(order, quotes)?.id;
       if (!key) continue;
-      const index = order.proposal_id ? byId : byNumber;
-      if (!index.has(key)) index.set(key, []);
-      index.get(key)!.push(order);
+      if (!byId.has(key)) byId.set(key, []);
+      byId.get(key)!.push(order);
+      if (order.status === 'iptal') continue;
+      const sourceId = order.items.find(row => row.source_proposal_id)?.source_proposal_id;
+      if (sourceId && sourceId !== key) applied.add(sourceId);
     }
     return quotes.flatMap(job => {
-      const linked = [...(byId.get(job.id) || []), ...(byNumber.get(job.proposal_no) || [])];
+      const linked = byId.get(job.id) || [];
+      // Revize edilmiş işin mali kaydı asıl teklifte kalır.
+      if (applied.has(job.id) && !linked.length && !job.project_terms?.job_ledger?.length) return [];
       if (!job.project_terms?.job_tracked && !linked.length && !job.project_terms?.job_ledger?.length && job.id !== initialProposalId) return [];
-      return [jobSummary(job, linked)];
+      const active = linked.filter(o => o.status !== 'iptal');
+      const source = active.length === 1 ? orderSource(active[0], job, quotes) : job;
+      return [jobSummary(job, linked, source)];
     });
   }, [quotes, orders, initialProposalId]);
 
-  const matches = jobs.filter(({ job, project, customer, balance, status }) => {
+  const matches = jobs.filter(({ job, quote, project, customer, balance, status }) => {
     if (filter === 'waiting' && status !== undefined) return false;
     if (filter === 'active' && (!status || ['iptal', 'teslim_edildi', 'tamamlandi'].includes(status))) return false;
     if (filter === 'missing' && status !== 'eksik_urun') return false;
     if (filter === 'paid' && (balance == null || balance > 0)) return false;
     if (filter === 'due' && (balance == null || balance <= 0)) return false;
     if (filter === 'closed' && status !== 'tamamlandi' && status !== 'teslim_edildi') return false;
-    return !query.trim() || foldedIncludes([job.proposal_no, project, customer, job.proposal_date].join(' '), query.trim());
+    return !query.trim() || foldedIncludes([job.proposal_no, quote.proposal_no, project, customer, quote.proposal_date].join(' '), query.trim());
   });
-  const selected = matches.find(row => row.job.id === selectedId) || matches[0];
-  const tracked = new Set(jobs.map(row => row.job.id));
+  const selected = matches.find(row => row.job.id === selectedId || row.quote.id === selectedId) || matches[0];
+  const tracked = new Map(jobs.map(row => [row.job.id, row.job.id]));
+  for (const { job, quote } of jobs) tracked.set(quote.id, job.id);
   const candidates = adding && search.trim() ? quotes.filter(job =>
     foldedIncludes(proposalLabel(job) + ' ' + job.proposal_date, search.trim())).slice(0, 20) : [];
 
@@ -166,7 +174,7 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
     if (tracked.has(job.id)) {
       setFilter('all');
       setQuery('');
-      openJob(job.id);
+      openJob(tracked.get(job.id)!);
       return;
     }
     setPending(job.id);
@@ -236,13 +244,13 @@ export function MutproJobs({ initialProposalId }: { initialProposalId?: string }
             </div>
           </div>
           <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto lg:max-h-[69vh]">
-            {matches.map(({job, project, customer, label, tone, ready, lines, balance, symbol}) => {
+            {matches.map(({job, quote, project, customer, label, tone, ready, lines, balance, symbol}) => {
               const open = selected?.job.id === job.id;
               return (
                 <button key={job.id} type="button" aria-pressed={open} onClick={() => openJob(job.id)}
                   className={'block w-full border-l-[3px] p-4 text-left transition-colors ' + (open ? 'border-l-orange-500 bg-orange-50/60' : 'border-l-transparent hover:bg-slate-50')}>
                   <span className="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
-                    <span className="font-semibold text-slate-700">{job.proposal_no}</span>{job.proposal_date}
+                    <span className="font-semibold text-slate-700">{quote.proposal_no}</span>{quote.proposal_date}
                   </span>
                   <span className="mt-2 block break-words text-sm font-bold leading-snug text-[#040023]">{project || customer || 'İsimsiz iş'}</span>
                   {project && customer && project !== customer && <span className="mt-1 block truncate text-xs text-slate-600">{customer}</span>}

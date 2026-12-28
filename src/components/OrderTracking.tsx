@@ -6,7 +6,8 @@ import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { getCurrencySymbol, normalizeCurrency, rateToTry, lockedRatesFromProposal } from '@/lib/helpers';
 import { isReady, statusFromItems } from '@/lib/job-progress';
-import { importedCurrencyCorrection, proposalPricing } from '@/lib/job-figures';
+import { linkedProposal, orderSource, orderTotal, proposalRows, readOrderPrices } from '@/lib/order-revision';
+import { OrderRevision } from '@/components/OrderRevision';
 import { stripHtml } from '@/components/RichEditor';
 import { rankProducts, foldedIncludes } from '@/lib/product-search';
 import {
@@ -80,10 +81,19 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   const brand = getBrand(brandId);
 
   const { orders, addOrder, updateOrder, removeOrder, products, proposals, customers } = useAppStore();
-  const allBrandOrders = orders.filter((o) => o.brand_id === brandId);
-  const brandOrders = allBrandOrders.filter((order) => !proposal ||
-    (order.proposal_id ? order.proposal_id === proposal.id : Boolean(proposal.proposal_no) && order.proposal_no === proposal.proposal_no));
+  const allBrandOrders = useMemo(() => orders.filter((o) => o.brand_id === brandId), [orders, brandId]);
+  const brandOrders = useMemo(() => allBrandOrders.filter((order) => !proposal ||
+    (order.proposal_id ? order.proposal_id === proposal.id : linkedProposal(order, proposals)?.id === proposal.id)),
+    [allBrandOrders, proposal, proposals]);
   const brandProducts = products;
+  const orderPrices = useMemo(() => {
+    const prices = new Map<string, ReturnType<typeof readOrderPrices>>();
+    for (const order of brandOrders) {
+      const anchor = proposal || linkedProposal(order, proposals);
+      prices.set(order.id, readOrderPrices(order, anchor && orderSource(order, anchor, proposals)));
+    }
+    return prices;
+  }, [brandOrders, proposals, proposal]);
 
   // UI state
   const [showForm, setShowForm] = useState(false);
@@ -111,7 +121,10 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
   const [formNotes, setFormNotes] = useState('');
   const [formAssignedTo, setFormAssignedTo] = useState('');
   const [formCurrency, setFormCurrency] = useState('TRY');
-  const linkedQuote = proposals.find(row => row.brand_id === brandId && row.id === formProposalId);
+  const formAnchor = proposals.find(row => row.brand_id === brandId && row.id === formProposalId);
+  const edited = orders.find(o => o.id === editingOrder);
+  const linkedQuote = formAnchor && edited && edited.proposal_id === formAnchor.id
+    ? orderSource(edited, formAnchor, proposals) : formAnchor;
   const [formItems, setFormItems] = useState<OrderItem[]>([]);
 
   // Product search for adding items
@@ -184,6 +197,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     const newItem: OrderItem = {
       id: genId(),
       product_id: product.id,
+      price_currency: formCurrency,
       sku: product.sku || '',
       name: product.name,
       description: product.description || '',
@@ -207,6 +221,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
         name: '',
         quantity: 1,
         unit: 'Adet',
+        price_currency: formCurrency,
         unit_price: 0,
         total: 0,
         status: 'siparis_alindi',
@@ -221,7 +236,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
         if (item.id !== id) return item;
         const updated = { ...item, [field]: value };
         if (field === 'quantity' || field === 'unit_price') {
-          updated.total = (updated.quantity || 0) * (updated.unit_price || 0);
+          updated.total = Math.round((updated.quantity || 0) * (updated.unit_price || 0) * 100) / 100;
+          updated.price_currency = formCurrency;
         }
         return updated;
       })
@@ -245,28 +261,15 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
 
   // Select proposal to import
   const selectProposal = (p: typeof brandProposals[0]) => {
-    const { currency, unitPrice } = proposalPricing(p);
-    const importedItems: OrderItem[] = [];
-    for (const i of p.items || []) {
-      if (!i || i.type === 'section') continue;
-      const converted = unitPrice(i);
-      if (converted == null) {
-        alert('Teklifte kur eksik. Siparişe aktarmadan önce teklif kurunu kontrol edin.');
-        return;
-      }
-      const price = Math.round(converted * 100) / 100;
-      importedItems.push({
-        id: genId(),
-        product_id: i.id,
-        sku: i.sku || '',
-        name: i.name,
-        description: i.description || '',
-        quantity: i.quantity,
-        unit: 'Adet',
-        unit_price: price,
-        total: Math.round(i.quantity * price * 100) / 100,
-        status: 'siparis_alindi',
-      });
+    const currency = normalizeCurrency(p.currency);
+    let importedItems: OrderItem[];
+    try {
+      importedItems = proposalRows(p).map(row => ({
+        ...row, id: genId(), unit: 'Adet', status: 'siparis_alindi',
+      }));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Ürünler aktarılamadı.');
+      return;
     }
     setFormProposalNo(p.proposal_no);
     setFormProposalId(p.id);
@@ -316,7 +319,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     if (!editingOrder && proposal && brandOrders.length) {
       return alert('Bu teklife ait bir sipariş zaten var. Mevcut siparişi düzenleyebilirsin.');
     }
-    const total = Math.round(formItems.reduce((sum, i) => sum + i.total, 0) * 100) / 100;
+    const total = orderTotal(formItems);
 
     const previous = brandOrders.find(row => row.id === editingOrder);
     const sameStatuses = previous && previous.items.length === formItems.length &&
@@ -335,7 +338,10 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
       customer_address: formCustomerAddress || undefined,
       order_date: formOrderDate,
       delivery_date: formDeliveryDate || undefined,
-      items: formItems,
+      items: formItems.map(item => ({
+        ...item, price_currency: formCurrency,
+        source_proposal_id: formProposalId ? item.source_proposal_id : undefined,
+      })),
       status: autoStatus,
       notes: formNotes || undefined,
       assigned_to: formAssignedTo || undefined,
@@ -344,7 +350,12 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
     };
 
     if (editingOrder) {
-      await updateOrder(editingOrder, order);
+      try {
+        await updateOrder(editingOrder, order, previous);
+      } catch (error) {
+        alert(error instanceof Error ? error.message : 'Sipariş kaydedilemedi.');
+        return;
+      }
     } else {
       await addOrder(order);
     }
@@ -388,7 +399,9 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
       const status = nextStatus(item);
       return status ? { ...item, status } : item;
     });
-    await updateOrder(orderId, { items: updatedItems, status: statusFromItems(updatedItems, order.status) });
+    await updateOrder(orderId, {
+      items: updatedItems, status: statusFromItems(updatedItems, order.status),
+    });
   };
 
   const quickItemStatusUpdate = async (orderId: string, itemId: string, newStatus: OrderStatus) => {
@@ -1062,14 +1075,17 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
           </div>
         ) : (
           filteredOrders.map((order) => {
-            const linked = proposal || (order.proposal_id && brandProposals.find(row => row.id === order.proposal_id));
-            const correction = linked ? importedCurrencyCorrection(order, linked) : null;
+            const linked = proposal || linkedProposal(order, proposals);
+            const source = linked && orderSource(order, linked, proposals);
+            const prices = orderPrices.get(order.id)!;
+            const displayOrder = { ...order, currency: prices.currency, items: prices.items, total: prices.total };
             const isExpanded = expandedOrder === undefined ? Boolean(proposal && order.id === brandOrders[0]?.id) : expandedOrder === order.id;
             const StatusIcon = STATUS_ICONS[order.status];
-            const readyCount = order.items.filter(item => isReady(item.status)).length;
-            const missingCount = order.items.filter((i) => i.status === 'eksik_urun').length;
-            const preparingCount = order.items.filter((i) => i.status === 'hazirlaniyor').length;
-            const sym = getCurrencySymbol(order.currency);
+            const readyCount = prices.items.filter(item => isReady(item.status)).length;
+            const missingCount = prices.items.filter((i) => i.status === 'eksik_urun').length;
+            const preparingCount = prices.items.filter((i) => i.status === 'hazirlaniyor').length;
+            const sym = getCurrencySymbol(prices.currency);
+            const money = (value: number) => prices.missingRate ? 'Kur eksik' : sym + fmt(value);
 
             return (
               <div
@@ -1088,7 +1104,7 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                     <span className="font-semibold text-sm">{order.order_no}</span>
                   </div>
                   <div className="min-w-20 flex-1">
-                    <span className="text-sm font-medium text-gray-800 truncate block">{proposal ? order.items.length + " kalem" : stripHtml(order.customer_name)}</span>
+                    <span className="text-sm font-medium text-gray-800 truncate block">{proposal ? prices.items.length + " kalem" : stripHtml(order.customer_name)}</span>
                   </div>
                   {!proposal && order.proposal_no && (
                     <span className="text-xs text-gray-400 hidden md:block">Teklif: {order.proposal_no}</span>
@@ -1108,8 +1124,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                     {missingCount > 0 && <span className="bg-red-100 text-red-700 px-1.5 py-0.5 rounded">{missingCount} eksik</span>}
                   </div>
                   <div className="min-w-[100px] text-right text-sm font-bold tabular-nums text-gray-800">
-                    {proposal && <span className="mr-2 text-xs font-normal text-slate-500">Ürün toplamı</span>}
-                    {fmt(correction?.total ?? order.total)} {sym}
+                    {proposal && <span className="mr-2 text-xs font-normal text-slate-500">Ürün toplamı · KDV hariç</span>}
+                    {money(prices.total)}
                   </div>
                   {(!proposal || !isExpanded || brandOrders.length > 1) && (
                     <span className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${ORDER_STATUS_COLORS[order.status]}`}>
@@ -1121,10 +1137,19 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                 {/* Expanded detail */}
                 {isExpanded && (
                   <div className="space-y-4 border-t border-gray-200 px-2 py-4 sm:px-4">
-                    {correction && (
+                    {prices.missingRate ? (
+                      <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Teklifin döviz kuru eksik. Kuru kaydedip işi revize edin.</p>
+                    ) : prices.corrected && (
                       <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                        Tekliften TL olarak aktarılan fiyatlar burada {sym} cinsinden gösteriliyor.
-                        <button type="button" className="ml-2 font-semibold underline" onClick={() => startEdit({ ...order, ...correction })}>Düzeltmeyi incele</button>
+                        Fiyatlar teklifin kayıtlı kuruyla {prices.currency} olarak gösteriliyor. Kaydetmek için revizyonu onaylayın.
+                        <button type="button" className="ml-2 font-semibold underline" onClick={() => startEdit(displayOrder)}>Düzeltmeyi incele</button>
+                      </div>
+                    )}
+                    {linked && source && order.status !== 'iptal' && !showForm && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <OrderRevision order={order} anchor={linked} source={source} prices={prices}
+                          onSaved={() => setPickedItems(current => ({ ...current, [order.id]: [] }))} />
+                        <span className="text-xs text-slate-500">Bağlı teklif · {source.proposal_no}</span>
                       </div>
                     )}
                     {/* Info row */}
@@ -1158,22 +1183,22 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                         <thead className="bg-gray-50 text-gray-600">
                           <tr>
                             <th className="w-10 px-3 py-2">
-                              <input type="checkbox" aria-label="Tüm satırları seç" checked={order.items.length > 0 && order.items.every((item) => pickedItems[order.id]?.includes(item.id))} onChange={() => {
-                                const allPicked = order.items.every((item) => pickedItems[order.id]?.includes(item.id));
-                                setPickedItems((current) => ({ ...current, [order.id]: allPicked ? [] : order.items.map((item) => item.id) }));
+                              <input type="checkbox" aria-label="Tüm satırları seç" checked={prices.items.length > 0 && prices.items.every((item) => pickedItems[order.id]?.includes(item.id))} onChange={() => {
+                                const allPicked = prices.items.every((item) => pickedItems[order.id]?.includes(item.id));
+                                setPickedItems((current) => ({ ...current, [order.id]: allPicked ? [] : prices.items.map((item) => item.id) }));
                               }} />
                             </th>
                             <th className="text-left px-3 py-2 font-medium">Ürün</th>
                             <th className="text-center px-2 py-2 font-medium w-16">Adet</th>
                             <th className="text-center px-2 py-2 font-medium w-16">Birim</th>
-                            <th className="text-right px-2 py-2 font-medium w-24">B.Fiyat</th>
+                            <th className="text-right px-2 py-2 font-medium w-24">Birim fiyat</th>
                             <th className="text-right px-2 py-2 font-medium w-24">Toplam</th>
                             <th className="text-center px-2 py-2 font-medium w-40">Durum</th>
                             {missingCount > 0 && <th className="text-left px-2 py-2 font-medium">Eksik bilgisi</th>}
                           </tr>
                         </thead>
                         <tbody>
-                          {(correction?.items || order.items).map((item) => (
+                          {prices.items.map((item) => (
                             <tr key={item.id} className={`border-t border-gray-100 ${ORDER_STATUS_ROW_COLORS[item.status]}`}>
                               <td className="px-3 py-2">
                                 <input type="checkbox" aria-label={`${item.name} seç`} checked={pickedItems[order.id]?.includes(item.id) || false} onChange={() => togglePickedItem(order.id, item.id)} />
@@ -1184,8 +1209,8 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                               </td>
                               <td className="px-2 py-2 text-center">{item.quantity}</td>
                               <td className="px-2 py-2 text-center">{item.unit}</td>
-                              <td className="px-2 py-2 text-right">{fmt(item.unit_price)}</td>
-                              <td className="px-2 py-2 text-right font-medium">{fmt(item.total)}</td>
+                              <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">{money(item.unit_price)}</td>
+                              <td className="whitespace-nowrap px-2 py-2 text-right font-medium tabular-nums">{money(item.total)}</td>
                               <td className="px-2 py-2">
                                 <select
                                   value={item.status}
@@ -1214,14 +1239,14 @@ export function OrderTracking({ proposal }: { proposal?: Proposal }) {
                     {/* Actions */}
                     <div className="flex flex-wrap gap-2 justify-end">
                       <button
-                        onClick={() => generateIrsaliye(order)}
+                        onClick={() => generateIrsaliye(displayOrder)}
                         className={`px-3 py-1.5 text-sm border rounded-lg flex items-center gap-1.5 font-medium text-white ${proposal ? 'bg-[#040023]' : brand.buttonColor} hover:opacity-90`}
                       >
                         <FileText className="w-3.5 h-3.5" />
                         Teslimat Belgesi
                       </button>
                       <button
-                        onClick={() => startEdit(correction ? { ...order, ...correction } : order)}
+                        disabled={prices.missingRate} onClick={() => startEdit(displayOrder)}
                         className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
                       >
                         Düzenle

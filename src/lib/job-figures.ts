@@ -1,7 +1,7 @@
 import { lockedRatesFromProposal, normalizeCurrency, rateToTry } from './helpers';
-import type { Order, Proposal, ProposalItem } from './types';
+import type { Proposal, ProposalItem } from './types';
 
-const roundMoney = (value: number) => Math.round(value * 100) / 100;
+export const roundMoney = (value: number) => Math.round(value * 100) / 100;
 
 // Teklifin toplamı ve satır fiyatları TL, iş hareketleri ise teklif para birimindedir.
 export function proposalPricing(job: Proposal) {
@@ -60,30 +60,4 @@ export function quoteFigures(job: Proposal) {
   const viewDiscount = percent > 0 ? subtotal * percent / 100 : discount > 0 ? discount / rate : 0;
   const viewCharge = Math.max(0, subtotal - viewDiscount) * vatFactor + (hasRate ? extra / rate : 0);
   return { currency, charge: roundMoney(viewCharge), discount: roundMoney(viewDiscount) };
-}
-
-// Eski aktarımın imzası: teklife bağlı satırların tümünde TL birim fiyatı
-// ve çarpımı birebir saklanmış. Kullanıcının düzenlediği fiyatları koru.
-export function importedCurrencyCorrection(order: Order, proposal: Proposal) {
-  const currency = normalizeCurrency(proposal.currency);
-  if (currency === 'TRY' || normalizeCurrency(order.currency) !== currency ||
-      !order.proposal_id || order.proposal_id !== proposal.id || !order.items.length) return null;
-
-  const pricing = proposalPricing(proposal);
-  if (!pricing.hasRate || pricing.rate <= 1) return null;
-  const byId = new Map((proposal.items || []).filter(Boolean).map(item => [item.id, item]));
-  const items: Order['items'] = [];
-  for (const row of order.items) {
-    const source = row.product_id && byId.get(row.product_id);
-    if (!source || source.name !== row.name || Number(source.price) !== Number(row.unit_price) ||
-        Math.abs(row.quantity * row.unit_price - row.total) > 0.005) return null;
-    const converted = pricing.unitPrice(source);
-    if (converted == null) return null;
-    const price = roundMoney(converted);
-    items.push({ ...row, unit_price: price, total: price * row.quantity });
-  }
-  const total = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
-  const original = roundMoney(order.items.reduce((sum, row) => sum + Number(row.total), 0));
-  if (!Number.isFinite(total) || Math.abs(original - order.total) > 0.005) return null;
-  return total === order.total ? null : { items, total };
 }
