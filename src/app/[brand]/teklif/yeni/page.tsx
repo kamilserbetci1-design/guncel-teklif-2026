@@ -19,6 +19,7 @@ import ListImportModal from '@/components/ListImportModal';
 import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
+import ProposalProfitPanel from '@/components/ProposalProfitPanel';
 import { createProposalItemNotesCache, proposalItemNotesUrl, type ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
@@ -327,7 +328,6 @@ export default function YeniTeklifPage() {
   );
   const [isLoaded, setIsLoaded] = useState(false);
   const [isPrintMode, setIsPrintMode] = useState(false);
-  const [showProfitPanel, setShowProfitPanel] = useState(false);
   const [showLineProfit, setShowLineProfit] = useState(true);
   useEffect(() => {
     try {
@@ -1348,8 +1348,6 @@ export default function YeniTeklifPage() {
   const paymentType = sharedPaymentType(payments);
   const remainingAmount = finalTotal - paidAmount;
   const totalCost = productItems.reduce((sum, i) => sum + i.cost * i.quantity, 0);
-  const netProfit = discountedSubTotal - totalCost;
-  const profitMargin = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
   const sym = getCurrencySymbol(currency);
 
   const convertCurrency = (amount: number) => {
@@ -3796,28 +3794,14 @@ export default function YeniTeklifPage() {
       {/* Totals + Profit */}
       {items.length > 0 && (
         <div className="flex flex-col lg:flex-row gap-6 justify-end items-start">
-          {/* Profit Box */}
-          <div className="bg-orange-50 border border-orange-200 rounded-xl w-full lg:w-auto lg:min-w-[280px] shadow-sm overflow-hidden self-start">
-            <button
-              type="button"
-              onClick={() => setShowProfitPanel((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-orange-100/70 transition"
-            >
-              <span className="text-sm font-bold text-orange-800">Kâr Analizi</span>
-              <ChevronDown className={`w-4 h-4 text-orange-700 shrink-0 transition-transform ${showProfitPanel ? 'rotate-180' : ''}`} />
-            </button>
-            {showProfitPanel && (
-              <div className="px-5 pb-5 space-y-2 text-sm border-t border-orange-200">
-                <div className="flex justify-between pt-3"><span className="text-gray-600">Satış Toplamı:</span><span className="font-semibold">{formatCurrency(viewDiscounted, sym)}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">Maliyet:</span><span className="font-semibold">{formatCurrency(convertCurrency(totalCost), sym)}</span></div>
-                <div className="border-t border-orange-200 pt-2 flex justify-between bg-orange-100 p-2 rounded">
-                  <span className="font-bold text-orange-900">Net Kâr:</span>
-                  <span className={`font-bold text-lg ${netProfit > 0 ? 'text-green-700' : 'text-red-700'}`}>{formatCurrency(convertCurrency(netProfit), sym)}</span>
-                </div>
-                <div className="flex justify-between"><span className="text-gray-500 text-xs">Kâr:</span><span className={`font-bold text-sm ${profitMargin >= 20 ? 'text-green-600' : 'text-orange-600'}`}>%{profitMargin.toFixed(1)}</span></div>
-              </div>
-            )}
-          </div>
+          <ProposalProfitPanel
+            sales={viewDiscounted}
+            productCost={totalCost}
+            symbol={sym}
+            rate={rateToTry(currency, fxRates)}
+            expenses={projectTerms.internal_expenses ?? []}
+            onChange={(internal_expenses) => setProjectTerms(current => ({ ...current, internal_expenses }))}
+          />
 
           {/* Totals Box */}
           <div className="w-full max-w-sm space-y-3">

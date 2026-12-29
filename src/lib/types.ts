@@ -73,6 +73,12 @@ export interface ProposalPayment {
   type?: PaymentType | '';
 }
 
+export interface ProposalExpense {
+  id: string;
+  label: string;
+  amount_try: number;
+}
+
 export interface ProposalAttachment {
   id: string;
   title: string;
@@ -99,6 +105,7 @@ export interface ProposalProjectTerms {
   installation?: ProposalServiceCoverage;
   shipping?: ProposalServiceCoverage;
   setup?: ProposalServiceCoverage;
+  internal_expenses?: ProposalExpense[];
   job_tracked?: boolean;
   job_ledger?: JobLedgerEntry[];
 }

@@ -1,4 +1,4 @@
-import type { JobLedgerEntry, ProposalProjectTerms } from './types';
+import type { JobLedgerEntry, ProposalExpense, ProposalProjectTerms } from './types';
 
 export const PROPOSAL_SERVICES = [
   { key: 'installation', label: 'Montaj' },
@@ -44,10 +44,25 @@ export function readProposalProjectTerms(value: unknown): ProposalProjectTerms |
     const coverage = raw[key];
     if (coverage === 'included' || coverage === 'excluded') terms[key] = coverage;
   }
+  // Açıkça boşaltılmış listeyi koru. Aksi halde eşitlemede eski yerel giderler geri gelebilir.
+  if (Array.isArray(raw.internal_expenses)) terms.internal_expenses = readInternalExpenses(raw.internal_expenses);
   if (raw.job_tracked === true) terms.job_tracked = true;
   const ledger = readJobLedger(raw.job_ledger);
   if (ledger.length) terms.job_ledger = ledger;
   return Object.keys(terms).length ? terms : undefined;
+}
+
+function readInternalExpenses(value: unknown[]): ProposalExpense[] {
+  const expenses: ProposalExpense[] = [];
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const { id, label: name, amount_try: amount } = row as Partial<ProposalExpense>;
+    if (!id || typeof id !== 'string' || typeof amount !== 'number') continue;
+    const label = typeof name === 'string' ? name.trim().slice(0, 120) : '';
+    if (!Number.isFinite(amount) || amount < 0 || (!label && !amount)) continue;
+    expenses.push({ id, label, amount_try: amount });
+  }
+  return expenses;
 }
 
 function readJobLedger(value: unknown): JobLedgerEntry[] {
