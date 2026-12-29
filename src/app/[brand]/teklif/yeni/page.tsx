@@ -216,6 +216,12 @@ async function searchWebsiteCatalog(
   }).catch(() => { /* Arama sonuçları stok kodu isteğinden bağımsız kalır. */ });
 }
 
+function editorProjectTerms(proposal: Proposal): ProposalProjectTerms {
+  const terms = readProposalProjectTerms(proposal.project_terms) ?? {};
+  // Eski tekliflerde fiyat görünürlüğü yalnızca üst alanda saklanıyordu.
+  return { ...terms, hide_prices: terms.hide_prices ?? !!proposal.global_hide_prices };
+}
+
 export default function YeniTeklifPage() {
   const params = useParams();
   const router = useRouter();
@@ -290,11 +296,13 @@ export default function YeniTeklifPage() {
   const catalogThumb = Math.round((isMutproLook ? 158 : 144) * 1.1);
   const brandCustomers = customers.filter((c) => c.brand_id === brandId);
 
-  const [proposalTitle, setProposalTitle] = useState('FİYAT TEKLİFİ');
   const [proposalNo, setProposalNo] = useState(generateProposalNo(brandId));
   const [proposalDate, setProposalDate] = useState(getTodayDate());
   const [projectName, setProjectName] = useState('');
   const [projectTerms, setProjectTerms] = useState<ProposalProjectTerms>({});
+  const proposalTitle = projectTerms.document_type === 'proforma' ? 'PROFORMA FATURA' : 'FİYAT TEKLİFİ';
+  const isCompactMode = projectTerms.compact_mode ?? false;
+  const globalHidePrices = projectTerms.hide_prices ?? false;
   const validityDate = projectTerms.validity_date || trDateToIso(shiftTrDate(proposalDate, 3));
   const automaticConditions = proposalConditionLines(projectTerms, trDateToIso(proposalDate), validityDate);
   const [customerName, setCustomerName] = useState('');
@@ -312,7 +320,6 @@ export default function YeniTeklifPage() {
   const [roundTarget, setRoundTarget] = useState('');
   const [payments, setPayments] = useState<ProposalPayment[]>([]);
   const [showVAT, setShowVAT] = useState(true);
-  const [globalHidePrices, setGlobalHidePrices] = useState(false);
   const [preparedBy, setPreparedBy] = useState('');
   const [preparedByCustom, setPreparedByCustom] = useState(false);
   const preparedByAutoFilled = useRef(false);
@@ -341,7 +348,6 @@ export default function YeniTeklifPage() {
       return next;
     });
   };
-  const [isCompactMode, setIsCompactMode] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'katalog'>('liste');
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [productSearch, setProductSearch] = useState('');
@@ -491,7 +497,7 @@ export default function YeniTeklifPage() {
       setProposalNo(editingProposal.proposal_no || '');
       setProposalDate(editingProposal.proposal_date || '');
       setProjectName(editingProposal.project_name || '');
-      setProjectTerms(readProposalProjectTerms(editingProposal.project_terms) ?? {});
+      setProjectTerms(editorProjectTerms(editingProposal));
       setCustomerName(typeof editingProposal.customer_name === 'string' ? editingProposal.customer_name : '');
       setCustomerPhone(editingProposal.customer_phone || '');
       setCustomerCity(editingProposal.customer_city || '');
@@ -524,7 +530,6 @@ export default function YeniTeklifPage() {
         setDiscountMode('amount');
         setDiscountValue(Number(editingProposal.discount_value) || 0);
       }
-      setGlobalHidePrices(!!editingProposal.global_hide_prices);
       setShowVAT(editingProposal.include_vat ?? true);
       setConditions(removePresetValidityCondition(typeof editingProposal.conditions === 'string' ? editingProposal.conditions : ''));
       setPayments(readProposalPayments(editingProposal));
@@ -1040,7 +1045,7 @@ export default function YeniTeklifPage() {
 
   const applyProposalContent = useCallback((p: Proposal) => {
     setProjectName(p.project_name || '');
-    setProjectTerms({ ...readProposalProjectTerms(p.project_terms), validity_date: undefined });
+    setProjectTerms({ ...editorProjectTerms(p), validity_date: undefined });
     setItems(cloneProposalItems(p.items));
     setCurrency(p.currency || 'TRY');
     if (p.discount_type === 'percent' && (p.discount_percent ?? 0) > 0) {
@@ -1050,7 +1055,6 @@ export default function YeniTeklifPage() {
       setDiscountMode('amount');
       setDiscountValue(p.discount_value || 0);
     }
-    setGlobalHidePrices(!!p.global_hide_prices);
     setShowVAT(p.include_vat ?? true);
     if (p.conditions) setConditions(removePresetValidityCondition(p.conditions));
     setPayments(readProposalPayments(p));
@@ -2366,7 +2370,10 @@ export default function YeniTeklifPage() {
               >
                 {viewMode === 'liste' ? <><List className="w-3.5 h-3.5" /> Liste</> : <><LayoutGrid className="w-3.5 h-3.5" /> Katalog</>}
               </button>
-              <select value={proposalTitle} onChange={(e) => setProposalTitle(e.target.value)} className="h-8 px-2 rounded-lg text-xs font-bold border border-gray-300 bg-white text-gray-700">
+              <select value={proposalTitle} onChange={(e) => {
+                const document_type = e.target.value === 'PROFORMA FATURA' ? 'proforma' : 'quote';
+                setProjectTerms(current => ({ ...current, document_type }));
+              }} className="h-8 px-2 rounded-lg text-xs font-bold border border-gray-300 bg-white text-gray-700">
                 <option value="FİYAT TEKLİFİ">Fiyat Teklifi</option>
                 <option value="PROFORMA FATURA">Proforma Fatura</option>
               </select>
@@ -3158,11 +3165,17 @@ export default function YeniTeklifPage() {
             </select>
           </div>
           <label className="flex items-center gap-2 h-9 cursor-pointer">
-            <input type="checkbox" checked={isCompactMode} onChange={(e) => setIsCompactMode(e.target.checked)} className="accent-blue-600" />
+            <input type="checkbox" checked={isCompactMode} onChange={(e) => {
+              const checked = e.target.checked;
+              setProjectTerms(current => ({ ...current, compact_mode: checked }));
+            }} className="accent-blue-600" />
             <span className="text-xs font-bold text-gray-500">Kompakt Görünüm</span>
           </label>
           <label className="flex items-center gap-2 h-9 cursor-pointer">
-            <input type="checkbox" checked={globalHidePrices} onChange={(e) => setGlobalHidePrices(e.target.checked)} className="accent-orange-600" />
+            <input type="checkbox" checked={globalHidePrices} onChange={(e) => {
+              const checked = e.target.checked;
+              setProjectTerms(current => ({ ...current, hide_prices: checked }));
+            }} className="accent-orange-600" />
             <span className="text-xs font-bold text-orange-600">Fiyatları Gizle</span>
           </label>
         </div>

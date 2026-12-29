@@ -100,6 +100,9 @@ export interface JobLedgerEntry {
 }
 
 export interface ProposalProjectTerms {
+  document_type?: 'quote' | 'proforma';
+  compact_mode?: boolean;
+  hide_prices?: boolean;
   delivery_time?: string;
   validity_date?: string;
   installation?: ProposalServiceCoverage;

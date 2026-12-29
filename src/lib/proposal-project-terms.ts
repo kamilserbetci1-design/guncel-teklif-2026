@@ -31,6 +31,9 @@ export function readProposalProjectTerms(value: unknown): ProposalProjectTerms |
 
   const raw = value as Record<string, unknown>;
   const terms: ProposalProjectTerms = {};
+  if (raw.document_type === 'quote' || raw.document_type === 'proforma') terms.document_type = raw.document_type;
+  if (typeof raw.compact_mode === 'boolean') terms.compact_mode = raw.compact_mode;
+  if (typeof raw.hide_prices === 'boolean') terms.hide_prices = raw.hide_prices;
   if (typeof raw.delivery_time === 'string') {
     terms.delivery_time = raw.delivery_time.trim().slice(0, DELIVERY_TIME_LIMIT);
   }
