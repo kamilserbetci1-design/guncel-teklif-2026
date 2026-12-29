@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/helpers';
 import type { ProposalExpense } from '@/lib/types';
 
@@ -15,6 +15,7 @@ interface Props {
 // Birim fiyatlar gibi giderleri de TL sakla, teklifte seçilen para biriminde göster.
 export default function ProposalProfitPanel({ sales, productCost, symbol, rate, expenses, onChange }: Props) {
   const [open, setOpen] = useState(false);
+  const [activeRow, setActiveRow] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const toCents = (amountTry: number) => rate > 0 ? Math.round(amountTry * 100 / rate) : 0;
   const expenseCents = expenses.reduce((sum, row) => sum + toCents(row.amount_try), 0);
@@ -26,6 +27,12 @@ export default function ProposalProfitPanel({ sales, productCost, symbol, rate, 
 
   const update = (id: string, patch: Partial<ProposalExpense>) => {
     onChange(expenses.map(row => row.id === id ? { ...row, ...patch } : row));
+  };
+
+  const addExpense = () => {
+    const id = crypto.randomUUID();
+    setActiveRow(id);
+    onChange([...expenses, { id, label: '', amount_try: 0 }]);
   };
 
   const editAmount = (id: string, text: string) => {
@@ -52,30 +59,59 @@ export default function ProposalProfitPanel({ sales, productCost, symbol, rate, 
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-orange-900">Ek Giderler</span>
               <button type="button" disabled={rate <= 0}
-                onClick={() => onChange([...expenses, { id: crypto.randomUUID(), label: '', amount_try: 0 }])}
+                onClick={addExpense}
                 className="inline-flex items-center gap-1 text-xs font-bold text-orange-800 hover:underline disabled:opacity-50">
                 <Plus size={14} aria-hidden="true" /> Gider ekle
               </button>
             </div>
             {expenses.map((row, index) => {
               const amount = toCents(row.amount_try) / 100;
+              const complete = !!row.label.trim() && row.amount_try > 0;
+              const editable = activeRow === row.id || !complete;
               return (
-                <div key={row.id} className="flex items-center gap-1.5">
-                  <input type="text" aria-label={`${index + 1}. gider adı`} maxLength={120}
-                    placeholder={index === 0 ? 'Kargo' : index === 1 ? 'Banka kesintisi' : 'Gider adı'}
-                    value={row.label} onChange={e => update(row.id, { label: e.target.value })}
-                    className="h-9 w-0 flex-1 rounded-md border border-orange-200 bg-white px-2 text-gray-900 outline-none focus:border-orange-500" />
-                  <label className="flex h-9 w-[42%] items-center gap-1 rounded-md border border-orange-200 bg-white px-2 focus-within:border-orange-500">
-                    <span className="text-xs text-gray-500">{symbol}</span>
-                    <input type="text" inputMode="decimal" placeholder="0,00" disabled={rate <= 0}
-                      aria-label={`${index + 1}. gider tutarı (${symbol})`}
-                      value={editing?.id === row.id ? editing.text : amount ? amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : ''}
-                      onFocus={e => e.currentTarget.select()}
-                      onChange={e => editAmount(row.id, e.target.value)}
-                      onBlur={() => setEditing(null)}
-                      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                      className="min-w-0 flex-1 bg-transparent text-right font-semibold text-gray-900 outline-none" />
-                  </label>
+                <div key={row.id} className="flex items-center gap-1"
+                  onBlur={e => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setActiveRow(null);
+                  }}>
+                  {editable ? (
+                    <>
+                      <input type="text" autoFocus={activeRow === row.id}
+                        onFocus={() => setActiveRow(row.id)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.focus();
+                          }
+                        }} aria-label={`${index + 1}. gider adı`} maxLength={120}
+                        placeholder={index === 0 ? 'Kargo' : index === 1 ? 'Banka kesintisi' : 'Gider adı'}
+                        value={row.label} onChange={e => update(row.id, { label: e.target.value })}
+                        className="h-9 w-0 min-w-0 flex-1 rounded-md border border-orange-200 bg-white px-2 text-gray-900 outline-none focus:border-orange-500" />
+                      <label className="flex h-9 w-[40%] items-center gap-1 rounded-md border border-orange-200 bg-white px-2 focus-within:border-orange-500">
+                      <span className="text-xs text-gray-500">{symbol}</span>
+                      <input type="text" inputMode="decimal" placeholder="0,00" disabled={rate <= 0}
+                          aria-label={`${index + 1}. gider tutarı (${symbol})`}
+                          value={editing?.id === row.id ? editing.text : amount ? amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) : ''}
+                          onFocus={e => { setActiveRow(row.id); e.currentTarget.select(); }}
+                          onChange={e => editAmount(row.id, e.target.value)}
+                          onBlur={() => setEditing(null)}
+                          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                          className="min-w-0 flex-1 bg-transparent text-right font-semibold text-gray-900 outline-none" />
+                      </label>
+                      <button type="button" aria-label={`${index + 1}. gideri onayla`} title="Onayla" disabled={!complete}
+                        onClick={() => setActiveRow(null)}
+                        className="rounded p-1 text-emerald-700 hover:bg-emerald-50 disabled:opacity-30">
+                        <Check size={15} />
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setActiveRow(row.id)}
+                      aria-label={`${index + 1}. gideri düzenle: ${row.label}`} title="Gideri düzenle"
+                      className="group flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left text-gray-700 hover:bg-orange-100/80">
+                      <span className="min-w-0 flex-1 break-words">{row.label}</span>
+                      <b className="shrink-0 text-gray-900">{money(toCents(row.amount_try))}</b>
+                      <Pencil size={13} className="mx-1 shrink-0 text-gray-400 group-hover:text-orange-700" />
+                    </button>
+                  )}
                   <button type="button" aria-label={`${index + 1}. gideri sil`} title="Gideri sil"
                     onClick={() => onChange(expenses.filter(item => item.id !== row.id))}
                     className="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600">
