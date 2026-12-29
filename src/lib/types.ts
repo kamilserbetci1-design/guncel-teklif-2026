@@ -103,6 +103,11 @@ export interface ProposalProjectTerms {
   document_type?: 'quote' | 'proforma';
   compact_mode?: boolean;
   hide_prices?: boolean;
+  show_installment?: boolean;
+  installment_count?: number;
+  show_iban?: boolean;
+  selected_iban?: number;
+  show_stamp?: boolean;
   delivery_time?: string;
   validity_date?: string;
   installation?: ProposalServiceCoverage;

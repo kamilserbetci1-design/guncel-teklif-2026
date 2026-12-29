@@ -219,7 +219,11 @@ async function searchWebsiteCatalog(
 function editorProjectTerms(proposal: Proposal): ProposalProjectTerms {
   const terms = readProposalProjectTerms(proposal.project_terms) ?? {};
   // Eski tekliflerde fiyat görünürlüğü yalnızca üst alanda saklanıyordu.
-  return { ...terms, hide_prices: terms.hide_prices ?? !!proposal.global_hide_prices };
+  return {
+    ...terms,
+    hide_prices: terms.hide_prices ?? !!proposal.global_hide_prices,
+    show_stamp: terms.show_stamp ?? !!proposal.show_stamp,
+  };
 }
 
 export default function YeniTeklifPage() {
@@ -303,6 +307,11 @@ export default function YeniTeklifPage() {
   const proposalTitle = projectTerms.document_type === 'proforma' ? 'PROFORMA FATURA' : 'FİYAT TEKLİFİ';
   const isCompactMode = projectTerms.compact_mode ?? false;
   const globalHidePrices = projectTerms.hide_prices ?? false;
+  const showInstallment = projectTerms.show_installment ?? false;
+  const installment = showInstallment ? (projectTerms.installment_count ?? 0) : 0;
+  const showIban = projectTerms.show_iban ?? false;
+  const selectedIban = projectTerms.selected_iban ?? 0;
+  const showStamp = projectTerms.show_stamp ?? false;
   const validityDate = projectTerms.validity_date || trDateToIso(shiftTrDate(proposalDate, 3));
   const automaticConditions = proposalConditionLines(projectTerms, trDateToIso(proposalDate), validityDate);
   const [customerName, setCustomerName] = useState('');
@@ -325,11 +334,6 @@ export default function YeniTeklifPage() {
   const preparedByAutoFilled = useRef(false);
   const [customHeaderName, setCustomHeaderName] = useState('');
   const [customHeaderLogo, setCustomHeaderLogo] = useState('');
-  const [showIban, setShowIban] = useState(false);
-  const [showStamp, setShowStamp] = useState(false);
-  const [selectedIban, setSelectedIban] = useState<number>(0); // 0=hepsi, 1=kurumsal(güçlü reklam), 2=bireysel(buse), 3=kurumsal(güçlü inoks)
-  const [installment, setInstallment] = useState<number>(0); // 0=taksit yok, 2-12=taksit sayısı
-  const [showInstallment, setShowInstallment] = useState(false);
   const [conditions, setConditions] = useState(
     `<ul><li>Stok durumuna göre tarafınıza bilgilendirilmektedir.</li><li>Fiyatlarımıza KDV hariçtir (Listede hariç gösterilir, toplamda eklenir).</li></ul>`
   );
@@ -535,7 +539,6 @@ export default function YeniTeklifPage() {
       setPayments(readProposalPayments(editingProposal));
       if (editingProposal.custom_header_name) setCustomHeaderName(editingProposal.custom_header_name);
       if (editingProposal.custom_header_logo) setCustomHeaderLogo(editingProposal.custom_header_logo);
-      setShowStamp(!!editingProposal.show_stamp);
 
       let locked = lockedRatesFromProposal(editingProposal, { usd: 0, eur: 0, gbp: 0 });
       const needsDateRate =
@@ -1065,7 +1068,6 @@ export default function YeniTeklifPage() {
       if (p.custom_header_name) setCustomHeaderName(p.custom_header_name);
       if (p.custom_header_logo) setCustomHeaderLogo(p.custom_header_logo);
     }
-    setShowStamp(!!p.show_stamp);
   }, [isBlankBrand]);
 
   const selectCustomer = (c: Customer, loadQuote = true) => {
@@ -4001,14 +4003,19 @@ export default function YeniTeklifPage() {
         {quoteTool === 'taksit' && (
           <div className="mt-3 pt-3 border-t border-gray-100">
             <label className="inline-flex items-center gap-2 mb-3">
-              <input type="checkbox" checked={showInstallment} onChange={(e) => { setShowInstallment(e.target.checked); if (!e.target.checked) setInstallment(0); }} className="accent-blue-600" />
+              <input type="checkbox" checked={showInstallment} onChange={(e) => {
+                const checked = e.target.checked;
+                setProjectTerms(current => ({
+                  ...current, show_installment: checked, installment_count: checked ? current.installment_count : 0,
+                }));
+              }} className="accent-blue-600" />
               <span className="text-xs font-bold text-gray-500">Teklifte Göster</span>
             </label>
             {showInstallment && (
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => setInstallment(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Peşin</button>
+                <button onClick={() => setProjectTerms(current => ({ ...current, installment_count: 0 }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Peşin</button>
                 {[2,3,4,5,6,7,8,9,10,11,12].map(n => (
-                  <button key={n} onClick={() => setInstallment(n)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === n ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+                  <button key={n} onClick={() => setProjectTerms(current => ({ ...current, installment_count: n }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${installment === n ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
                     {n} Taksit <span className="text-[10px] opacity-75">(%{n*3})</span>
                   </button>
                 ))}
@@ -4020,15 +4027,18 @@ export default function YeniTeklifPage() {
         {quoteTool === 'iban' && (
           <div className="mt-3 pt-3 border-t border-gray-100">
             <label className="inline-flex items-center gap-2 mb-3">
-              <input type="checkbox" checked={showIban} onChange={(e) => setShowIban(e.target.checked)} className="accent-blue-600" />
+              <input type="checkbox" checked={showIban} onChange={(e) => {
+                const checked = e.target.checked;
+                setProjectTerms(current => ({ ...current, show_iban: checked }));
+              }} className="accent-blue-600" />
               <span className="text-xs font-bold text-gray-500">Teklifte Göster</span>
             </label>
             {showIban && (
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => setSelectedIban(0)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Tümü</button>
-                <button onClick={() => setSelectedIban(1)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 1 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü Reklam)</button>
-                <button onClick={() => setSelectedIban(2)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 2 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Bireysel (Buse Turancı)</button>
-                <button onClick={() => setSelectedIban(3)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 3 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü İnoks)</button>
+                <button onClick={() => setProjectTerms(current => ({ ...current, selected_iban: 0 }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Tümü</button>
+                <button onClick={() => setProjectTerms(current => ({ ...current, selected_iban: 1 }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 1 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü Reklam)</button>
+                <button onClick={() => setProjectTerms(current => ({ ...current, selected_iban: 2 }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 2 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Bireysel (Buse Turancı)</button>
+                <button onClick={() => setProjectTerms(current => ({ ...current, selected_iban: 3 }))} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${selectedIban === 3 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>Kurumsal (Güçlü İnoks)</button>
               </div>
             )}
           </div>
@@ -4038,7 +4048,7 @@ export default function YeniTeklifPage() {
           <div className="mt-3 pt-3 border-t border-gray-100">
             <button
               type="button"
-              onClick={() => setShowStamp((v) => !v)}
+              onClick={() => setProjectTerms(current => ({ ...current, show_stamp: !current.show_stamp }))}
               className={`h-9 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${showStamp ? 'bg-indigo-700 text-white' : 'border border-gray-300 text-gray-600 hover:bg-gray-50'}`}
             >
               <PenLine className="w-3.5 h-3.5" />
