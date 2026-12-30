@@ -20,6 +20,7 @@ import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
 import ProposalProfitPanel from '@/components/ProposalProfitPanel';
+import { useProposalRowUndo } from '@/components/useProposalRowUndo';
 import { createProposalItemNotesCache, proposalItemNotesUrl, type ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
   Plus, Trash2, Copy, GripVertical, Eye, EyeOff, Truck, Save, FileDown,
@@ -319,6 +320,7 @@ export default function YeniTeklifPage() {
   const [customerCity, setCustomerCity] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [items, setItems] = useState<ProposalItem[]>([]);
+  const { removeItem, clearUndo, notice } = useProposalRowUndo(items, setItems);
   const [attachments, setAttachments] = useState<ProposalAttachment[]>([]);
   const [attachmentsBusy, setAttachmentsBusy] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
@@ -483,7 +485,8 @@ export default function YeniTeklifPage() {
     setAttachments([]);
     setAttachmentError('');
     setProjectTerms({});
-  }, [editId]);
+    clearUndo();
+  }, [editId, clearUndo]);
 
   useEffect(() => {
     const editingProposal = initialEditingProposal;
@@ -510,6 +513,7 @@ export default function YeniTeklifPage() {
       setAttachments(editingProposal.attachments ?? []);
       const rawItems = Array.isArray(editingProposal.items) ? editingProposal.items : [];
       const quoteCur = normalizeCurrency(editingProposal.currency || 'TRY');
+      clearUndo();
       setItems(rawItems.filter(Boolean).map((item) => {
         const price = Number(item.price) || 0;
         return {
@@ -575,7 +579,7 @@ export default function YeniTeklifPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [initialEditingProposal, isLoaded, items.length, updateProposal]);
+  }, [initialEditingProposal, isLoaded, items.length, updateProposal, clearUndo]);
 
   useEffect(() => {
     if (brandId !== 'markasiz' || editingProposal) return;
@@ -700,8 +704,6 @@ export default function YeniTeklifPage() {
       })
     );
   };
-
-  const removeItem = (id: string) => setItems((prev) => prev.filter((i) => i.id !== id));
 
   const addSectionDivider = () => {
     const section: ProposalItem = {
@@ -1049,6 +1051,7 @@ export default function YeniTeklifPage() {
   const applyProposalContent = useCallback((p: Proposal) => {
     setProjectName(p.project_name || '');
     setProjectTerms({ ...editorProjectTerms(p), validity_date: undefined });
+    clearUndo();
     setItems(cloneProposalItems(p.items));
     setCurrency(p.currency || 'TRY');
     if (p.discount_type === 'percent' && (p.discount_percent ?? 0) > 0) {
@@ -1068,7 +1071,7 @@ export default function YeniTeklifPage() {
       if (p.custom_header_name) setCustomHeaderName(p.custom_header_name);
       if (p.custom_header_logo) setCustomHeaderLogo(p.custom_header_logo);
     }
-  }, [isBlankBrand]);
+  }, [isBlankBrand, clearUndo]);
 
   const selectCustomer = (c: Customer, loadQuote = true) => {
     setCustomerName(c.name);
@@ -2852,6 +2855,7 @@ export default function YeniTeklifPage() {
   // Edit Mode
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
+      {notice}
       {/* Top bar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
