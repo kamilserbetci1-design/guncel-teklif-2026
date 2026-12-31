@@ -21,6 +21,7 @@ import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
 import ProposalProfitPanel from '@/components/ProposalProfitPanel';
 import { DraftOwner, useProposalDraft } from '@/components/ProposalDraft';
+import { addProposalPages } from '@/lib/proposal-pdf-pages';
 import { useProposalRowUndo } from '@/components/useProposalRowUndo';
 import { createProposalItemNotesCache, proposalItemNotesUrl, type ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
@@ -1815,22 +1816,12 @@ function ProposalEditor() {
     if (!isFormValid) return alert('PDF oluşturmak için "Teklifi Hazırlayan" alanı zorunludur!');
     rememberPreparedBy(preparedBy);
     const source = printRef.current;
-    const pushed: HTMLElement[] = [];
-    const spacers: HTMLElement[] = [];
     const y = window.scrollY;
-    const savedWidth = source.style.width;
-    const savedMaxWidth = source.style.maxWidth;
-    const savedMinWidth = source.style.minWidth;
     try {
       const html2canvas = (await import('html2canvas')).default;
       const { jsPDF } = await import('jspdf');
       window.scrollTo(0, 0);
-      const width = source.offsetWidth;
-      const height = source.scrollHeight;
-      const marginX = 7;
-      const marginTop = 7;
-      const innerW = 196;
-      const pageCssHeight = width * ((297 - marginTop * 2) / innerW);
+      await document.fonts.ready;
       source.querySelectorAll<HTMLImageElement>('img[data-pdf-photo]').forEach((img) => {
         const box = Number(img.getAttribute('data-pdf-photo')) || 0;
         const nw = img.naturalWidth;
@@ -1840,66 +1831,6 @@ function ProposalEditor() {
         img.setAttribute('data-pdf-fitw', String(Math.max(1, Math.round(nw * fit))));
         img.setAttribute('data-pdf-fith', String(Math.max(1, Math.round(nh * fit))));
       });
-      const pushClearOfPageEnd = () => {
-        const blocks = Array.from(source.querySelectorAll<HTMLElement>('.pdf-row, .print-keep')).filter(
-          (node) => !node.parentElement?.closest('.pdf-row, .print-keep')
-        );
-        const gap = 8;
-        blocks.forEach((node) => {
-          const rootTop = source.getBoundingClientRect().top;
-          const parts = node.tagName === 'TR'
-            ? Array.from(node.children).filter((el): el is HTMLElement => el instanceof HTMLElement)
-            : [node];
-          const rects = parts.map((el) => el.getBoundingClientRect());
-          const top = Math.min(...rects.map((rect) => rect.top)) - rootTop;
-          const bottom = Math.max(...rects.map((rect) => rect.bottom)) - rootTop;
-          const height = bottom - top;
-          if (height <= 0 || height >= pageCssHeight - gap) return;
-          const pageStart = Math.floor(top / pageCssHeight) * pageCssHeight;
-          const pageEnd = pageStart + pageCssHeight;
-          if (top + height <= pageEnd - gap || top <= pageStart + 4) return;
-          const shift = pageEnd - top + 1;
-          if (node.tagName === 'TR' && node.parentElement) {
-            const existing = node.previousElementSibling instanceof HTMLTableRowElement && node.previousElementSibling.classList.contains('pdf-page-gap')
-              ? node.previousElementSibling
-              : null;
-            const table = node.closest('table') as HTMLElement | null;
-            const extraSpacing = !existing && table?.style.borderCollapse === 'separate' ? 10 : 0;
-            const add = Math.max(1, Math.ceil(shift - extraSpacing));
-            let row = existing;
-            if (!row) {
-              row = document.createElement('tr');
-              row.className = 'pdf-page-gap';
-              const cell = document.createElement('td');
-              const span = Array.from(node.children).reduce((sum, child) => sum + ((child as HTMLTableCellElement).colSpan || 1), 0);
-              cell.colSpan = Math.max(1, span);
-              cell.style.padding = '0';
-              cell.style.border = 'none';
-              cell.style.background = 'transparent';
-              cell.style.lineHeight = '0';
-              cell.style.fontSize = '0';
-              row.appendChild(cell);
-              node.parentElement.insertBefore(row, node);
-              spacers.push(row);
-            }
-            const cell = row.querySelector('td');
-            const already = Number(row.dataset.pdfPush || 0);
-            const next = already + add;
-            row.dataset.pdfPush = String(next);
-            if (cell) cell.style.height = `${next}px`;
-            return;
-          }
-          const current = parseFloat(node.style.marginTop || '0') || 0;
-          const already = Number(node.dataset.pdfPush || 0);
-          node.dataset.pdfPush = String(already + shift);
-          node.style.marginTop = `${current + shift}px`;
-          if (!pushed.includes(node)) pushed.push(node);
-        });
-      };
-      pushClearOfPageEnd();
-      pushClearOfPageEnd();
-      pushClearOfPageEnd();
-      const captureHeight = source.scrollHeight + 24;
       const headRow = source.querySelector('table.pdf-list-head tr');
       if (headRow) {
         const widths = Array.from(headRow.children).map((cell) => Math.round((cell as HTMLElement).getBoundingClientRect().width));
@@ -1914,31 +1845,17 @@ function ProposalEditor() {
           });
         });
       }
-      const canvas = await html2canvas(source, {
-        scale: 3,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        scrollX: 0,
-        scrollY: 0,
-        windowWidth: Math.max(document.documentElement.clientWidth, width),
-        windowHeight: Math.max(document.documentElement.clientHeight, captureHeight),
-        width,
-        height: captureHeight,
-        onclone: (doc: Document) => {
-          const el = doc.querySelector('.page-container') as HTMLElement | null;
-          if (!el) return;
-          el.style.boxShadow = 'none';
-          el.style.borderRadius = '0';
-          el.style.margin = '0';
-          el.style.width = `${width}px`;
-          el.style.minWidth = `${width}px`;
-          el.style.maxWidth = `${width}px`;
-          el.style.overflow = 'visible';
-          doc.querySelectorAll<HTMLElement>('table.print-keep').forEach((table) => {
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+      const marginX = 7;
+      const marginTop = 7;
+      const innerW = 196;
+      await addProposalPages(pdf, html2canvas, source, {
+        marginX, marginTop, scale: 3, quality: 0.92,
+        prepare: (_doc, el) => {
+          el.querySelectorAll<HTMLElement>('table.print-keep').forEach((table) => {
             table.style.overflow = 'visible';
           });
-          doc.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((bar) => {
+          el.querySelectorAll<HTMLElement>('[data-mut-footer-stripe]').forEach((bar) => {
             bar.style.display = 'block';
             bar.style.width = '100%';
             bar.style.height = '8px';
@@ -1951,7 +1868,7 @@ function ProposalEditor() {
             box.style.backgroundImage = 'none';
             box.style.backgroundColor = '#fdfaf7';
           });
-          doc.querySelectorAll('img').forEach((img) => {
+          el.querySelectorAll('img').forEach((img) => {
             const node = img as HTMLImageElement;
             node.style.breakInside = 'auto';
             node.style.pageBreakInside = 'auto';
@@ -2000,7 +1917,7 @@ function ProposalEditor() {
             }
           });
           const liveStripes = Array.from(source.querySelectorAll<HTMLElement>('[data-row-stripe]'));
-          doc.querySelectorAll<HTMLElement>('[data-row-stripe]').forEach((stripe, i) => {
+          el.querySelectorAll<HTMLElement>('[data-row-stripe]').forEach((stripe, i) => {
             const h = liveStripes[i]?.parentElement?.offsetHeight || stripe.parentElement?.offsetHeight || 0;
             if (!h) return;
             stripe.style.top = '0px';
@@ -2011,7 +1928,7 @@ function ProposalEditor() {
             stripe.style.zIndex = '2';
             stripe.style.backgroundColor = '#f97316';
           });
-          doc.querySelectorAll<HTMLTableElement>('table.pdf-list').forEach((table) => {
+          el.querySelectorAll<HTMLTableElement>('table.pdf-list').forEach((table) => {
             const tableW = table.getAttribute('data-pdf-table-w');
             table.style.tableLayout = 'fixed';
             if (table.style.borderCollapse !== 'separate') table.style.borderCollapse = 'collapse';
@@ -2020,7 +1937,7 @@ function ProposalEditor() {
               table.style.maxWidth = `${tableW}px`;
             }
           });
-          doc.querySelectorAll<HTMLElement>('[data-pdf-w]').forEach((cell) => {
+          el.querySelectorAll<HTMLElement>('[data-pdf-w]').forEach((cell) => {
             const w = cell.getAttribute('data-pdf-w');
             if (!w) return;
             cell.style.boxSizing = 'border-box';
@@ -2028,12 +1945,12 @@ function ProposalEditor() {
             cell.style.maxWidth = `${w}px`;
             if (!cell.style.verticalAlign) cell.style.verticalAlign = 'middle';
           });
-          doc.querySelectorAll<HTMLElement>('table.pdf-list-head th').forEach((cell) => {
+          el.querySelectorAll<HTMLElement>('table.pdf-list-head th').forEach((cell) => {
             const align = cell.getAttribute('data-pdf-align');
             if (align) cell.style.textAlign = align;
           });
           const liveListRows = Array.from(source.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr'));
-          doc.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr').forEach((cloneRow, rowIndex) => {
+          el.querySelectorAll<HTMLTableRowElement>('table.pdf-list tbody tr').forEach((cloneRow, rowIndex) => {
             const liveRow = liveListRows[rowIndex];
             if (!liveRow) return;
             const liveCells = Array.from(liveRow.children) as HTMLTableCellElement[];
@@ -2055,7 +1972,7 @@ function ProposalEditor() {
               cloneCell.style.paddingBottom = `${padBottom}px`;
             });
           });
-          doc.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
+          el.querySelectorAll<HTMLTableElement>('table.pdf-catalog').forEach((table) => {
             const col = table.querySelector('col');
             const colW = col ? parseFloat(col.style.width || '0') : 0;
             table.style.tableLayout = 'fixed';
@@ -2069,66 +1986,6 @@ function ProposalEditor() {
           });
         },
       });
-      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-      const sliceH = Math.floor(pageCssHeight * (canvas.width / width));
-      const pageCanvas = document.createElement('canvas');
-      const ctx = pageCanvas.getContext('2d');
-      const srcCtx = canvas.getContext('2d');
-      if (!ctx) throw new Error('canvas');
-      pageCanvas.width = canvas.width;
-      ctx.imageSmoothingEnabled = false;
-      const paintScale = canvas.width / width;
-      const hangingRule = (startY: number) => {
-        if (!srcCtx) return 0;
-        const scan = Math.min(Math.round(paintScale * 28), canvas.height - startY);
-        if (scan < 2) return 0;
-        let pixels: Uint8ClampedArray;
-        try {
-          pixels = srcCtx.getImageData(0, startY, canvas.width, scan).data;
-        } catch {
-          return 0;
-        }
-        let ruleStart = -1;
-        let ruleEnd = -1;
-        for (let y = 0; y < scan; y++) {
-          let peach = 0;
-          let samples = 0;
-          for (let x = 0; x < canvas.width; x += 2) {
-            const i = (y * canvas.width + x) * 4;
-            const r = pixels[i];
-            const g = pixels[i + 1];
-            const b = pixels[i + 2];
-            samples++;
-            if (r > 230 && g > 165 && g < 235 && b > 120 && b < 215 && r > g && g > b) peach++;
-          }
-          if (samples && peach / samples > 0.28) {
-            if (ruleStart < 0) ruleStart = y;
-            ruleEnd = y;
-          } else if (ruleStart >= 0 && y > ruleStart + Math.max(2, Math.round(paintScale))) {
-            break;
-          }
-        }
-        if (ruleStart < 0 || ruleStart > Math.round(paintScale * 22)) return 0;
-        return ruleEnd + 1;
-      };
-      let offset = 0;
-      let page = 0;
-      while (offset < canvas.height - 1) {
-        let h = Math.min(sliceH, canvas.height - offset);
-        if (offset + h < canvas.height - 1) {
-          const hang = hangingRule(offset + h);
-          if (hang > 0) h = Math.min(canvas.height - offset, h + hang);
-        }
-        pageCanvas.height = h;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, pageCanvas.width, h);
-        ctx.drawImage(canvas, 0, offset, canvas.width, h, 0, 0, canvas.width, h);
-        if (page) pdf.addPage();
-        const pageMm = (h / canvas.width) * innerW;
-        pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, marginTop, innerW, pageMm);
-        offset += h;
-        page += 1;
-      }
 
       const attachmentPages = attachmentPagesRef.current?.querySelectorAll<HTMLElement>('.quote-attachment-page') ?? [];
       for (const section of Array.from(attachmentPages)) {
@@ -2151,17 +2008,6 @@ function ProposalEditor() {
     } catch {
       alert('PDF oluşturulurken hata oluştu.');
     } finally {
-      pushed.forEach((node) => {
-        const shift = Number(node.dataset.pdfPush || 0);
-        const current = parseFloat(node.style.marginTop || '0') || 0;
-        const next = current - shift;
-        node.style.marginTop = next > 0.5 ? `${next}px` : '';
-        delete node.dataset.pdfPush;
-      });
-      spacers.forEach((node) => node.remove());
-      source.style.width = savedWidth;
-      source.style.maxWidth = savedMaxWidth;
-      source.style.minWidth = savedMinWidth;
       window.scrollTo(0, y);
     }
   };
@@ -2594,7 +2440,7 @@ function ProposalEditor() {
                 {!globalHidePrices && <col style={{ width: '128px' }} />}
                 {!globalHidePrices && <col style={{ width: '128px' }} />}
               </colgroup>
-              <thead>
+              <thead className="pdf-row">
                 <tr>
                   <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 text-center`}>#</th>
                   {!isCompactMode && <th data-pdf-align="center" style={{ ...thStyle, textAlign: 'center' }} className={`${isMutproLook ? 'text-[12px]' : 'text-[11px] py-4'} font-extrabold px-3 text-center`}>GÖRSEL</th>}
@@ -2609,7 +2455,7 @@ function ProposalEditor() {
                   if (item.type === 'section') {
                     const colCount = (!isCompactMode ? 1 : 0) + (!globalHidePrices ? 2 : 0) + 3;
                     return (
-                      <tr key={item.id} className="pdf-row" style={{ borderBottom: `1px solid ${isMutproLook ? mutFrame : brand.tableBorderHex}`, backgroundColor: (isMutproLook ? mutOrange : brand.tableHeaderBgHex) + '22' }}>
+                      <tr key={item.id} data-pdf-heading="" className="pdf-row" style={{ borderBottom: `1px solid ${isMutproLook ? mutFrame : brand.tableBorderHex}`, backgroundColor: (isMutproLook ? mutOrange : brand.tableHeaderBgHex) + '22' }}>
                         <td colSpan={colCount} className="py-3 px-4 text-center font-bold text-sm tracking-wide" style={{ color: '#374151' }}>{item.name.toLocaleUpperCase('tr-TR')}</td>
                       </tr>
                     );
@@ -2668,7 +2514,7 @@ function ProposalEditor() {
               {(() => { let pIdx = 0; return items.map((item) => {
                 if (item.type === 'section') {
                   return (
-                    <div key={item.id} style={{ padding: '12px 16px', backgroundColor: mutCream, borderRadius: '6px', color: mutNavy, fontWeight: 700, fontSize: '12px', letterSpacing: '0.08em', textAlign: 'center', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
+                    <div key={item.id} data-pdf-heading="" className="pdf-row" style={{ padding: '12px 16px', backgroundColor: mutCream, borderRadius: '6px', color: mutNavy, fontWeight: 700, fontSize: '12px', letterSpacing: '0.08em', textAlign: 'center', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
                   );
                 }
                 pIdx += 1;
@@ -2714,7 +2560,7 @@ function ProposalEditor() {
               {(() => { let pIdx = 0; return items.map((item) => {
                 if (item.type === 'section') {
                   return (
-                    <div key={item.id} className="py-3 px-4 text-center font-bold text-sm tracking-wide text-gray-700 border-b-2" style={{ borderColor: brand.tableBorderHex, backgroundColor: brand.tableHeaderBgHex + '22', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
+                    <div key={item.id} data-pdf-heading="" className="pdf-row py-3 px-4 text-center font-bold text-sm tracking-wide text-gray-700 border-b-2" style={{ borderColor: brand.tableBorderHex, backgroundColor: brand.tableHeaderBgHex + '22', pageBreakInside: 'avoid' }}>{item.name.toLocaleUpperCase('tr-TR')}</div>
                   );
                 }
                 pIdx += 1;
