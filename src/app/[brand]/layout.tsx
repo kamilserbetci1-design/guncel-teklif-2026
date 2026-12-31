@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftOwner } from '@/components/ProposalDraft';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { getBrand, VALID_BRAND_IDS } from '@/lib/brands';
@@ -19,6 +20,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
   const [mutproAuth, setMutproAuth] = useState<'loading' | 'ok' | 'login' | 'setup' | 'error'>(
     brandId === 'mutpro' ? 'loading' : 'ok'
   );
+  const [username, setUsername] = useState('');
   const [mutproAuthError, setMutproAuthError] = useState('');
 
   const checkMutproAuth = useCallback(async () => {
@@ -31,7 +33,10 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
         setMutproAuth('error');
         return;
       }
-      if (data.authenticated) setMutproAuth('ok');
+      if (data.authenticated) {
+        setUsername(data.username || '');
+        setMutproAuth('ok');
+      }
       else setMutproAuth(data.setupRequired ? 'setup' : 'login');
     } catch {
       setMutproAuthError('Sunucuya ulaşılamadı.');
@@ -92,7 +97,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
           <MutProLogin
             setupRequired={mutproAuth === 'setup'}
             title="MutPro Paneli"
-            onSuccess={() => setMutproAuth('ok')}
+            onSuccess={checkMutproAuth}
           />
         )}
       </div>
@@ -190,7 +195,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
           <div className="w-8 lg:w-0" />
         </header>
         <div className="p-4 lg:p-6">
-          {hasHydrated ? children : (
+          {hasHydrated ? <DraftOwner.Provider value={brandId === 'mutpro' ? username : brandId}>{children}</DraftOwner.Provider> : (
             <div className="flex items-center justify-center py-20">
               <div className="text-gray-400 text-sm animate-pulse">Veriler yükleniyor...</div>
             </div>

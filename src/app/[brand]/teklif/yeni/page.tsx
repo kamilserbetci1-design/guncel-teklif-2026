@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useContext, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useAppStore } from '@/lib/store';
 import { getBrand } from '@/lib/brands';
 import { formatCurrency, getCurrencySymbol, numberToText, generateProposalNo, getTodayDate, fetchExchangeRates, toTry, rateToTry, normalizeCurrency, lockedRatesFromProposal, fetchQuoteRates, trDateToIso, isoToTrDate, shiftTrDate } from '@/lib/helpers';
@@ -20,6 +20,7 @@ import type { ImportPick } from '@/components/ListImportModal';
 import ProposalItemPicker from '@/components/ProposalItemPicker';
 import ProposalItemNotesPanel from '@/components/ProposalItemNotesPanel';
 import ProposalProfitPanel from '@/components/ProposalProfitPanel';
+import { DraftOwner, useProposalDraft } from '@/components/ProposalDraft';
 import { useProposalRowUndo } from '@/components/useProposalRowUndo';
 import { createProposalItemNotesCache, proposalItemNotesUrl, type ProposalItemNoteCounts } from '@/lib/proposal-item-notes';
 import {
@@ -229,12 +230,21 @@ function editorProjectTerms(proposal: Proposal): ProposalProjectTerms {
 
 export default function YeniTeklifPage() {
   const params = useParams();
+  const query = useSearchParams();
+  const owner = useContext(DraftOwner);
+  const key = JSON.stringify([params.brand, owner, query.get('id'), query.get('musteri')]);
+  return <ProposalEditor key={key} />;
+}
+
+function ProposalEditor() {
+  const params = useParams();
   const router = useRouter();
   const brandId = params.brand as string;
   const brand = getBrand(brandId);
   const { products, customers, proposals, addProposal, updateProposal, addCustomer, addProduct, updateProduct, removeProduct, setProducts, rates, setRates, packages, addPackage, removePackage, setPackages, catalogLoading } = useAppStore();
   const searchParams = useSearchParams();
   const editId = searchParams.get('id');
+  const restoredDraft = useRef(false);
   const editingProposal = editId ? proposals.find(p => p.id === editId) : null;
   const fetchProposal = useAppStore((state) => state.fetchProposal);
   const hasHydrated = useAppStore((state) => state._hasHydrated);
@@ -257,19 +267,19 @@ export default function YeniTeklifPage() {
 
   // Yeni teklifte canlı kur; kayıtlı teklifte o günkü kur kilitli kalır
   useEffect(() => {
-    if (editId) return;
+    if (editId || restoredDraft.current) return;
     if (rates.eur > 0) setEurRate(rates.eur);
     if (rates.usd > 0) setUsdRate(rates.usd);
     if (rates.gbp > 0) setGbpRate(rates.gbp);
   }, [rates, editId]);
 
   useEffect(() => {
-    if (editId) return;
+    if (editId || restoredDraft.current) return;
     let cancelled = false;
     (async () => {
       try {
         const live = await fetchExchangeRates();
-        if (cancelled) return;
+        if (cancelled || restoredDraft.current) return;
         setEurRate(live.eur);
         setUsdRate(live.usd);
         setGbpRate(live.gbp);
@@ -490,7 +500,7 @@ export default function YeniTeklifPage() {
 
   useEffect(() => {
     const editingProposal = initialEditingProposal;
-    if (!editingProposal) return;
+    if (!editingProposal || restoredDraft.current) return;
     const incomingCount = Array.isArray(editingProposal.items) ? editingProposal.items.filter(Boolean).length : 0;
     if (isLoaded) {
       if (loadedEmptyQuote.current && items.length === 0 && incomingCount > 0) {
@@ -582,7 +592,7 @@ export default function YeniTeklifPage() {
   }, [initialEditingProposal, isLoaded, items.length, updateProposal, clearUndo]);
 
   useEffect(() => {
-    if (brandId !== 'markasiz' || editingProposal) return;
+    if (brandId !== 'markasiz' || restoredDraft.current || editingProposal) return;
     try {
       const raw = localStorage.getItem('markasiz-header');
       if (!raw) return;
@@ -624,7 +634,7 @@ export default function YeniTeklifPage() {
   })();
 
   useEffect(() => {
-    if (editId || preparedByAutoFilled.current) return;
+    if (editId || restoredDraft.current || preparedByAutoFilled.current) return;
     const pick = lastRememberedPreparedBy()
       || proposals.map((p) => (p.prepared_by || '').trim()).find(Boolean)
       || '';
@@ -1097,7 +1107,7 @@ export default function YeniTeklifPage() {
 
   const musteriId = searchParams.get('musteri');
   useEffect(() => {
-    if (editId || customerQuoteApplied.current || !musteriId) return;
+    if (editId || restoredDraft.current || customerQuoteApplied.current || !musteriId) return;
     const c = customers.find((x) => x.id === musteriId);
     if (!c) return;
     customerQuoteApplied.current = true;
@@ -1646,6 +1656,15 @@ export default function YeniTeklifPage() {
     setAttachmentsBusy(false);
   };
 
+  const draft = useProposalDraft({
+    brandId, proposalNo, proposalDate, projectName, projectTerms,
+    customerName, customerPhone, customerCity, customerAddress,
+    items, attachments, currency, eurRate, usdRate, gbpRate,
+    discountValue, discountMode, shippingCost, roundTarget, payments, showVAT,
+    preparedBy, preparedByCustom, conditions, customHeaderName, customHeaderLogo,
+    newItem, productSearch, newPriceList, newPriceDiscount, newCostList, newCostDiscount, newProductCurrency,
+  }, !editId || isLoaded, editId, musteriId);
+
   const buildSavedProposal = (id: string, no: string, status: Proposal['status']): Proposal => ({
     id,
     brand_id: brandId,
@@ -1692,6 +1711,7 @@ export default function YeniTeklifPage() {
         await addProposal(buildSavedProposal(`${Date.now()}`, proposalNo, 'draft'));
       }
       await saveCustomerFromProposal();
+      await draft.saved();
       await new Promise((r) => setTimeout(r, 300));
       router.push(`/${brandId}/teklifler`);
     } catch (err) {
@@ -1712,6 +1732,7 @@ export default function YeniTeklifPage() {
       const no = nextRevisionNo(proposalNo, proposals);
       await addProposal({ ...buildSavedProposal(`${Date.now()}`, no, 'draft'), proposal_date: proposalDate });
       await saveCustomerFromProposal();
+      await draft.saved();
       await new Promise((r) => setTimeout(r, 300));
       router.push(`/${brandId}/teklifler`);
     } catch (err) {
@@ -2126,6 +2147,7 @@ export default function YeniTeklifPage() {
       } else {
         await addProposal(buildSavedProposal(`${Date.now()}`, proposalNo, 'sent'));
       }
+      await draft.saved();
     } catch {
       alert('PDF oluşturulurken hata oluştu.');
     } finally {
@@ -2361,6 +2383,46 @@ export default function YeniTeklifPage() {
       ))}
     </div>
   );
+
+  const resume = draft.choose(form => {
+    restoredDraft.current = true;
+    setIsLoaded(true);
+    clearUndo();
+    setPendingLastQuote(null);
+    setProposalNo(form.proposalNo);
+    setProposalDate(form.proposalDate);
+    setProjectName(form.projectName);
+    setProjectTerms(form.projectTerms);
+    setCustomerName(form.customerName);
+    setCustomerPhone(form.customerPhone);
+    setCustomerCity(form.customerCity);
+    setCustomerAddress(form.customerAddress);
+    setItems(form.items);
+    setAttachments(form.attachments);
+    setCurrency(form.currency);
+    setEurRate(form.eurRate);
+    setUsdRate(form.usdRate);
+    setGbpRate(form.gbpRate);
+    setDiscountValue(form.discountValue);
+    setDiscountMode(form.discountMode);
+    setShippingCost(form.shippingCost);
+    setRoundTarget(form.roundTarget);
+    setPayments(form.payments);
+    setShowVAT(form.showVAT);
+    setPreparedBy(form.preparedBy);
+    setPreparedByCustom(form.preparedByCustom);
+    setConditions(form.conditions);
+    setCustomHeaderName(form.customHeaderName);
+    setCustomHeaderLogo(form.customHeaderLogo);
+    setNewItem(form.newItem);
+    setProductSearch(form.productSearch);
+    setNewPriceList(form.newPriceList);
+    setNewPriceDiscount(form.newPriceDiscount);
+    setNewCostList(form.newCostList);
+    setNewCostDiscount(form.newCostDiscount);
+    setNewProductCurrency(form.newProductCurrency);
+  });
+  if (resume) return resume;
 
   if (isPrintMode) {
     return (
@@ -2848,7 +2910,7 @@ export default function YeniTeklifPage() {
     );
   }
 
-  if (waitingForQuote) {
+  if (waitingForQuote || (editId && initialEditingProposal && !isLoaded)) {
     return <p role="status" className="py-12 text-center text-sm text-gray-500">Teklif yükleniyor…</p>;
   }
 
@@ -2860,6 +2922,7 @@ export default function YeniTeklifPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{editId ? 'Teklifi Düzenle' : 'Yeni Teklif Oluştur'}</h1>
+          {draft.indicator}
           <div className="flex items-center gap-2 mt-1">
             <span className="text-sm text-gray-500">{brand.fullName} •</span>
             <input
